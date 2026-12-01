@@ -4,22 +4,19 @@
 
 CameraManager is an active F Prime component that operates one FLIR Blackfly S BFS-U3-244S8C
 camera for one camera slot. It reaches the camera through a transport chosen at startup: USB3
-(`libusb`) for a camera, or a local socket for a camera simulator that speaks the same USB3
-Vision bytes. On a capture start request it writes its parameters to the camera, reads the
+(`libusb`), or a local socket that carries the same USB3 Vision messages. On a capture start request it writes its parameters to the camera, reads the
 camera's values back into telemetry, and starts acquisition. Each image that arrives becomes one
 RAW data product with the slot, sequence, image index and capture time. It reports the slot
 idle, capturing or faulted. A fault stops the slot's capture until the next capture start
 request. It keeps a trace of the control exchanges that a command writes to a file.
-Device identity: the bench camera of slot 0 is serial 26247528 (USB `01908168`), firmware
-2103.0.628.0, GenCP 1.0, USB3 Vision 1.0, model name `Blackfly S BFS-U3-244S8C`; its device
-description is the one named in External References (bootstrap read `02-bootstrap-01908168`).
+The camera it accepts is identified in section 3.9.
 
 ## 2. Requirements
 
 | ID | Requirement | Verification | Traces to |
 |---|---|---|---|
-| REQ-CamMgr-001 | The component shall control its camera through the USB3 or socket transport configured at startup. | Unit Test, Integration Test | REQ-LDC-002, REQ-LDC-028 |
-| REQ-CamMgr-002 | The component shall send GenCP 1.0 ReadMem and WriteMem commands and accept USB3 Vision 1.0 image leaders, payloads and trailers. | Unit Test, Integration Test | REQ-LDC-003, REQ-LDC-028, REQ-LDC-029 |
+| REQ-CamMgr-001 | The component shall control its camera through the USB3 or socket transport configured at startup. | Unit Test, Integration Test | REQ-LDC-002 |
+| REQ-CamMgr-002 | The component shall send GenCP 1.0 ReadMem and WriteMem commands and accept USB3 Vision 1.0 image leaders, payloads and trailers. | Unit Test, Integration Test | REQ-LDC-002, REQ-LDC-003 |
 | REQ-CamMgr-003 | Feature register addresses shall equal those of the BFS-U3-244S8C device description, SHA-256 `9be43bbd…ffd4ad`. | Unit Test, Inspection | REQ-LDC-004 |
 | REQ-CamMgr-004 | A camera whose identity differs from the Camera identity table shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-004 |
 | REQ-CamMgr-005 | The component shall have the parameters of the Parameters table. | Unit Test | REQ-LDC-005, REQ-LDC-006 |
@@ -48,9 +45,9 @@ description is the one named in External References (bootstrap read `02-bootstra
 | REQ-CamMgr-028 | An image arriving while no image buffer is available shall be dropped and counted in telemetry. | Unit Test | REQ-LDC-041 |
 | REQ-CamMgr-029 | A refused image buffer request shall be repeated at the next scheduler tick, capture continuing. | Unit Test | REQ-LDC-040, REQ-LDC-041 |
 | REQ-CamMgr-030 | Before handing over each product, the component shall send its slot, sequence, index and capture time. | Unit Test | REQ-LDC-033, REQ-LDC-040 |
-| REQ-CamMgr-031 | The component shall record command, address, status and length of the first 1024 control exchanges since the capture start request. | Unit Test | REQ-LDC-003, REQ-LDC-029 |
-| REQ-CamMgr-032 | The `DUMP_CONTROL_TRACE` command shall write the recorded control exchanges to a file. | Unit Test, Integration Test | REQ-LDC-003, REQ-LDC-029 |
-| REQ-CamMgr-033 | A control trace file that cannot be written shall fail the command with a `WARNING_HI` event. | Unit Test | REQ-LDC-029 |
+| REQ-CamMgr-031 | The component shall record command, address, status and length of the first 1024 control exchanges since the capture start request. | Unit Test | REQ-LDC-003 |
+| REQ-CamMgr-032 | The `DUMP_CONTROL_TRACE` command shall write the recorded control exchanges to a file. | Unit Test, Integration Test | REQ-LDC-003 |
+| REQ-CamMgr-033 | A control trace file that cannot be written shall fail the command with a `WARNING_HI` event. | Unit Test | REQ-LDC-003 |
 | REQ-CamMgr-034 | While no image is dropped, stored image rate shall equal `FRAME_RATE` within 5 percent over 60 s. | Integration Test | REQ-LDC-009 |
 | REQ-CamMgr-035 | Frames missing from the camera's block ID sequence shall be counted in telemetry. | Unit Test | REQ-LDC-009 |
 | REQ-CamMgr-036 | An acknowledgement whose request ID or command differs from the command sent shall not complete the exchange. | Unit Test | REQ-LDC-003 |
@@ -73,10 +70,9 @@ description is the one named in External References (bootstrap read `02-bootstra
 | GenICam Generic Control Protocol | EMVA GenCP 1.0 | Standard | control messages, acknowledge statuses |
 | BFS-U3-244S8C GenICam device description | XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed | ICD | register addresses, types, ranges, conversions |
 | Blackfly S BFS-U3-244S8 technical reference | Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed | Datasheet | feature meanings |
-| Blackfly S pathfinder report and traces | lestarch-autobot/fprime-devices `blackfly-pathfinder` @ ad7ce9f, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/` | Other | measured behaviour of camera 01908168 |
-| CameraSimulator socket protocol | lestarch-autobot/fprime-devices `campaign/CamSim` @ 1dcfe67, `Blackfly/CameraSimulator/docs/sdd.md`, "Socket protocol" | ICD | socket transport records |
+| Blackfly S pathfinder report and traces | lestarch-autobot/fprime-devices `blackfly-design` @ 4cc6d16, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/` | Other | measured camera behaviour, register table |
 | F Prime data product container | nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md` | ICD | product file format |
-| LDC system design and plan | lestarch-autobot/ldc-project `devel` @ aa3b9df, `docs/ssdd.md`, `test/system/plan.md` | Other | parent requirements, system tests |
+| LDC system design and plan | lestarch-autobot/ldc-project `devel` @ 52d6573, `docs/ssdd.md`, `test/system/plan.md` | Other | parent requirements, system tests |
 | `libusb` | 1.0.27 (Ubuntu 24.04 package `libusb-1.0-0` 2:1.0.27-1) | Other | USB3 transport calls |
 | F Prime C++ design rules | lestarch-autobot/fprime `system-campaign-skills` @ d488d24, `.github/skills/fprime-cpp-design/SKILL.md` | Standard | coding rules |
 
@@ -106,7 +102,7 @@ Framework facilities used: `Os::Task`, `Os::Mutex`, `Os::ConditionVariable`, `Os
 
 | `CameraTransport` operation | `UsbTransport` | `SocketTransport` |
 |---|---|---|
-| `open()`, `close()` | find `1e10:4000` by serial string, claim interfaces 0 to 2 | connect to the socket path, read the HELLO record |
+| `open()`, `close()` | find `1e10:4000` by serial string, claim interfaces 0 to 2 | connect to the socket path, read the HELLO record (Unix stream socket) |
 | `controlWrite(bytes, length)` | bulk OUT 0x02 | one DATA record, control channel |
 | `controlRead(buffer, capacity, timeoutMs)` gives length and time waited | bulk IN 0x82, capacity is the maximum acknowledgement length | one DATA record, control channel |
 | `streamRead(buffer, length, timeoutMs)` gives length | bulk IN 0x81, one transfer | one DATA record, stream channel |
@@ -118,7 +114,16 @@ Every operation returns a status: success, timeout, error or disconnected. Every
 
 The socket carries control and stream records on one connection, and the component thread and the reader both read it. `SocketTransport` reads records under a read lock, held for one poll of at most 10 ms at a time so that neither thread delays the other by more. A record for the other channel is put in that channel's holding area (1024 bytes for control, 1 MiB for stream, one record each); a reader that finds the other holding area full waits, within its own time limit, for it to be taken. While the reader's stop flag is set or the reader is parked, a stream record met by a control read is discarded, so a stop is never held up by frames still arriving. Writes are under a write lock. `UsbTransport` needs neither: each endpoint has one reader.
 
-The socket record format is that of the CameraSimulator socket protocol (External References).
+Each socket record is an 8-byte header followed by its payload. One record stands for one USB transfer, so the bytes above the transport are the same on both transports.
+
+| Header field | Bytes | Value |
+|---|---|---|
+| Magic | 2 | 0x4253, little-endian |
+| Channel | 1 | 0 control, 1 event, 2 stream |
+| Kind | 1 | 0 DATA (payload is one transfer), 1 RESET (no payload; on the stream channel it stands for a clear-halt), 2 HELLO (text naming the far end; the first record received after connect) |
+| Length | 4 | payload bytes, little-endian, at most 1 MiB |
+
+A record with a wrong magic, an unknown channel or kind, or a length above the limit gives the error status.
 
 ### 3.3 Ports
 
@@ -184,8 +189,8 @@ static constexpr U32 READER_PARK_MS = 300;                 // wait for the reade
 ```
 
 ```cpp
-camera0.configure(0, Blackfly::Backend::USB3, "01908168", traceDirectory, tickPeriodMs);
-camera1.configure(1, Blackfly::Backend::SOCKET, "/tmp/blackfly-camsim-1.sock", traceDirectory, tickPeriodMs);
+camera0.configure(0, Blackfly::Backend::USB3, usbSerialString, traceDirectory, tickPeriodMs);
+camera1.configure(1, Blackfly::Backend::SOCKET, socketPath, traceDirectory, tickPeriodMs);
 ```
 Slot, transport, device (USB serial string or socket path), directory of the control trace files, period of `schedIn`. `configure` takes all memory and starts the stream reader task, parked.
 
@@ -296,7 +301,7 @@ Image metadata (`Blackfly.ImageInfo`):
 
 `Pixels` holds the payload bytes as received, in the camera's pixel format.
 
-## 5. Ground Interface
+## 5. Commands, Parameters, Telemetry and Events
 
 ### 5.1 Commands
 
@@ -308,87 +313,84 @@ Image metadata (`Blackfly.ImageInfo`):
 
 A parameter with no default is not written to the camera until it is set; the camera keeps its own value. Ranges are the camera's: it refuses a value outside its current limits.
 
-| Parameter | Camera feature | Type | Unit | Default | Read-back channel | Source |
-|---|---|---|---|---|---|---|
-| `THROUGHPUT_LIMIT` | `DeviceLinkThroughputLimit` | `U32` | bytes/s | 500000000 | `DeviceLinkThroughputLimit` | register table |
-| `BANDWIDTH_RESERVE` | `DeviceLinkBandwidthReserve` | `F64` | percent | — | `DeviceLinkBandwidthReserve` | register table |
-| `INDICATOR_MODE` | `DeviceIndicatorMode` | `IndicatorMode` | — | — | `DeviceIndicatorMode` | register table |
-| `PIXEL_FORMAT` | `PixelFormat` | `PixelFormat` | — | BayerRG8 | `PixelFormat` | register table |
-| `ADC_BIT_DEPTH` | `AdcBitDepth` | `AdcBitDepth` | — | — | `AdcBitDepth` | register table |
-| `ISP_ENABLE` | `IspEnable` | `bool` | — | — | `IspEnable` | register table |
-| `BINNING_HORIZONTAL_MODE` | `BinningHorizontalMode` | `BinningMode` | — | — | `BinningHorizontalMode` | register table |
-| `BINNING_VERTICAL_MODE` | `BinningVerticalMode` | `BinningMode` | — | — | `BinningVerticalMode` | register table |
-| `BINNING_HORIZONTAL` | `BinningHorizontal` | `U32` | — | — | `BinningHorizontal` | register table |
-| `BINNING_VERTICAL` | `BinningVertical` | `U32` | — | — | `BinningVertical` | register table |
-| `DECIMATION_HORIZONTAL` | `DecimationHorizontal` | `U32` | — | — | `DecimationHorizontal` | register table |
-| `DECIMATION_VERTICAL` | `DecimationVertical` | `U32` | — | — | `DecimationVertical` | register table |
-| `WIDTH` | `Width` | `U32` | pixels | — | `Width` | register table |
-| `HEIGHT` | `Height` | `U32` | pixels | — | `Height` | register table |
-| `OFFSET_X` | `OffsetX` | `U32` | pixels | — | `OffsetX` | register table |
-| `OFFSET_Y` | `OffsetY` | `U32` | pixels | — | `OffsetY` | register table |
-| `REVERSE_X` | `ReverseX` | `bool` | — | — | `ReverseX` | register table |
-| `REVERSE_Y` | `ReverseY` | `bool` | — | — | `ReverseY` | register table |
-| `TEST_PATTERN` | `TestPattern` | `TestPattern` | — | — | `TestPattern` | register table |
-| `EXPOSURE_MODE` | `ExposureMode` | `ExposureMode` | — | — | `ExposureMode` | register table |
-| `SHUTTER_MODE` | `SensorShutterMode` | `ShutterMode` | — | — | `SensorShutterMode` | register table |
-| `EXPOSURE_AUTO` | `ExposureAuto` | `AutoMode` | — | Off | `ExposureAuto` | register table |
-| `EXPOSURE_TIME` | `ExposureTime` | `F64` | us | 0 | `ExposureTime` | register table |
-| `TRIGGER_MODE` | `TriggerMode` | `TriggerMode` | — | — | `TriggerMode` | register table |
-| `TRIGGER_SOURCE` | `TriggerSource` | `TriggerSource` | — | — | `TriggerSource` | register table |
-| `TRIGGER_ACTIVATION` | `TriggerActivation` | `TriggerActivation` | — | — | `TriggerActivation` | register table |
-| `TRIGGER_OVERLAP` | `TriggerOverlap` | `TriggerOverlap` | — | — | `TriggerOverlap` | register table |
-| `TRIGGER_DELAY` | `TriggerDelay` | `F64` | us | — | `TriggerDelay` | register table |
-| `GAIN_AUTO` | `GainAuto` | `AutoMode` | — | Off | `GainAuto` | register table |
-| `GAIN` | `Gain` | `F64` | dB | 0 | `Gain` | register table |
-| `BLACK_LEVEL` | `BlackLevel` | `F64` | percent | — | `BlackLevel` | register table |
-| `BLACK_LEVEL_CLAMPING_ENABLE` | `BlackLevelClampingEnable` | `bool` | — | — | `BlackLevelClampingEnable` | register table |
-| `GAMMA_ENABLE` | `GammaEnable` | `bool` | — | — | `GammaEnable` | register table |
-| `GAMMA` | `Gamma` | `F64` | — | — | `Gamma` | register table |
-| `BALANCE_WHITE_AUTO` | `BalanceWhiteAuto` | `AutoMode` | — | — | `BalanceWhiteAuto` | register table |
-| `BALANCE_RATIO_RED` | `BalanceRatio[Red]` | `F64` | — | — | `BalanceRatioRed` | register table |
-| `BALANCE_RATIO_BLUE` | `BalanceRatio[Blue]` | `F64` | — | — | `BalanceRatioBlue` | register table |
-| `AUTO_EXPOSURE_TARGET_GREY_VALUE_AUTO` | `AutoExposureTargetGreyValueAuto` | `TargetGreyValueAuto` | — | — | `AutoExposureTargetGreyValueAuto` | Table 1 name |
-| `AUTO_EXPOSURE_TARGET_GREY_VALUE` | `AutoExposureTargetGreyValue` | `F64` | percent | — | `AutoExposureTargetGreyValue` | Table 1 name |
-| `AUTO_EXPOSURE_LIGHTING_MODE` | `AutoExposureLightingMode` | `LightingMode` | — | — | `AutoExposureLightingMode` | Table 1 name |
-| `AUTO_EXPOSURE_METERING_MODE` | `AutoExposureMeteringMode` | `MeteringMode` | — | — | `AutoExposureMeteringMode` | Table 1 name |
-| `AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT` | `AutoExposureExposureTimeLowerLimit` | `F64` | us | — | `AutoExposureExposureTimeLowerLimit` | Table 1 name |
-| `AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT` | `AutoExposureExposureTimeUpperLimit` | `F64` | us | — | `AutoExposureExposureTimeUpperLimit` | Table 1 name |
-| `AUTO_EXPOSURE_GAIN_LOWER_LIMIT` | `AutoExposureGainLowerLimit` | `F64` | dB | — | `AutoExposureGainLowerLimit` | Table 1 name |
-| `AUTO_EXPOSURE_GAIN_UPPER_LIMIT` | `AutoExposureGainUpperLimit` | `F64` | dB | — | `AutoExposureGainUpperLimit` | Table 1 name |
-| `AUTO_EXPOSURE_GREY_VALUE_LOWER_LIMIT` | `AutoExposureGreyValueLowerLimit` | `F64` | percent | — | `AutoExposureGreyValueLowerLimit` | Table 1 name |
-| `AUTO_EXPOSURE_GREY_VALUE_UPPER_LIMIT` | `AutoExposureGreyValueUpperLimit` | `F64` | percent | — | `AutoExposureGreyValueUpperLimit` | Table 1 name |
-| `AUTO_EXPOSURE_EV_COMPENSATION` | `AutoExposureEVCompensation` | `F64` | — | — | `AutoExposureEVCompensation` | Table 1 name |
-| `AUTO_EXPOSURE_CONTROL_LOOP_DAMPING` | `AutoExposureControlLoopDamping` | `F64` | — | — | `AutoExposureControlLoopDamping` | Table 1 name |
-| `AUTO_EXPOSURE_CONTROL_PRIORITY` | `AutoExposureControlPriority` | `ControlPriority` | — | — | `AutoExposureControlPriority` | Table 1 name |
-| `AAS_ROI_ENABLE` | `AasRoiEnable[Ae]` | `bool` | — | — | `AasRoiEnable` | Table 1 name |
-| `AAS_ROI_OFFSET_X` | `AasRoiOffsetX[Ae]` | `U32` | pixels | — | `AasRoiOffsetX` | Table 1 name |
-| `AAS_ROI_OFFSET_Y` | `AasRoiOffsetY[Ae]` | `U32` | pixels | — | `AasRoiOffsetY` | Table 1 name |
-| `AAS_ROI_WIDTH` | `AasRoiWidth[Ae]` | `U32` | pixels | — | `AasRoiWidth` | Table 1 name |
-| `AAS_ROI_HEIGHT` | `AasRoiHeight[Ae]` | `U32` | pixels | — | `AasRoiHeight` | Table 1 name |
-| `BALANCE_WHITE_AUTO_PROFILE` | `BalanceWhiteAutoProfile` | `WhiteBalanceProfile` | — | — | `BalanceWhiteAutoProfile` | Table 1 name |
-| `BALANCE_WHITE_AUTO_DAMPING` | `BalanceWhiteAutoDamping` | `F64` | — | — | `BalanceWhiteAutoDamping` | Table 1 name |
-| `BALANCE_WHITE_AUTO_LOWER_LIMIT` | `BalanceWhiteAutoLowerLimit` | `F64` | — | — | `BalanceWhiteAutoLowerLimit` | Table 1 name |
-| `BALANCE_WHITE_AUTO_UPPER_LIMIT` | `BalanceWhiteAutoUpperLimit` | `F64` | — | — | `BalanceWhiteAutoUpperLimit` | Table 1 name |
-| `EXPOSURE_ACTIVE_MODE` | `ExposureActiveMode` | `ExposureActiveMode` | — | — | `ExposureActiveMode` | Table 1 name |
-| `COLOR_TRANSFORMATION_ENABLE` | `ColorTransformationEnable` | `bool` | — | — | `ColorTransformationEnable` | Table 1 name |
-| `RGB_TRANSFORM_LIGHT_SOURCE` | `RgbTransformLightSource` | `LightSource` | — | — | `RgbTransformLightSource` | Table 1 name |
-| `SATURATION_ENABLE` | `SaturationEnable` | `bool` | — | — | `SaturationEnable` | Table 1 name |
-| `SATURATION` | `Saturation` | `F64` | — | — | `Saturation` | Table 1 name |
-| `SHARPENING_ENABLE` | `SharpeningEnable` | `bool` | — | — | `SharpeningEnable` | Table 1 name |
-| `SHARPENING_AUTO` | `SharpeningAuto` | `bool` | — | — | `SharpeningAuto` | Table 1 name |
-| `SHARPENING` | `Sharpening` | `F64` | — | — | `Sharpening` | Table 1 name |
-| `SHARPENING_THRESHOLD` | `SharpeningThreshold` | `F64` | — | — | `SharpeningThreshold` | Table 1 name |
-| `DEFECT_CORRECT_STATIC_ENABLE` | `DefectCorrectStaticEnable` | `bool` | — | — | `DefectCorrectStaticEnable` | Table 1 name |
-| `DEFECT_CORRECTION_MODE` | `DefectCorrectionMode` | `DefectCorrectionMode` | — | — | `DefectCorrectionMode` | Table 1 name |
-| `FRAME_RATE_ENABLE` | `AcquisitionFrameRateEnable` | `bool` | — | true | `AcquisitionFrameRateEnable` | register table |
-| `FRAME_RATE` | `AcquisitionFrameRate` | `F64` | Hz | 0 | `AcquisitionFrameRate` | register table |
+| Parameter | Camera feature | Type | Unit | Default | Read-back channel |
+|---|---|---|---|---|---|
+| `THROUGHPUT_LIMIT` | `DeviceLinkThroughputLimit` | `U32` | bytes/s | 500000000 | `DeviceLinkThroughputLimit` |
+| `BANDWIDTH_RESERVE` | `DeviceLinkBandwidthReserve` | `F64` | percent | — | `DeviceLinkBandwidthReserve` |
+| `INDICATOR_MODE` | `DeviceIndicatorMode` | `IndicatorMode` | — | — | `DeviceIndicatorMode` |
+| `PIXEL_FORMAT` | `PixelFormat` | `PixelFormat` | — | BayerRG8 | `PixelFormat` |
+| `ADC_BIT_DEPTH` | `AdcBitDepth` | `AdcBitDepth` | — | — | `AdcBitDepth` |
+| `ISP_ENABLE` | `IspEnable` | `bool` | — | — | `IspEnable` |
+| `BINNING_HORIZONTAL_MODE` | `BinningHorizontalMode` | `BinningMode` | — | — | `BinningHorizontalMode` |
+| `BINNING_VERTICAL_MODE` | `BinningVerticalMode` | `BinningMode` | — | — | `BinningVerticalMode` |
+| `BINNING_HORIZONTAL` | `BinningHorizontal` | `U32` | — | — | `BinningHorizontal` |
+| `BINNING_VERTICAL` | `BinningVertical` | `U32` | — | — | `BinningVertical` |
+| `DECIMATION_HORIZONTAL` | `DecimationHorizontal` | `U32` | — | — | `DecimationHorizontal` |
+| `DECIMATION_VERTICAL` | `DecimationVertical` | `U32` | — | — | `DecimationVertical` |
+| `WIDTH` | `Width` | `U32` | pixels | — | `Width` |
+| `HEIGHT` | `Height` | `U32` | pixels | — | `Height` |
+| `OFFSET_X` | `OffsetX` | `U32` | pixels | — | `OffsetX` |
+| `OFFSET_Y` | `OffsetY` | `U32` | pixels | — | `OffsetY` |
+| `REVERSE_X` | `ReverseX` | `bool` | — | — | `ReverseX` |
+| `REVERSE_Y` | `ReverseY` | `bool` | — | — | `ReverseY` |
+| `TEST_PATTERN` | `TestPattern` | `TestPattern` | — | — | `TestPattern` |
+| `EXPOSURE_MODE` | `ExposureMode` | `ExposureMode` | — | — | `ExposureMode` |
+| `SHUTTER_MODE` | `SensorShutterMode` | `ShutterMode` | — | — | `SensorShutterMode` |
+| `EXPOSURE_AUTO` | `ExposureAuto` | `AutoMode` | — | Off | `ExposureAuto` |
+| `EXPOSURE_TIME` | `ExposureTime` | `F64` | us | 1000.0 | `ExposureTime` |
+| `TRIGGER_MODE` | `TriggerMode` | `TriggerMode` | — | — | `TriggerMode` |
+| `TRIGGER_SOURCE` | `TriggerSource` | `TriggerSource` | — | — | `TriggerSource` |
+| `TRIGGER_ACTIVATION` | `TriggerActivation` | `TriggerActivation` | — | — | `TriggerActivation` |
+| `TRIGGER_OVERLAP` | `TriggerOverlap` | `TriggerOverlap` | — | — | `TriggerOverlap` |
+| `TRIGGER_DELAY` | `TriggerDelay` | `F64` | us | — | `TriggerDelay` |
+| `GAIN_AUTO` | `GainAuto` | `AutoMode` | — | Off | `GainAuto` |
+| `GAIN` | `Gain` | `F64` | dB | 0.0 | `Gain` |
+| `BLACK_LEVEL` | `BlackLevel` | `F64` | percent | — | `BlackLevel` |
+| `BLACK_LEVEL_CLAMPING_ENABLE` | `BlackLevelClampingEnable` | `bool` | — | — | `BlackLevelClampingEnable` |
+| `GAMMA_ENABLE` | `GammaEnable` | `bool` | — | — | `GammaEnable` |
+| `GAMMA` | `Gamma` | `F64` | — | — | `Gamma` |
+| `BALANCE_WHITE_AUTO` | `BalanceWhiteAuto` | `AutoMode` | — | — | `BalanceWhiteAuto` |
+| `BALANCE_RATIO_RED` | `BalanceRatio[Red]` | `F64` | — | — | `BalanceRatioRed` |
+| `BALANCE_RATIO_BLUE` | `BalanceRatio[Blue]` | `F64` | — | — | `BalanceRatioBlue` |
+| `AUTO_EXPOSURE_TARGET_GREY_VALUE_AUTO` | `AutoExposureTargetGreyValueAuto` | `TargetGreyValueAuto` | — | — | `AutoExposureTargetGreyValueAuto` |
+| `AUTO_EXPOSURE_TARGET_GREY_VALUE` | `AutoExposureTargetGreyValue` | `F64` | percent | — | `AutoExposureTargetGreyValue` |
+| `AUTO_EXPOSURE_LIGHTING_MODE` | `AutoExposureLightingMode` | `LightingMode` | — | — | `AutoExposureLightingMode` |
+| `AUTO_EXPOSURE_METERING_MODE` | `AutoExposureMeteringMode` | `MeteringMode` | — | — | `AutoExposureMeteringMode` |
+| `AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT` | `AutoExposureExposureTimeLowerLimit` | `F64` | us | — | `AutoExposureExposureTimeLowerLimit` |
+| `AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT` | `AutoExposureExposureTimeUpperLimit` | `F64` | us | — | `AutoExposureExposureTimeUpperLimit` |
+| `AUTO_EXPOSURE_GAIN_LOWER_LIMIT` | `AutoExposureGainLowerLimit` | `F64` | dB | — | `AutoExposureGainLowerLimit` |
+| `AUTO_EXPOSURE_GAIN_UPPER_LIMIT` | `AutoExposureGainUpperLimit` | `F64` | dB | — | `AutoExposureGainUpperLimit` |
+| `AUTO_EXPOSURE_GREY_VALUE_LOWER_LIMIT` | `AutoExposureGreyValueLowerLimit` | `F64` | percent | — | `AutoExposureGreyValueLowerLimit` |
+| `AUTO_EXPOSURE_GREY_VALUE_UPPER_LIMIT` | `AutoExposureGreyValueUpperLimit` | `F64` | percent | — | `AutoExposureGreyValueUpperLimit` |
+| `AUTO_EXPOSURE_EV_COMPENSATION` | `AutoExposureEVCompensation` | `F64` | — | — | `AutoExposureEVCompensation` |
+| `AUTO_EXPOSURE_CONTROL_LOOP_DAMPING` | `AutoExposureControlLoopDamping` | `F64` | — | — | `AutoExposureControlLoopDamping` |
+| `AUTO_EXPOSURE_CONTROL_PRIORITY` | `AutoExposureControlPriority` | `ControlPriority` | — | — | `AutoExposureControlPriority` |
+| `AAS_ROI_ENABLE` | `AasRoiEnable[Ae]` | `bool` | — | — | `AasRoiEnable` |
+| `AAS_ROI_OFFSET_X` | `AasRoiOffsetX[Ae]` | `U32` | pixels | — | `AasRoiOffsetX` |
+| `AAS_ROI_OFFSET_Y` | `AasRoiOffsetY[Ae]` | `U32` | pixels | — | `AasRoiOffsetY` |
+| `AAS_ROI_WIDTH` | `AasRoiWidth[Ae]` | `U32` | pixels | — | `AasRoiWidth` |
+| `AAS_ROI_HEIGHT` | `AasRoiHeight[Ae]` | `U32` | pixels | — | `AasRoiHeight` |
+| `BALANCE_WHITE_AUTO_PROFILE` | `BalanceWhiteAutoProfile` | `WhiteBalanceProfile` | — | — | `BalanceWhiteAutoProfile` |
+| `BALANCE_WHITE_AUTO_DAMPING` | `BalanceWhiteAutoDamping` | `F64` | — | — | `BalanceWhiteAutoDamping` |
+| `BALANCE_WHITE_AUTO_LOWER_LIMIT` | `BalanceWhiteAutoLowerLimit` | `F64` | — | — | `BalanceWhiteAutoLowerLimit` |
+| `BALANCE_WHITE_AUTO_UPPER_LIMIT` | `BalanceWhiteAutoUpperLimit` | `F64` | — | — | `BalanceWhiteAutoUpperLimit` |
+| `EXPOSURE_ACTIVE_MODE` | `ExposureActiveMode` | `ExposureActiveMode` | — | — | `ExposureActiveMode` |
+| `COLOR_TRANSFORMATION_ENABLE` | `ColorTransformationEnable` | `bool` | — | — | `ColorTransformationEnable` |
+| `RGB_TRANSFORM_LIGHT_SOURCE` | `RgbTransformLightSource` | `LightSource` | — | — | `RgbTransformLightSource` |
+| `SATURATION_ENABLE` | `SaturationEnable` | `bool` | — | — | `SaturationEnable` |
+| `SATURATION` | `Saturation` | `F64` | — | — | `Saturation` |
+| `SHARPENING_ENABLE` | `SharpeningEnable` | `bool` | — | — | `SharpeningEnable` |
+| `SHARPENING_AUTO` | `SharpeningAuto` | `bool` | — | — | `SharpeningAuto` |
+| `SHARPENING` | `Sharpening` | `F64` | — | — | `Sharpening` |
+| `SHARPENING_THRESHOLD` | `SharpeningThreshold` | `F64` | — | — | `SharpeningThreshold` |
+| `DEFECT_CORRECT_STATIC_ENABLE` | `DefectCorrectStaticEnable` | `bool` | — | — | `DefectCorrectStaticEnable` |
+| `DEFECT_CORRECTION_MODE` | `DefectCorrectionMode` | `DefectCorrectionMode` | — | — | `DefectCorrectionMode` |
+| `FRAME_RATE_ENABLE` | `AcquisitionFrameRateEnable` | `bool` | — | true | `AcquisitionFrameRateEnable` |
+| `FRAME_RATE` | `AcquisitionFrameRate` | `F64` | Hz | 1.0 | `AcquisitionFrameRate` |
+| `ACK_TIMEOUT` | none: longest wait for the acknowledgement of one control command | `U32` | ms | 1000 | |
+| `IMAGE_TIMEOUT` | none: longest time without an image while capturing | `U32` | ms | 5000 | |
 
-| Parameter | Type | Unit | Default | Meaning |
-|---|---|---|---|---|
-| `ACK_TIMEOUT` | `U32` | ms | 1000 | longest wait for the acknowledgement of one control command |
-| `IMAGE_TIMEOUT` | `U32` | ms | 5000 | longest time without an image while capturing |
-
-"Table 1 name": the feature is named by the system's Table 1 and is not in the committed register table; its type and entries are from the vendor's public model reference and are confirmed when the table is regenerated from the device description.
+Types, units and enumeration entries are those of the register table generated from the device description.
 
 ### 5.3 Telemetry
 
@@ -443,7 +445,7 @@ The throttles are cleared at each capture start.
 sequenceDiagram
     participant CC as CameraCoordinator
     participant CM as CameraManager
-    participant CAM as Camera or simulator
+    participant CAM as Camera
     participant IS as ImageStore
     participant IC as ImageCatalog
     CC->>CM: captureIn(start, sequence)
@@ -472,7 +474,7 @@ sequenceDiagram
 
 ## 7. Idiosyncrasies
 
-| Documented | Observed on camera 01908168 |
+| Documented | Observed on the camera |
 |---|---|
 | Out-of-range value | refused with 0x8002, never clamped |
 | Accepted value | may read back rounded (`ExposureTime` 1000 gives 997) |
@@ -493,7 +495,7 @@ sequenceDiagram
 | `ACK_TIMEOUT` or `IMAGE_TIMEOUT` of zero | cannot be invalid: every `U32` value is a timeout, and zero faults the slot at the first wait (REQ-CamMgr-017, REQ-CamMgr-018) |
 | Parameter file missing | `Svc.PrmDb`: defaults apply |
 | Component thread not answering | `Svc.Health` ping |
-| USB bus shared by several cameras over its capacity | operations (system ruling 9) |
+| USB bus shared by several cameras over its capacity | operations |
 | Full queue on a capture request, command, ping or buffer answer | F Prime queue overflow assertion, `Svc.AssertFatalAdapter` and `Svc.FatalHandler`; the queue size is set so it cannot fill at one request per tick |
 | Memory taken inside `libusb` calls | `libusb`; the component's own code takes none after `configure` |
 | Camera feature value the camera refuses | reported and faults the slot; no range table is kept in flight software |
@@ -579,7 +581,7 @@ Coverage target: 95 percent of lines of the component, the layers and `SocketTra
 
 ## 9. Tests
 
-System tests of the LDC plan that exercise CameraManager. They are run by the project campaign.
+System tests of the deployment's plan that exercise CameraManager. They are run by the project campaign.
 
 | Test | Description | Requirements |
 |---|---|---|
@@ -587,14 +589,14 @@ System tests of the LDC plan that exercise CameraManager. They are run by the pr
 | L2-1 | Ten slots capture in one sequence and stop on command within 2 s. | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043 |
 | L2-2 | Two slots store images at their own frame rates within 5 percent. | REQ-CamMgr-006, REQ-CamMgr-034 |
 | L2-3 | The USB3 slot stores every full-resolution image at 15 frames per second. | REQ-CamMgr-001, REQ-CamMgr-023, REQ-CamMgr-034 |
-| L2-4 | Control traces of a camera slot and a simulator slot match in status and length. | REQ-CamMgr-002, REQ-CamMgr-032 |
-| L2-5 | Each simulator slot's stored image shows its slot, index and time. | REQ-CamMgr-023 |
+| L2-4 | Control traces of a USB3 slot and a socket slot match in status and length. | REQ-CamMgr-002, REQ-CamMgr-032 |
+| L2-5 | Each socket slot's stored image is the image sent to it. | REQ-CamMgr-023 |
 | L2-6 | A parameter set by command is read back from the camera after the next start. | REQ-CamMgr-006, REQ-CamMgr-007, REQ-CamMgr-008 |
 | L3-1 | A saved parameter is read back from the camera after reboot. | REQ-CamMgr-006, REQ-CamMgr-008 |
 | L3-2 | Capture begins after startup without a command when capture-on-boot is saved. | REQ-CamMgr-012 |
 | L3-4 | Capture starts again after the process was killed during capture. | REQ-CamMgr-012 |
-| L5-1 | A disconnected simulator and a failed camera fault only their slots; the next start recovers. | REQ-CamMgr-019, REQ-CamMgr-021 |
+| L5-1 | A socket that closes and a camera that fails fault only their slots; the next start recovers. | REQ-CamMgr-019, REQ-CamMgr-021 |
 | L5-2 | A start not acknowledged in time and a silent stream each fault the slot. | REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021 |
-| L7-1 | A last ten-slot sequence with a full-rate burst is stored and reaches the ground. | REQ-CamMgr-012, REQ-CamMgr-022 |
+| L7-1 | A last ten-slot sequence with a full-rate burst is stored and transmitted. | REQ-CamMgr-012, REQ-CamMgr-022 |
 
 Component Development Checklist: [checklist.md](checklist.md)

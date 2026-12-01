@@ -143,13 +143,13 @@ module Blackfly {
     ErrorStatus
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `AutoExposureTargetGreyValueAuto`)
   enum TargetGreyValueAuto {
     Off
     Continuous
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `AutoExposureLightingMode`)
   enum LightingMode {
     AutoDetect
     Backlight
@@ -157,7 +157,7 @@ module Blackfly {
     Normal
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `AutoExposureMeteringMode`)
   enum MeteringMode {
     Average
     Spot
@@ -166,26 +166,26 @@ module Blackfly {
     HistgramPeak
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `AutoExposureControlPriority`)
   enum ControlPriority {
     Gain
     ExposureTime
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `BalanceWhiteAutoProfile`)
   enum WhiteBalanceProfile {
     Indoor
     Outdoor
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `ExposureActiveMode`)
   enum ExposureActiveMode {
     Line1
     AnyPixels
-    EveryPixel
+    AllPixels
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `RgbTransformLightSource`)
   enum LightSource {
     General
     Tungsten2800K
@@ -197,7 +197,7 @@ module Blackfly {
     Custom
   }
 
-  @ Camera feature enumeration (entries from the vendor's model reference; confirmed when the table is regenerated)
+  @ Camera feature enumeration (entries of `DefectCorrectionMode`)
   enum DefectCorrectionMode {
     Average
     Highlight
