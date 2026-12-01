@@ -1,0 +1,393 @@
+// ======================================================================
+// \title  ComponentTestsA.cpp
+// \brief  CameraManager tests: capture start, stop and state
+// ======================================================================
+#include "CameraManagerTester.hpp"
+
+namespace Blackfly {
+
+void CameraManagerTester::BackendChannel() {
+    this->tick();
+    ASSERT_TLM_SlotBackend(0, Backend::USB3);
+    CameraManagerTester other(false);
+    other.configureScripted(Backend::SOCKET);
+    other.tick();
+    ASSERT_EQ(other.tlmHistory_SlotBackend->at(0).arg, Backend::SOCKET);
+}
+
+void CameraManagerTester::StartStopsRunningCamera() {
+    this->startCapture(1);
+    const std::vector<ScriptedTransport::Write> writes = this->camera.writes();
+    ASSERT_EQ(writes[0].address, this->address("AcquisitionStop"));
+    ASSERT_EQ(writes[1].address, SIRM + 0x04);
+    ASSERT_EQ(writes[1].value, 0u);
+    ASSERT_GE(this->camera.resetCalls, 1u);
+    ASSERT_GT(this->camera.firstWriteIndex(this->address("AcquisitionMode")), 1);
+}
+
+void CameraManagerTester::StartChannels() {
+    this->startCapture(42);
+    ASSERT_TLM_Sequence(this->tlmHistory_Sequence->size() - 1, 42);
+    ASSERT_TLM_CameraSerial(this->tlmHistory_CameraSerial->size() - 1, SERIAL);
+    ASSERT_TLM_PayloadSize(this->tlmHistory_PayloadSize->size() - 1, PAYLOAD);
+    ASSERT_TLM_ResultingFrameRate(this->tlmHistory_ResultingFrameRate->size() - 1, 2.0);
+}
+
+void CameraManagerTester::StartBudget() {
+    this->camera.answerDelayMs = 900;
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EVENTS_ControlFailed_SIZE(1);
+    const EventEntry_ControlFailed& event = this->eventHistory_ControlFailed->at(0);
+    ASSERT_EQ(event.status, ControlStatus::TIMEOUT);
+    // The budget was passed by at most one exchange
+    ASSERT_GT(this->component.m_start.waitedMs, Cfg::START_BUDGET_MS);
+    ASSERT_LE(this->component.m_start.waitedMs, Cfg::START_BUDGET_MS + 900);
+    ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStart")), 0u);
+}
+
+void CameraManagerTester::StartSlices() {
+    this->camera.answerDelayMs = 30;
+    this->invoke_to_captureIn(0, true, 1);
+    (void)dispatchOne(this->component);
+    this->invoke_to_pingIn(0, 0x55);
+    U32 worstSlice = 0;
+    U32 slices = 0;
+    bool pingBeforeEnd = false;
+    for (U32 i = 0; (i < 10000) && (this->component.m_queue.getMessagesAvailable() > 0); i++) {
+        const U32 before = this->component.m_start.waitedMs;
+        (void)dispatchOne(this->component);
+        const U32 used = this->component.m_start.waitedMs - before;
+        worstSlice = (used > worstSlice) ? used : worstSlice;
+        slices += (used > 0) ? 1 : 0;
+        if ((this->fromPortHistory_pingOut->size() == 1) && this->component.m_start.active) {
+            pingBeforeEnd = true;
+        }
+    }
+    ASSERT_EQ(this->state(), SlotState::CAPTURING);
+    ASSERT_LE(worstSlice, 1250u);
+    ASSERT_GT(slices, 4u);
+    ASSERT_TRUE(pingBeforeEnd);
+    ASSERT_from_pingOut(0, 0x55);
+}
+
+void CameraManagerTester::StartStepResent() {
+    this->invoke_to_captureIn(0, true, 1);
+    (void)dispatchOne(this->component);
+    // Fill the queue while the first slice runs: its next startStep message is refused
+    bool filled = false;
+    this->camera.onControl = [this, &filled]() {
+        if (not filled) {
+            filled = true;
+            this->fillQueue();
+        }
+    };
+    (void)dispatchOne(this->component);
+    this->camera.onControl = nullptr;
+    ASSERT_TRUE(filled);
+    ASSERT_TRUE(this->component.m_start.stepLost);
+    this->dispatchAll();
+    ASSERT_TRUE(this->component.m_start.active);
+    ASSERT_NE(this->state(), SlotState::CAPTURING);
+    this->tick();
+    ASSERT_EQ(this->state(), SlotState::CAPTURING);
+    ASSERT_EVENTS_CaptureStarted_SIZE(1);
+}
+
+void CameraManagerTester::StopDuringStart() {
+    this->invoke_to_captureIn(0, true, 9);
+    (void)dispatchOne(this->component);
+    (void)dispatchOne(this->component);
+    ASSERT_TRUE(this->component.m_start.active);
+    // The stop waits behind the slice already queued; after it no exchange is made
+    this->invoke_to_captureIn(0, false, 0);
+    (void)dispatchOne(this->component);
+    const U32 writes = this->camera.controlWrites;
+    this->dispatchAll();
+    ASSERT_EQ(this->camera.controlWrites, writes);
+    ASSERT_EQ(this->camera.closeCalls, 1u);
+    ASSERT_EVENTS_CaptureStartAbandoned_SIZE(1);
+    ASSERT_EVENTS_CaptureStartAbandoned(0, 9);
+    ASSERT_EQ(this->state(), SlotState::IDLE);
+    ASSERT_from_statusOut(this->fromPortHistory_statusOut->size() - 1, SLOT, SlotState::IDLE);
+    ASSERT_EVENTS_CaptureStarted_SIZE(0);
+    // A new start captures
+    this->startCapture(10);
+}
+
+void CameraManagerTester::AckWaitCapped() {
+    ScriptedTransport::Answer silent;
+    silent.silent = true;
+    this->camera.answer(0x0000, silent);
+    this->paramSet_ACK_TIMEOUT(5000, Fw::ParamValid::VALID);
+    this->component.loadParameters();
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EQ(this->camera.maxExchangeWaitMs, 1000u);
+    ASSERT_EQ(this->component.m_start.waitedMs, 1000u);
+    this->camera.maxExchangeWaitMs = 0;
+    this->paramSet_ACK_TIMEOUT(400, Fw::ParamValid::VALID);
+    this->component.loadParameters();
+    this->requestStart(2);
+    this->expectFaulted();
+    ASSERT_EQ(this->camera.maxExchangeWaitMs, 400u);
+    ASSERT_EQ(this->component.m_start.waitedMs, 400u);
+}
+
+void CameraManagerTester::PayloadTooLarge() {
+    this->camera.setRegister(this->address("PayloadSize"), MAX_PAYLOAD + 1);
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
+    ASSERT_EVENTS_PayloadTooLarge(0, MAX_PAYLOAD + 1, MAX_PAYLOAD);
+    ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStart")), 0u);
+    // A payload of exactly the limit captures: 64 x 64 at 8 bits
+    this->camera.setRegister(this->address("PayloadSize"), MAX_PAYLOAD);
+    this->camera.setRegister(this->address("Height"), 64);
+    this->startCapture(2);
+    ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
+    FrameSpec frame;
+    frame.height = 64;
+    frame.validPayload = MAX_PAYLOAD;
+    this->storeFrame(frame);
+}
+
+void CameraManagerTester::LimitPairOrder() {
+    const U32 lower = this->address("AutoExposureExposureTimeLowerLimit");
+    const U32 upper = this->address("AutoExposureExposureTimeUpperLimit");
+    // Camera pair 100..200, new pair 500..900: the upper limit goes first
+    this->camera.setRegister(lower, 100);
+    this->camera.setRegister(upper, 200);
+    this->paramSet_AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT(500.0, Fw::ParamValid::VALID);
+    this->paramSet_AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT(900.0, Fw::ParamValid::VALID);
+    this->component.loadParameters();
+    this->startCapture(1);
+    ASSERT_EQ(this->camera.writeCount(lower), 1u);
+    ASSERT_EQ(this->camera.writeCount(upper), 1u);
+    ASSERT_LT(this->camera.firstWriteIndex(upper), this->camera.firstWriteIndex(lower));
+    ASSERT_EQ(this->camera.getRegister(lower), 500u);
+    ASSERT_EQ(this->camera.getRegister(upper), 900u);
+    this->requestStop();
+    ASSERT_EQ(this->state(), SlotState::IDLE);
+    // Camera pair 500..900, new pair 10..50: the lower limit goes first
+    this->camera.clearWrites();
+    this->paramSet_AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT(10.0, Fw::ParamValid::VALID);
+    this->paramSet_AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT(50.0, Fw::ParamValid::VALID);
+    this->component.loadParameters();
+    this->startCapture(2);
+    ASSERT_EQ(this->camera.writeCount(lower), 1u);
+    ASSERT_EQ(this->camera.writeCount(upper), 1u);
+    ASSERT_LT(this->camera.firstWriteIndex(lower), this->camera.firstWriteIndex(upper));
+    ASSERT_EQ(this->camera.getRegister(lower), 10u);
+    ASSERT_EQ(this->camera.getRegister(upper), 50u);
+}
+
+void CameraManagerTester::TimeoutZero() {
+    this->paramSet_ACK_TIMEOUT(0, Fw::ParamValid::VALID);
+    this->component.loadParameters();
+    this->camera.answerDelayMs = 1;
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EVENTS_ControlFailed_SIZE(1);
+    ASSERT_EVENTS_ControlFailed(0, StartStep::BOOTSTRAP, 0x0000, ControlStatus::TIMEOUT, 0);
+    ASSERT_EQ(this->camera.controlWrites, 1u);
+    this->camera.answerDelayMs = 0;
+    this->paramSet_ACK_TIMEOUT(1000, Fw::ParamValid::VALID);
+    this->paramSet_IMAGE_TIMEOUT(0, Fw::ParamValid::VALID);
+    this->component.loadParameters();
+    this->startCapture(2);
+    this->tick();
+    this->expectFaulted();
+    ASSERT_EVENTS_ImageTimeout_SIZE(1);
+    ASSERT_EVENTS_ImageTimeout(0, 0, 0);
+}
+
+void CameraManagerTester::FailedStartStoresNothing() {
+    ScriptedTransport::Answer refused;
+    refused.gencpStatus = 0x8002;
+    ScriptedTransport::Answer silent;
+    silent.silent = true;
+    // Open failure
+    this->camera.openStatus = TransportStatus::ERROR;
+    this->requestStart(1);
+    this->expectFaulted();
+    this->camera.openStatus = TransportStatus::OK;
+    // Identity mismatch
+    this->camera.setRegister(0x0000, 0x00020000u);
+    this->requestStart(2);
+    this->expectFaulted();
+    this->camera.setRegister(0x0000, 0x00010000u);
+    // Refused parameter
+    this->camera.answer(this->address("ExposureTime"), refused);
+    this->requestStart(3);
+    this->expectFaulted();
+    this->camera.clearAnswers();
+    // Control failure
+    this->camera.answer(SIRM + 0x10, silent);
+    this->requestStart(4);
+    this->expectFaulted();
+    this->camera.clearAnswers();
+    // Payload too large
+    this->camera.setRegister(this->address("PayloadSize"), MAX_PAYLOAD + 1);
+    this->requestStart(5);
+    this->expectFaulted();
+    this->camera.setRegister(this->address("PayloadSize"), PAYLOAD);
+    ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStart")), 0u);
+    // Start not acknowledged
+    this->camera.answer(this->address("AcquisitionStart"), silent);
+    this->requestStart(6);
+    this->expectFaulted();
+    ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(1);
+    ASSERT_EQ(this->productSendHistory->size(), 0u);
+    ASSERT_from_imageStoredOut_SIZE(0);
+    ASSERT_EVENTS_CaptureStarted_SIZE(0);
+    ASSERT_TRUE(this->waitReaderParked());
+    this->checkBuffers();
+}
+
+void CameraManagerTester::StopReportsIdle() {
+    this->startCapture(5);
+    ASSERT_TRUE(this->pump([this]() { return this->component.m_haveBuffer; }));
+    this->camera.clearWrites();
+    this->requestStop();
+    ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStop")), 1u);
+    ASSERT_EQ(this->state(), SlotState::IDLE);
+    ASSERT_from_statusOut(this->fromPortHistory_statusOut->size() - 1, SLOT, SlotState::IDLE);
+    ASSERT_from_bufferReturnOut_SIZE(1);
+    ASSERT_EVENTS_CaptureStopped_SIZE(1);
+    ASSERT_EVENTS_CaptureStopped(0, 5, 0, 0, 0);
+    this->checkBuffers();
+}
+
+void CameraManagerTester::StartWhileCapturing() {
+    this->startCapture(5);
+    const U32 writes = this->camera.controlWrites;
+    this->requestStart(6);
+    ASSERT_EVENTS_CaptureStartIgnored_SIZE(1);
+    ASSERT_EVENTS_CaptureStartIgnored(0, 6, 5);
+    ASSERT_EQ(this->camera.controlWrites, writes);
+    ASSERT_EQ(this->state(), SlotState::CAPTURING);
+    ASSERT_EQ(this->component.m_sequence, 5u);
+}
+
+void CameraManagerTester::StopWhileNotCapturing() {
+    this->requestStop();
+    ASSERT_EVENTS_CaptureStopIgnored_SIZE(1);
+    ASSERT_EVENTS_CaptureStopIgnored(0, SlotState::IDLE);
+    ASSERT_from_statusOut_SIZE(0);
+    ASSERT_EQ(this->camera.openCalls + this->camera.controlWrites + this->camera.closeCalls, 0u);
+    this->camera.openStatus = TransportStatus::ERROR;
+    this->requestStart(1);
+    this->expectFaulted();
+    const FwSizeType reports = this->fromPortHistory_statusOut->size();
+    const U32 calls = this->camera.openCalls + this->camera.controlWrites + this->camera.closeCalls;
+    this->requestStop();
+    ASSERT_EVENTS_CaptureStopIgnored_SIZE(2);
+    ASSERT_EVENTS_CaptureStopIgnored(1, SlotState::FAULTED);
+    ASSERT_from_statusOut_SIZE(reports);
+    ASSERT_EQ(this->camera.openCalls + this->camera.controlWrites + this->camera.closeCalls, calls);
+}
+
+void CameraManagerTester::StateReports() {
+    this->startCapture(1);
+    ASSERT_from_statusOut_SIZE(1);
+    ASSERT_from_statusOut(0, SLOT, SlotState::CAPTURING);
+    ASSERT_TLM_State(this->tlmHistory_State->size() - 1, SlotState::CAPTURING);
+    this->requestStop();
+    ASSERT_from_statusOut_SIZE(2);
+    ASSERT_from_statusOut(1, SLOT, SlotState::IDLE);
+    ASSERT_TLM_State(this->tlmHistory_State->size() - 1, SlotState::IDLE);
+    this->camera.openStatus = TransportStatus::ERROR;
+    this->camera.close();
+    this->requestStart(2);
+    ASSERT_from_statusOut_SIZE(3);
+    ASSERT_from_statusOut(2, SLOT, SlotState::FAULTED);
+    ASSERT_TLM_State(this->tlmHistory_State->size() - 1, SlotState::FAULTED);
+}
+
+void CameraManagerTester::StartAckTimeout() {
+    // Silence
+    ScriptedTransport::Answer silent;
+    silent.silent = true;
+    this->camera.answer(this->address("AcquisitionStart"), silent);
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(1);
+    ASSERT_EVENTS_CaptureStartNotAcknowledged(0, ControlStatus::TIMEOUT, 0, 1000);
+    // Pending acknowledgements up to the timeout
+    ScriptedTransport::Answer pending;
+    pending.pendingAcks = 5;
+    pending.delayMs = 300;
+    this->camera.answer(this->address("AcquisitionStart"), pending);
+    this->requestStart(2);
+    this->expectFaulted();
+    ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(2);
+    ASSERT_EVENTS_CaptureStartNotAcknowledged(1, ControlStatus::TIMEOUT, 0, 1000);
+    ASSERT_EVENTS_CaptureStarted_SIZE(0);
+}
+
+void CameraManagerTester::StartRefused() {
+    ScriptedTransport::Answer refused;
+    refused.gencpStatus = 0x8006;
+    this->camera.answer(this->address("AcquisitionStart"), refused);
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(1);
+    ASSERT_EVENTS_CaptureStartNotAcknowledged(0, ControlStatus::REFUSED, 0x8006, 1000);
+    ASSERT_EQ(this->camera.closeCalls, 1u);
+}
+
+void CameraManagerTester::PendingAckInBudget() {
+    ScriptedTransport::Answer pending;
+    pending.pendingAcks = 3;
+    this->camera.answer(this->address("AcquisitionStart"), pending);
+    this->startCapture(1);
+    ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(0);
+    const GenCpControl::TraceEntry& last = this->component.m_control.traceEntry(this->component.m_control.traceCount() - 1);
+    ASSERT_EQ(last.pendingAcks, 3);
+    ASSERT_EQ(last.status, ControlStatus::OK);
+}
+
+void CameraManagerTester::OpenFailure() {
+    this->camera.openStatus = TransportStatus::ERROR;
+    this->requestStart(1);
+    this->expectFaulted();
+    ASSERT_EVENTS_CameraOpenFailed_SIZE(1);
+    ASSERT_EVENTS_CameraOpenFailed(0, Backend::USB3, ControlStatus::IO_ERROR);
+    ASSERT_EQ(this->camera.controlWrites, 0u);
+}
+
+void CameraManagerTester::IdentityMismatch() {
+    struct Case {
+        U32 address;
+        IdentityItem::T item;
+    };
+    const Case cases[] = {{0x0000, IdentityItem::GENCP_VERSION},     {0x0044, IdentityItem::MODEL},
+                          {MANIFEST + 8 + 0x18, IdentityItem::DESCRIPTION}, {SBRM + 0x00, IdentityItem::U3V_VERSION},
+                          {SBRM + 0x14, IdentityItem::LIMITS},       {SBRM + 0x18, IdentityItem::LIMITS}};
+    U32 index = 0;
+    for (const Case& test : cases) {
+        const U32 good = this->camera.getRegister(test.address);
+        this->camera.setRegister(test.address, good ^ 0x00FF00FFu);
+        this->requestStart(index + 1);
+        this->expectFaulted();
+        ASSERT_EVENTS_CameraIdentityMismatch_SIZE(index + 1);
+        ASSERT_EVENTS_CameraIdentityMismatch(index, test.item);
+        ASSERT_EQ(this->camera.writes().size(), 0u);
+        this->camera.setRegister(test.address, good);
+        index++;
+    }
+    // Addresses above the range this component reads
+    U8 high[8] = {0, 0, 0, 0, 1, 0, 0, 0};
+    U8 saved[8];
+    GenCpControl::putU32(saved, SIRM);
+    GenCpControl::putU32(&saved[4], 0);
+    this->camera.setBytes(SBRM + 0x20, high, 8);
+    this->requestStart(20);
+    this->expectFaulted();
+    ASSERT_EVENTS_CameraIdentityMismatch(index, IdentityItem::LIMITS);
+    this->camera.setBytes(SBRM + 0x20, saved, 8);
+    this->startCapture(21);
+}
+
+}  // namespace Blackfly

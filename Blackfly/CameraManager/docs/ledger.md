@@ -152,6 +152,32 @@ Closed in iteration 2: `design-intent-mismatch:SocketTransport` and `test-weak:I
 | — | `bufferReturnOut` | unused buffer (P6) |
 | element boundaries | unchanged | — |
 
+## Development lane (desk part)
+
+Built and run on the development computer against nasa/fprime @ 433db6e. The bench was not used.
+
+| Item | Result |
+|---|---|
+| Unit tests | 83 of 83 pass (SDD section 8), sanitizers on (address, undefined, leak) |
+| Coverage | lines 97.3 percent (2224 of 2286), branches 79.3 percent (1714 of 2162); every unit at or above 95 percent of lines; `docs/coverage/` |
+| Not in the coverage figure | `UsbCallsLibusb.cpp` (the `libusb` calls, needs a camera) and `RegisterTableData.cpp` (generated constant data) |
+| Static memory, one instance | 1 079 040 bytes; socket slot adds 1 048 576 at `configure`; register table 57 296 bytes shared (SDD 3.10) |
+| Processor-heavy path | pixel copy into the product buffer: 56 ms per full-size image with the scripted transport (SDD 3.10) |
+| Static analysis | clang-tidy 15 with the checklist plugin; see `docs/checklist.md` and the table below |
+| Component tests CM-1 to CM-3 | written and built (`test/ut/BenchTests.cpp`, `test/component/`); not run: they need the cameras |
+
+Design changes made in development, proposed to the project gate:
+
+| Proposal | Change | Why |
+|---|---|---|
+| P23 | Model: internal port `startStep` is `hook`, not `drop`. The overflow hook notes the lost message and the next tick sends it again. | With `drop` the component cannot know the message was lost; REQ-CamMgr-046 needs the start to go on. SDD 3.3 and test `StartStepResent` updated. |
+| P24 | `UsbTransport` and `SocketTransport` are both members of every instance; `configure` selects one. The socket holding area (1 MiB) is the component's only allocation, made in `configure` for a socket slot. | No allocation after startup; a USB3 slot pays 1 448 bytes for the unused socket object. |
+| P25 | A GenCP exchange that ends with neither an answer nor a transport error (too many acknowledgements of other requests) reports `MALFORMED`. | The SDD named the limit but not the status. |
+| P26 | Component tests CM-1 to CM-3 are one disabled test of the unit-test executable (`BenchCapture`) plus `cm_check.py`, not tests of a deployment. CM-2 needs the file of the image the camera process sent; that file is not defined yet. | They can be run on one slot without the assembled deployment. |
+| P27 | The 95 percent target is a line target. Branch coverage is 79.3 percent; the branches not taken are mostly assertion and defensive paths [I]. No branch target is set. | SDD section 8 names lines only. |
+
+Static-analysis findings left open (flight code, 150 of them `magic-numbers`): see the notes of rows 3.3 to 3.37 in `docs/checklist.md`. Fixed in development: direct call of an internal port handler, unused `format` results, `snprintf`, pointer parameters without assertion, a divisor without assertion.
+
 ## Gate
 
 Gate 1 (Approve SDD): iteration 2 handed to the project campaign with the final message of this session. Not approved until the project campaign says so.

@@ -144,12 +144,12 @@ A record with a wrong magic, an unknown channel or kind, or a length above the l
 | `productRecvIn` | async product receive | — | image buffer or refusal |
 | `productSendOut` | product send | — | image product |
 | `bufferReturnOut` | output | `Fw.BufferSend` | return a buffer that holds no product |
-| `startStep` | internal, drop | — | to itself: run the next slice of a capture start |
+| `startStep` | internal, hook | — | to itself: run the next slice of a capture start |
 | `frameReceived` | internal, block | — | stream reader: a frame is complete or discarded |
 | `framesDropped` | internal, drop | — | stream reader: frames read with no buffer |
 | `streamFailed` | internal, block | — | stream reader: stream ended |
 
-A full queue drops a tick, a ping, a drop report (the count stays with the reader and is sent again) and a `startStep` message (the next tick sends it again); it blocks the stream reader on `frameReceived` and `streamFailed`; it answers the command with `BUSY` (queue-full hook); it asserts on `captureIn` and `productRecvIn`.
+A full queue drops a tick, a ping and a drop report (the count stays with the reader and is sent again); a `startStep` message that meets a full queue is noted by its overflow hook and the next tick sends it again; it blocks the stream reader on `frameReceived` and `streamFailed`; it answers the command with `BUSY` (queue-full hook); it asserts on `captureIn` and `productRecvIn`.
 
 ### 3.4 State
 
@@ -288,6 +288,19 @@ Budgets. Each is measured by component test `CM-3` (section 9) and reported; the
 | Capture start time | at most `START_BUDGET_MS` (10 s) of waits; `AcquisitionStart` alone takes 163 to 225 ms | REQ-CamMgr-046 |
 | Longest time the component thread is busy | 1250 ms in a start slice, 1300 ms in a stop | health ping budget: at most two pings of a 1 s cycle are late |
 | Processor | no copy of pixel data in the component; the product checksum is computed by the product writer | — |
+
+Measured in development on the development computer (x86-64, unit-test build with sanitizers, scripted camera; not a measurement on the flight computer):
+
+| Figure | Value | How |
+|---|---|---|
+| Static memory of one instance, default configuration | 1 079 040 bytes (`sizeof(CameraManager)`): scratch area 1 048 576, control trace and acknowledgement areas 18 456, both transport objects 2 048, the rest state and the framework base | disabled test `Measure` |
+| Added at `configure`, socket slot only | 1 048 576 bytes, one allocation | code inspection |
+| Register table, shared by all slots | 57 296 bytes of constant data | `size RegisterTableData.cpp.o` |
+| Ten slots | 10.8 MB of component memory, plus 8 MiB of kernel USB memory per USB3 slot and the store's image buffers; against the 4 GB limit | sum |
+| Capture start, camera answering at once | 16 to 20 ms for 206 control exchanges: the start time on a camera is the camera's answer time | disabled test `Measure` |
+| Full-size image (24 472 000 bytes), queued transfers to product sent | 56 ms mean of 10; this is the scripted transport's copy of the pixels into the product buffer, the only processor-heavy path. On USB3 the kernel does this copy. At 15 frames per second it would be 0.84 of one processor on the development computer | disabled test `Measure` |
+
+The figures on a camera and the flight computer come from `CM-3`.
 
 ## 4. Data Product Format
 
@@ -614,7 +627,7 @@ Coverage target: 95 percent of lines of the component, the layers, `SocketTransp
 
 ## 9. Tests
 
-`CM` tests are component tests run by this campaign in development, on one slot with a camera and one socket slot. `L` tests are system tests of the deployment's plan, run by the project campaign.
+`CM` tests are component tests run by this campaign in development, on one slot with a camera and one socket slot. Their code and commands are in `test/component/README.md`; they need a camera and are run where the cameras are. `L` tests are system tests of the deployment's plan, run by the project campaign.
 
 | Test | Description | Requirements |
 |---|---|---|

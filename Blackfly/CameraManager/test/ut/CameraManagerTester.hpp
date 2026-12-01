@@ -1,0 +1,195 @@
+// ======================================================================
+// \title  CameraManagerTester.hpp
+// \brief  Test harness of CameraManager and its layers
+// ======================================================================
+#ifndef BLACKFLY_CAMERAMANAGERTESTER_HPP
+#define BLACKFLY_CAMERAMANAGERTESTER_HPP
+
+#include <functional>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include "Blackfly/CameraManager/CameraManager.hpp"
+#include "Blackfly/CameraManager/CameraManagerGTestBase.hpp"
+#include "ScriptedTransport.hpp"
+
+namespace Blackfly {
+
+class CameraManagerTester : public CameraManagerGTestBase {
+  public:
+    static constexpr FwSizeType MAX_HISTORY_SIZE = 2000;
+    static constexpr FwEnumStoreType TEST_INSTANCE_ID = 0;
+    static constexpr FwSizeType TEST_INSTANCE_QUEUE_DEPTH = 10;
+    static constexpr U8 SLOT = 3;
+    static constexpr U32 WIDTH = 64;
+    static constexpr U32 HEIGHT = 48;
+    static constexpr U32 PAYLOAD = WIDTH * HEIGHT;
+    static constexpr U32 MAX_PAYLOAD = 4096;
+    static constexpr U32 TICK_MS = 1000;
+    static constexpr U32 SBRM = 0x00010000u;
+    static constexpr U32 SIRM = 0x00020000u;
+    static constexpr U32 MANIFEST = 0x00040000u;
+    static constexpr U32 SERIAL = 12345678u;
+    static constexpr U32 BAYER_RG8 = 0x01080009u;
+
+    //! One frame put on the scripted stream
+    struct FrameSpec {
+        U64 blockId = 0;
+        U8 fill = 0;                  //!< first payload byte; the others count up from it
+        U32 width = WIDTH;
+        U32 height = HEIGHT;
+        U32 pixelFormat = BAYER_RG8;
+        U64 timestamp = 0;
+        U32 offsetX = 0;
+        U32 offsetY = 0;
+        U64 trailerBlockId = 0;       //!< used when trailerBlockIdSet
+        bool trailerBlockIdSet = false;
+        U16 trailerStatus = 0;
+        U64 validPayload = PAYLOAD;
+    };
+
+    explicit CameraManagerTester(bool configure = true);
+    ~CameraManagerTester();
+
+    // Tests of SDD section 8
+    void StartupIdle();
+    void BackendChannel();
+    void StartCaptures();
+    void StartStopsRunningCamera();
+    void StartChannels();
+    void StartBudget();
+    void StartSlices();
+    void StartStepResent();
+    void StopDuringStart();
+    void AckWaitCapped();
+    void PayloadTooLarge();
+    void LimitPairOrder();
+    void TimeoutZero();
+    void RequestIdWrap();
+    void DropReportResent();
+    void CommandQueueFull();
+    void FailedStartStoresNothing();
+    void ParametersWritten();
+    void ParameterTableComplete();
+    void Conversions();
+    void GeometryOrder();
+    void ParameterDuringCapture();
+    void ReadBackChannels();
+    void ReadBackUnavailable();
+    void ReadBackUnknownValue();
+    void ParameterRefused();
+    void ParameterLocked();
+    void StopReportsIdle();
+    void StartWhileCapturing();
+    void StopWhileNotCapturing();
+    void StateReports();
+    void StartAckTimeout();
+    void StartRefused();
+    void PendingAckInBudget();
+    void ImageTimeout();
+    void DisconnectDuringCapture();
+    void OpenFailure();
+    void FaultedUntilStart();
+    void IdentityMismatch();
+    void ImageProduct();
+    void ImageMetadata();
+    void CaptureTime();
+    void ImageIndex();
+    void DiscardWrongSize();
+    void DropNoBuffer();
+    void BufferRetry();
+    void NoticeBeforeProduct();
+    void ControlTraceRecords();
+    void ControlTraceFull();
+    void DumpControlTrace();
+    void DumpFailure();
+    void BlockIdGaps();
+    void MismatchedAck();
+    void TooManyAcks();
+    void StaleFrame();
+    void StreamStalled();
+    void StreamOutOfStep();
+    void ControlFailureSteps();
+    void StopNotAcknowledged();
+    void LateBufferReturned();
+    void ThrottleCleared();
+    void QueueOverflow();
+    void StopBounded();
+    void NonZeroBaseId();
+    void Ping();
+    void CounterLimit();
+    void GenCpFraming();
+    void StreamFraming();
+    void StreamRegisters();
+    void RegisterTableAddresses();
+    void SocketRecords();
+    void SocketBadRecord();
+    void SocketInterleaved();
+    void SocketStopDiscards();
+    void SocketNoHello();
+    void SocketDisconnect();
+    void SocketCapture();
+    void SocketHoldingFull();
+    void UsbOpen();
+    void UsbControl();
+    void UsbPayload();
+    void UsbStreamReset();
+    void RandomCapture();
+    void Measure();  //!< not a test: prints memory and time figures
+    static void BenchCapture();  //!< component tests CM-1 to CM-3 on a real transport (BenchTests.cpp)
+
+  private:
+    // Handlers
+    void productRequest_handler(FwDpIdType id, FwSizeType dataSize) override;
+    void productSend_handler(FwDpIdType id, const Fw::Buffer& buffer) override;
+    void from_bufferReturnOut_handler(FwIndexType portNum, Fw::Buffer& fwBuffer) override;
+
+    // Helpers
+    void connectPorts();
+    void initComponents();
+    void configureScripted(Backend::T backend = Backend::USB3, U32 maxPayload = MAX_PAYLOAD);
+    void seedCamera(ScriptedTransport& camera);
+    void dispatchAll();                                    //!< dispatch until the queue is empty
+    bool pump(const std::function<bool()>& done, U32 limitMs = 5000);  //!< dispatch until done
+    void requestStart(U32 sequence);                       //!< start request, all slices run
+    void startCapture(U32 sequence);                       //!< start and check the slot captures
+    void requestStop();
+    void tick(U32 count = 1);
+    void giveBuffer();                                     //!< answer the pending buffer request
+    void fillQueue();                                      //!< pings until the queue is full
+    void queueFrame(const FrameSpec& spec);                //!< leader, payload and trailer on the stream
+    void storeFrame(const FrameSpec& spec);                //!< queue a frame and wait for its product
+    void discardFrame(const FrameSpec& spec);              //!< queue a frame and wait for its discard
+    bool waitReaderParked();
+    U32 readerPendingDrops();
+    std::vector<U8> payloadOf(const FrameSpec& spec) const;
+    static std::vector<U8> leaderOf(const FrameSpec& spec);
+    static std::vector<U8> trailerOf(const FrameSpec& spec);
+    ImageInfo infoOf(const Fw::Buffer& product) const;     //!< metadata record of a product
+    const U8* pixelsOf(const Fw::Buffer& product) const;   //!< pixels of a product
+    U32 address(const char* feature) const;
+    U32 flagsAddress(const char* feature) const;
+    SlotState::T state() const;
+    void expectFaulted();
+    void checkBuffers();                                   //!< every buffer given was sent or returned
+    std::string truthDirectory() const;
+
+    CameraManager component;
+    ScriptedTransport camera;
+    std::string traceDirectory;
+    bool autoBuffer;                                       //!< answer buffer requests at once
+    bool refuseBuffer;                                     //!< answer buffer requests with failure
+    U32 shortBufferBy;                                     //!< bytes missing from the buffers given
+    std::vector<std::unique_ptr<std::vector<U8>>> buffers; //!< memory of the buffers given
+    U32 buffersGiven;
+    U32 buffersReturned;
+    U32 pendingRequests;                                   //!< requests not answered
+    FwSizeType lastRequestSize;
+    U32 noticeBeforeProduct;                               //!< products sent after their notice
+};
+
+}  // namespace Blackfly
+
+#endif

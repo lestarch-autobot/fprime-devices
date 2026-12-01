@@ -1,0 +1,111 @@
+{
+    "root": "../../../..",
+    "gcovr/summary_format_version": "0.6",
+    "files": [
+        {
+            "filename": "Blackfly/CameraManager/CameraManager.cpp",
+            "line_total": 987,
+            "line_covered": 954,
+            "line_percent": 96.7,
+            "function_total": 57,
+            "function_covered": 57,
+            "function_percent": 100.0,
+            "branch_total": 931,
+            "branch_covered": 714,
+            "branch_percent": 76.7
+        },
+        {
+            "filename": "Blackfly/CameraManager/CameraManagerParams.cpp",
+            "line_total": 446,
+            "line_covered": 440,
+            "line_percent": 98.7,
+            "function_total": 2,
+            "function_covered": 2,
+            "function_percent": 100.0,
+            "branch_total": 390,
+            "branch_covered": 352,
+            "branch_percent": 90.3
+        },
+        {
+            "filename": "Blackfly/CameraManager/CameraTransport.hpp",
+            "line_total": 1,
+            "line_covered": 1,
+            "line_percent": 100.0,
+            "function_total": 1,
+            "function_covered": 1,
+            "function_percent": 100.0,
+            "branch_total": 0,
+            "branch_covered": 0,
+            "branch_percent": null
+        },
+        {
+            "filename": "Blackfly/CameraManager/GenCpControl.cpp",
+            "line_total": 160,
+            "line_covered": 156,
+            "line_percent": 97.5,
+            "function_total": 19,
+            "function_covered": 19,
+            "function_percent": 100.0,
+            "branch_total": 144,
+            "branch_covered": 103,
+            "branch_percent": 71.5
+        },
+        {
+            "filename": "Blackfly/CameraManager/RegisterTable.cpp",
+            "line_total": 105,
+            "line_covered": 105,
+            "line_percent": 100.0,
+            "function_total": 10,
+            "function_covered": 10,
+            "function_percent": 100.0,
+            "branch_total": 110,
+            "branch_covered": 96,
+            "branch_percent": 87.3
+        },
+        {
+            "filename": "Blackfly/CameraManager/SocketTransport.cpp",
+            "line_total": 319,
+            "line_covered": 306,
+            "line_percent": 95.9,
+            "function_total": 21,
+            "function_covered": 21,
+            "function_percent": 100.0,
+            "branch_total": 305,
+            "branch_covered": 232,
+            "branch_percent": 76.1
+        },
+        {
+            "filename": "Blackfly/CameraManager/StreamFraming.cpp",
+            "line_total": 34,
+            "line_covered": 34,
+            "line_percent": 100.0,
+            "function_total": 4,
+            "function_covered": 4,
+            "function_percent": 100.0,
+            "branch_total": 42,
+            "branch_covered": 24,
+            "branch_percent": 57.1
+        },
+        {
+            "filename": "Blackfly/CameraManager/UsbTransport.cpp",
+            "line_total": 234,
+            "line_covered": 228,
+            "line_percent": 97.4,
+            "function_total": 17,
+            "function_covered": 17,
+            "function_percent": 100.0,
+            "branch_total": 240,
+            "branch_covered": 193,
+            "branch_percent": 80.4
+        }
+    ],
+    "line_total": 2286,
+    "line_covered": 2224,
+    "line_percent": 97.3,
+    "function_total": 131,
+    "function_covered": 131,
+    "function_percent": 100.0,
+    "branch_total": 2162,
+    "branch_covered": 1714,
+    "branch_percent": 79.3
+}

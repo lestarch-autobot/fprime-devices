@@ -55,7 +55,7 @@ module Blackfly {
     @ To itself: run the next slice of a capture start
     internal port startStep(
       sequence: U32 @< Sequence of the capture start
-    ) drop
+    ) hook
 
     @ From the stream reader: frames were read with no buffer to hold them
     internal port framesDropped(

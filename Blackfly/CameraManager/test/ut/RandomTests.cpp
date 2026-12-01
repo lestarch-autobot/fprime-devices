@@ -1,0 +1,183 @@
+// ======================================================================
+// \title  RandomTests.cpp
+// \brief  Random requests, frames and faults against the invariants of the capture
+// ======================================================================
+#include <chrono>
+#include <cstdio>
+
+#include "CameraManagerTester.hpp"
+#include "STest/Pick/Pick.hpp"
+#include "STest/Random/Random.hpp"
+
+namespace Blackfly {
+
+void CameraManagerTester::RandomCapture() {
+    static constexpr U32 STEPS = 1000;
+    enum Step : U32 { START, STOP, GOOD_FRAME, BAD_FRAME, TICK, STREAM_FAULT, START_FAULT, STEP_COUNT };
+    SlotState::T expected = SlotState::IDLE;  // model of the diagram of SDD 3.4
+    U32 sequence = 0;                         // sequence of the capture running
+    U32 nextSequence = 1;
+    U32 storedInSequence = 0;                 // products sent in the sequence
+    U64 blockId = 0;
+    U32 counts[STEP_COUNT] = {};
+    for (U32 step = 0; step < STEPS; step++) {
+        const U32 choice = STest::Pick::startLength(0, STEP_COUNT);
+        counts[choice]++;
+        const FwSizeType productsBefore = this->productSendHistory->size();
+        switch (choice) {
+            case START:
+                this->requestStart(nextSequence);
+                if (expected != SlotState::CAPTURING) {
+                    // Idle or faulted: the start is taken
+                    expected = SlotState::CAPTURING;
+                    sequence = nextSequence;
+                    storedInSequence = 0;
+                    blockId = 0;
+                }
+                nextSequence++;
+                break;
+            case STOP:
+                this->requestStop();
+                if (expected == SlotState::CAPTURING) {
+                    expected = SlotState::IDLE;
+                }
+                break;
+            case GOOD_FRAME:
+                if (expected == SlotState::CAPTURING) {
+                    FrameSpec frame;
+                    frame.blockId = blockId;
+                    frame.fill = static_cast<U8>(step);
+                    blockId += STest::Pick::lowerUpper(1, 3);  // block IDs may skip
+                    this->storeFrame(frame);
+                    ASSERT_EQ(this->productSendHistory->size(), productsBefore + 1) << "step " << step;
+                    const ImageInfo info = this->infoOf(this->productSendHistory->at(productsBefore).buffer);
+                    // The index equals the products sent in the sequence
+                    ASSERT_EQ(info.get_sequence(), sequence) << "step " << step;
+                    ASSERT_EQ(info.get_imageIndex(), storedInSequence) << "step " << step;
+                    ASSERT_EQ(this->pixelsOf(this->productSendHistory->at(productsBefore).buffer)[0], static_cast<U8>(step));
+                    storedInSequence++;
+                }
+                break;
+            case BAD_FRAME:
+                if (expected == SlotState::CAPTURING) {
+                    FrameSpec frame;
+                    frame.blockId = blockId;
+                    blockId++;
+                    switch (STest::Pick::startLength(0, 3)) {
+                        case 0:
+                            frame.width = WIDTH + 2;
+                            break;
+                        case 1:
+                            frame.trailerStatus = 0xA001;
+                            break;
+                        default:
+                            frame.validPayload = PAYLOAD - 1;
+                            break;
+                    }
+                    this->discardFrame(frame);
+                    // A discarded frame sends no product
+                    ASSERT_EQ(this->productSendHistory->size(), productsBefore) << "step " << step;
+                }
+                break;
+            case TICK:
+                // One tick is shorter than the image timeout
+                this->tick();
+                break;
+            case STREAM_FAULT:
+                if (expected == SlotState::CAPTURING) {
+                    this->camera.queueStreamStatus((STest::Pick::startLength(0, 2) == 0) ? TransportStatus::DISCONNECTED
+                                                                                         : TransportStatus::ERROR);
+                    ASSERT_TRUE(this->pump([this]() { return this->state() == SlotState::FAULTED; })) << "step " << step;
+                    ASSERT_TRUE(this->waitReaderParked());
+                    expected = SlotState::FAULTED;
+                }
+                break;
+            default:
+                if (expected != SlotState::CAPTURING) {
+                    // A start whose stream setup is not acknowledged
+                    ScriptedTransport::Answer silent;
+                    silent.silent = true;
+                    this->camera.answer(SIRM + 0x10, silent);
+                    this->requestStart(nextSequence);
+                    this->camera.clearAnswers();
+                    nextSequence++;
+                    expected = SlotState::FAULTED;
+                }
+                break;
+        }
+        // The state follows the diagram
+        ASSERT_EQ(this->state(), expected) << "step " << step << " choice " << choice;
+        // Outside a capture nothing is stored
+        if (expected != SlotState::CAPTURING) {
+            ASSERT_TRUE((choice == GOOD_FRAME) || (this->productSendHistory->size() == productsBefore)) << "step " << step;
+        }
+        // At most one request is unanswered and at most one buffer is held
+        ASSERT_LE(this->pendingRequests, 1u) << "step " << step;
+        const U32 out = this->buffersGiven - static_cast<U32>(this->productSendHistory->size()) - this->buffersReturned;
+        ASSERT_LE(out, 1u) << "step " << step;
+        ASSERT_LE(this->productRequestHistory->size(), static_cast<FwSizeType>(this->buffersGiven) + 1) << "step " << step;
+        // One notice for each product, sent before it
+        ASSERT_EQ(this->fromPortHistory_imageStoredOut->size(), this->productSendHistory->size()) << "step " << step;
+        ASSERT_EQ(this->noticeBeforeProduct, this->productSendHistory->size()) << "step " << step;
+    }
+    // Every step kind ran
+    for (U32 i = 0; i < STEP_COUNT; i++) {
+        ASSERT_GT(counts[i], 0u) << i;
+    }
+    if (expected == SlotState::CAPTURING) {
+        this->requestStop();
+        ASSERT_EQ(this->state(), SlotState::IDLE);
+    }
+    ASSERT_TRUE(this->waitReaderParked());
+    // Every buffer received was sent or returned
+    this->checkBuffers();
+    ASSERT_FALSE(this->component.m_haveBuffer);
+}
+
+// Not a test of SDD section 8: prints the static memory of one instance and the time of the
+// processor-heavy paths. Run with --gtest_also_run_disabled_tests --gtest_filter=*Measure.
+void CameraManagerTester::Measure() {
+    static constexpr U32 FULL_WIDTH = 5320;
+    static constexpr U32 FULL_HEIGHT = 4600;
+    static constexpr U32 FULL_PAYLOAD = FULL_WIDTH * FULL_HEIGHT;
+    (void)std::printf("MEASURE sizeof(CameraManager) %zu bytes\n", sizeof(CameraManager));
+    (void)std::printf("MEASURE sizeof(SocketTransport) %zu sizeof(UsbTransport) %zu sizeof(GenCpControl) %zu\n",
+                      sizeof(SocketTransport), sizeof(UsbTransport), sizeof(GenCpControl));
+    CameraManagerTester full(false);
+    full.seedCamera(full.camera);
+    full.camera.setRegister(full.address("Width"), FULL_WIDTH);
+    full.camera.setRegister(full.address("Height"), FULL_HEIGHT);
+    full.camera.setRegister(full.address("PayloadSize"), FULL_PAYLOAD);
+    full.configureScripted(Backend::USB3, FULL_PAYLOAD);
+    auto begin = std::chrono::steady_clock::now();
+    full.startCapture(1);
+    auto micros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count();
+    (void)std::printf("MEASURE capture start, scripted camera answering at once: %lld us, %u control exchanges\n",
+                      static_cast<long long>(micros), full.camera.controlWrites);
+    static constexpr U32 FRAMES = 10;
+    long long total = 0;
+    for (U32 i = 0; i < FRAMES; i++) {
+        FrameSpec frame;
+        frame.blockId = i;
+        frame.width = FULL_WIDTH;
+        frame.height = FULL_HEIGHT;
+        frame.validPayload = FULL_PAYLOAD;
+        ASSERT_TRUE(full.pump([&full]() { return full.component.m_reader.armed; }));
+        // The whole frame is queued before the reader sees its leader
+        full.camera.holdStream = true;
+        full.queueFrame(frame);
+        const FwSizeType before = full.productSendHistory->size();
+        begin = std::chrono::steady_clock::now();
+        full.camera.holdStream = false;
+        ASSERT_TRUE(full.pump([&full, before]() { return full.productSendHistory->size() > before; }, 20000))
+            << "discarded " << full.component.m_discarded << " events " << full.eventsSize << " state " << full.state()
+            << " discards " << full.eventHistory_ImageDiscarded->size() << " streamFailed " << full.eventHistory_StreamFailed->size() << " timeout " << full.eventHistory_ImageTimeout->size() << " fault " << (full.eventHistory_StreamFailed->size() ? static_cast<int>(full.eventHistory_StreamFailed->at(0).fault.e) : -1);
+        total += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count();
+    }
+    (void)std::printf("MEASURE full-size image (%u bytes), queued transfers to product sent: %lld us mean of %u\n", FULL_PAYLOAD,
+                      total / FRAMES, FRAMES);
+    full.requestStop();
+    ASSERT_EQ(full.state(), SlotState::IDLE);
+}
+
+}  // namespace Blackfly

@@ -1,0 +1,45 @@
+register_fprime_module(
+    AUTOCODER_INPUTS
+        "${CMAKE_CURRENT_LIST_DIR}/CameraFeatureTypes.fpp"
+        "${CMAKE_CURRENT_LIST_DIR}/CameraManagerTypes.fpp"
+        "${CMAKE_CURRENT_LIST_DIR}/CameraManager.fpp"
+    SOURCES
+        "${CMAKE_CURRENT_LIST_DIR}/CameraManager.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/CameraManagerParams.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/GenCpControl.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/RegisterTable.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/RegisterTableData.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/SocketTransport.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/StreamFraming.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/UsbCallsLibusb.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/UsbTransport.cpp"
+    DEPENDS
+        Fw_Buffer
+        Fw_Dp
+        Svc_Sched
+        Svc_Ping
+        Os
+        usb-1.0
+)
+
+register_fprime_ut(
+    AUTOCODER_INPUTS
+        "${CMAKE_CURRENT_LIST_DIR}/CameraFeatureTypes.fpp"
+        "${CMAKE_CURRENT_LIST_DIR}/CameraManagerTypes.fpp"
+        "${CMAKE_CURRENT_LIST_DIR}/CameraManager.fpp"
+    SOURCES
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/CameraManagerTestMain.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/CameraManagerTester.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/ScriptedTransport.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/ComponentTestsA.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/ComponentTestsB.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/ComponentTestsC.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/LayerTests.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/TransportTests.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/RandomTests.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/BenchTests.cpp"
+    DEPENDS
+        Blackfly_CameraManager
+        STest
+    UT_AUTO_HELPERS
+)
