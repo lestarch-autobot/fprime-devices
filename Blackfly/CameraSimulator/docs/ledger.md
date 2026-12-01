@@ -95,3 +95,58 @@ The simulator has no commands, events or channels. No name of the system plan wa
 ## Gate
 
 Approve SDD: handed to the project campaign. DEVELOPMENT not started.
+
+## Independent review, round 1 of 3
+
+Reviewer: a separate session. Records: `design-record/review-independent-req-round-1.md`,
+`review-independent-design-round-1.md`, `review-independent-plan-round-1.md`. Totals (must fix /
+could fix): requirements 6 / 6, design 5 / 6 and one routed, test design 6 / 6. Requirements are
+now REQ-CamSim-001 to 042.
+
+| Finding key | Answer | What changed |
+|---|---|---|
+| req-set-inconsistent:REQ-CamSim-020+REQ-CamSim-021 | closed | 020 holds at full size, outside the stamp box; small sizes in the out-of-scope table |
+| req-not-verifiable:REQ-CamSim-015 | closed | 015 names leaders leaving, with no frame waiting |
+| req-set-gap:"stand-in for the cameras" | closed | new 039, 040 and Table 9 (5 frames/s; nine instances 0.4 to 2.0 frames/s) |
+| req-set-no-fault-coverage:socket/ack-backlog | closed | new 041: four unsent acknowledgements, then the connection closes |
+| req-set-no-fault-coverage:startup/os-error | closed | 031 and 025 extended |
+| req-set-no-fault-coverage:control/length | closed | Table 3 rows: length mismatch answered as recorded; over-long gives no answer (P18) |
+| req-not-verifiable:REQ-CamSim-001 | closed | 001 names control messages and the reset record; test AllParameters |
+| req-unclear:REQ-CamSim-023 | closed | whole milliseconds; Integration Test added |
+| req-set-inconsistent:REQ-CamSim-004+REQ-CamSim-022 | declined | 004 is the owned top-level text; 022 is its measurable part |
+| req-set-out-of-scope:REQ-CamSim-033 | declined | row kept; memory is stated in the Resources table |
+| req-unclear:Introduction/datasheet | declined | vendor guide is not cited in this public repository; model and firmware are named |
+| req-set-gap:"mirroring the existing hardware behavior" | closed | waiver cites the request clause |
+| design-intent-mismatch:Image/stamp-width | closed | line 2 has nine index digits: 13 characters, 780 pixels; margins stated |
+| design-intent-mismatch:Image/slot-difference | closed | 020 at full size; mascot path clear of the stamp box |
+| design-margin-erosion:Process/cpu-budget | closed | Resources table with targets and measurement; per-frame copy removed; `LATE` log line |
+| design-intent-mismatch:Socket server/output-queue | closed | queue of four acknowledgements; worst delay one record |
+| design-intent-mismatch:Stream/in-flight-frame | closed | RESET abandons the frame at the next record boundary; 042 |
+| design-margin-erosion:Process/memory | closed | one buffer; Resources table; outside the flight software's memory group |
+| design-intent-mismatch:Image/recompute-time | closed | time reaches pixels through the stamp text; `cameraTimestamp` is the source |
+| design-intent-mismatch:Socket server/second-client | closed | accepted and closed, no HELLO |
+| design-fprime-anti-pattern:Socket server/sigpipe | closed | `MSG_NOSIGNAL`; `EPIPE` is a disconnect |
+| design-scope-creep:Startup arguments/tmp | declined | default kept: CameraManager's SDD uses it; `--socket` overrides it |
+| design-intent-mismatch:External References/pins | closed | pinned to `blackfly-design` @ 2c1a25a and skills @ 5b5e110 |
+| design-needs-human-adjudication:CameraSimulator | proposal P17 | |
+| plan-by-construction:ProcessFrameRate | closed | leader arrivals on the client's clock; 1, 5 and the highest rate |
+| plan-wrong-fail:WireComparison/frame-after-stop | closed | `LEADER` log line; the rule forbids a leader after the stop acknowledgement |
+| plan-gap:throughput | closed | ProcessFiveHz, ProcessNineInstances |
+| plan-gap:in-flight-frame | closed | StopMidFrameRestart |
+| plan-deployment:test/int | closed | the `Ldc` deployment, all slots on the socket transport; command names listed (P15 revised) |
+| plan-constants:sizes | closed | three Test sizes named; reference images looked at by a person before checksums are stored |
+| plan-unverified:WireComparison/trace-absent | closed | not run and reported unverified; recording parameters stated |
+| plan-gap:REQ-CamSim-001/all-parameters | closed | integration test AllParameters |
+| plan-gap:ImageContent/slot-0 | closed | ten instances, slots 0 to 9 |
+| plan-gap:ProcessSlowClient/nine | closed | nine frames and whole frames asserted |
+| plan-constants:ProcessLogFailure | closed | `/dev/full`; missing directory and over-long path |
+| plan-no-fault-menu:test/int | declined | proposal P19 |
+
+Proposals added:
+
+- P15 (revised): the integration tests run in the `Ldc` deployment with all ten slots on the socket transport. The project builds it.
+- P17: CameraSimulator stays a process and not a component, as the SSDD rules. The design as a whole is for the gate.
+- P18: a command longer than 1024 bytes, or a read count above 1012, gets no answer. The reference camera was not measured for these.
+- P19: no planted-fault menu for the integration tests of a test-support program.
+- P20: Table 9 takes its rates from the system plan (0.4 to 2.0 frames/s on nine slots, 5 frames/s on one). The processor and memory figures in the Resources table are targets, measured and reported in DEVELOPMENT; they do not stop development.
+- P21: the stamp's index is the block ID modulo 10^9.
