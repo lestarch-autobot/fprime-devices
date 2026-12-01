@@ -11,17 +11,17 @@ module Blackfly {
   @ Transport of one slot, chosen at startup
   enum Backend {
     USB3   @< Blackfly camera on USB3 (libusb)
-    SOCKET @< Camera simulator on a local socket
+    SOCKET @< Local socket carrying the same USB3 Vision messages
   }
 
   @ Outcome of one transport call or control exchange
   enum ControlStatus {
     OK           @< Acknowledged with GenCP status SUCCESS
     REFUSED      @< Acknowledged with another GenCP status
-    TIMEOUT      @< No acknowledgement within ACK_TIMEOUT
+    TIMEOUT      @< No acknowledgement within the wait
     MALFORMED    @< Acknowledgement does not match the command
     IO_ERROR     @< Transport error
-    DISCONNECTED @< Camera or simulator gone
+    DISCONNECTED @< Transport closed by the far end
   }
 
   @ Step of a capture start
@@ -55,7 +55,7 @@ module Blackfly {
 
   @ Why the stream reader stopped
   enum StreamFault {
-    DISCONNECTED @< Camera or simulator gone
+    DISCONNECTED @< Transport closed by the far end
     IO_ERROR     @< Transport error
     OUT_OF_STEP  @< A transfer was not the leader or trailer expected
     STALLED      @< A frame was begun and no more data came

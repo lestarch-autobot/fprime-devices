@@ -2,7 +2,7 @@
 
 - Campaign: `CamMgr`, component `Blackfly.CameraManager`, child of the LDC project campaign. Approver: `project-campaign`.
 - Lane: DESIGN only. Stops at the Approve SDD hand-off. No implementation, no unit tests, no bench use.
-- Inputs: ldc-project `devel` @ 52d6573 (ask, SSDD, plan; iteration 1 used aa3b9df); fprime-devices `blackfly-design` @ 4cc6d16 (142-feature register table; iteration 1 used `blackfly-pathfinder` @ ad7ce9f); skills lestarch-autobot/fprime @ d488d24; catalog nasa/fprime @ 433db6e.
+- Inputs: ldc-project `devel` @ abc81c8 (ask, SSDD, plan; earlier iterations used aa3b9df and 52d6573); fprime-devices `blackfly-design` @ 2c1a25a (142-feature register table; iteration 1 used `blackfly-pathfinder` @ ad7ce9f); skills lestarch-autobot/fprime @ d488d24; catalog nasa/fprime @ 433db6e.
 - Marks: [V] verified in this lane, [I] inference.
 
 ## Deliverables
@@ -44,8 +44,56 @@ Iteration 2 (SSDD @ 52d6573), on what changed, inline:
 
 The reviewer is not distinct from the author: the campaign prompt forbids child sessions. Architecture and design-principles reviews were not re-run: no port, thread, state or layer changed.
 
+Independent review, round 1 of 3 (separate reviewer session; records `review-independent-*-round-1.md`):
+
+| Pass | must fix / could fix | Author response |
+|---|---|---|
+| Requirements | 5 / 7 | 5 closed; 6 could fix taken, 1 declined |
+| Design | 3 / 10 | 3 closed; 10 could fix taken |
+| Test design | 4 / 8 | 4 closed; 7 could fix taken, 1 proposed to the project plan |
+
+Responses, by finding key:
+
+| Key | Response | Change |
+|---|---|---|
+| req-set-gap:"within 2 s" | closed | REQ-CamMgr-043 is 1500 ms; REQ-CamMgr-045 caps every acknowledgement wait at 1000 ms |
+| req-set-gap:"within 30 s of startup" | closed | REQ-CamMgr-046 bounds a start at `START_BUDGET_MS` (10 s) |
+| req-set-no-fault-coverage:image buffer/payload larger than buffer | closed | REQ-CamMgr-047, `maxPayloadBytes`, event `PayloadTooLarge` |
+| req-set-inconsistent:REQ-CamMgr-006+REQ-CamMgr-011 | closed | REQ-CamMgr-006 reworded |
+| req-contains-design:REQ-CamMgr-044 | closed | reworded |
+| req-unclear:REQ-CamMgr-008, 030, 031 | closed | reworded as proposed |
+| req-weak-verification:REQ-CamMgr-001 | closed | Integration Test first |
+| req-set-no-fault-coverage:IMAGE_TIMEOUT/shorter than frame period | closed | waiver line in section 7, note in 5.2 |
+| req-set-inconsistent:REQ-CamMgr-013+REQ-CamMgr-041 | closed | REQ-CamMgr-013 reworded |
+| req-set-out-of-scope:REQ-CamMgr-042 | declined | kept: it is the only row that bounds memory after startup, and checklist row 1.4 rests on it |
+| design-intent-mismatch:captureIn-stop | closed | stop waits at most 1000 ms for the acknowledgement, 1300 ms in all; a stop during a start ends the start (REQ-CamMgr-048) |
+| design-fault-handling-gap:captureIn-start | closed | the start runs in slices on a self-sent `startStep` port; the thread is busy at most 1250 ms (REQ-CamMgr-049) |
+| design-fault-handling-gap:PayloadSize | closed | `READ_BACK` fails when `PayloadSize` exceeds `maxPayloadBytes` |
+| design-margin-erosion:3.10 | closed | 3.10 rewritten: checksum in the product writer, memory per slot in bytes, measured by CM-3 |
+| design-margin-erosion:UsbTransport.streamReadPayload | closed | 8 transfers queued, 8 MiB of kernel USB memory per USB3 slot |
+| design-fprime-anti-pattern:queue-overflow | closed | `pingIn` drop; command queue-full hook answers `BUSY` |
+| design-code-mismatch:instance | closed | instance line removed; least queue depth 10 stated |
+| design-intent-mismatch:parameter-order | closed | limit pairs written widest first (3.7) |
+| jpl:DR-4.4.6.4:ParameterLocked | closed | `WARNING_LO` |
+| design-fault-handling-gap:IMAGE_TIMEOUT | closed | note in 5.2 |
+| design-missed-reuse:Pixels-record | closed | stated in 3.8 |
+| sdd-scope:peers-and-bench | closed | role names; `libusb` 1.0 |
+| design-intent-mismatch:imageStoredOut | closed | line in 3.6 |
+| trace:absent-system-test:L2-4+L2-5 | closed | component tests CM-1 and CM-2 in section 9; L2-4 and L2-5 removed |
+| untested:UsbTransport | closed | `UsbCalls` call table; unit tests UsbOpen, UsbControl, UsbPayload, UsbStreamReset; inside the 95 percent |
+| tautology:RegisterTableAddresses | closed | compared with the pathfinder register snapshot and traces |
+| ut-missing-row:named-failure-paths | closed | SocketHoldingFull, DropReportResent, TimeoutZero, RequestIdWrap |
+| mechanics:ParameterTableComplete | closed | names compared with Table 1 written out in the test |
+| oracle:RandomCapture | closed | invariants named |
+| wording:FailedStartStoresNothing | closed | reworded |
+| bound:StopBounded | closed | 1300 ms in the test, 1500 ms in the requirement (the margin is the thread's own time) |
+| menu:none | proposed | P18: a planted fault for the project plan; the menu is the project's |
+| coverage:targets | closed | on-target figure and the uncovered part stated |
+| measure:resources | closed | component test CM-3 |
+| determinism:reader-task | closed | one transfer released per test step |
+
 Open at the gate:
-1. Routed: `design-needs-human-adjudication:CameraManager` (new component; not counted).
+1. Round 2 of the independent review has not yet read these changes.
 2. System-test-review questions 1, 3, 4, 5 concern the system plan and were not asked here.
 
 Closed in iteration 2: `design-intent-mismatch:SocketTransport` and `test-weak:ImagesStored` of iteration 1 (verified in the iteration-2 records).
@@ -70,10 +118,22 @@ Closed in iteration 2: `design-intent-mismatch:SocketTransport` and `test-weak:I
 | P14 | REQ-CamMgr-043: a stop is answered within `ACK_TIMEOUT` plus 500 ms (1.5 s at the default, inside the system's 2 s). An `ACK_TIMEOUT` above 1500 ms breaks REQ-LDC-016. | requirements review round 1 |
 | P15 | The socket transport's record format is defined in SDD 3.2: 8-byte header (magic, channel, kind, length), one record per transfer, HELLO, RESET. The socket path is a `configure` argument. The SDD places no requirement on the far end. | iteration 2 ruling |
 
+## Proposals from the independent review, round 1
+
+| # | Proposal | Basis |
+|---|---|---|
+| P16 | A start runs in slices of 250 ms of waits on a self-sent internal port; the slot state stays `IDLE` or `FAULTED` until the start ends. The thread is busy at most 1250 ms in a start and 1300 ms in a stop. The coordinator's stop timeout (`STOP_TIMEOUT_TICKS` 2, which is 1 to 2 s) must cover 1500 ms: 3 ticks. | [V] REQ-CamMgr-043, 049; coordinator model @ abc81c8 |
+| P17 | `configure` takes `maxPayloadBytes`. With the store's 25 MiB buffers only 8-bit formats fit at full size (24.5 MB); 16-bit and RGB formats at full size fault the slot with `PayloadTooLarge`, and fit only with a smaller region. | [V] store model `BUFFER_SIZE`; [I] 49 MB and 73.5 MB |
+| P18 | Project plan: add one planted fault on a camera slot, for example `frame_rate_param_wrong`, so that L2-2 is shown able to fail. | test-design review `menu:none` |
+| P19 | `ACK_TIMEOUT` above 1000 ms acts as 1000 ms (REQ-CamMgr-045). This supersedes P13 and P14. | REQ-LDC-016 |
+| P20 | Component tests CM-1, CM-2 and CM-3 (section 9) are run by this campaign in development and need one slot with a camera. They replace the plan rows L2-4 and L2-5, which the plan no longer has. | [V] plan @ abc81c8 |
+| P21 | The deployment gives each instance a queue of at least 10 messages. | SDD 3.5 |
+| P22 | Routed adjudication `design-needs-human-adjudication:CameraManager` (new component): decided keep. The component is one slot's device manager; no framework component drives a USB3 Vision camera. | [V] catalog @ 433db6e |
+
 ## Observations for the project campaign
 
 - Plan L5-2 sets `TRIGGER_SOURCE` to a source that never fires. The camera only waits for a trigger when `TRIGGER_MODE` is On [I]. The procedure also needs `TRIGGER_MODE_PRM_SET(On)`. No name is changed.
-- Risk [I]: the framework computes the product checksum over 24.5 MB per image on the component thread; at 15 images per second this may limit REQ-LDC-010. To be measured in development.
+- The product checksum is computed by the product writer, one thread for all slots; its cost at the full rate belongs to the store's budget [V: reviewer, design round 1].
 - No plan name was changed: `DUMP_CONTROL_TRACE`, `FRAME_RATE`, `EXPOSURE_TIME`, `GAIN`, `TRIGGER_SOURCE`, `ACK_TIMEOUT` are as in the plan.
 - Vendor material: none committed. The device description is named by hash only.
 

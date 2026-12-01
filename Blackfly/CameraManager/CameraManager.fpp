@@ -3,7 +3,7 @@ module Blackfly {
   @ Size of a camera feature name in an event
   constant FeatureNameSize = 48
 
-  @ Controls one Blackfly S camera, on USB3 or simulated, and stores its images as RAW data products
+  @ Controls one Blackfly S camera, over USB3 or a local socket, and stores its images as RAW data products
   active component CameraManager {
 
     # ----------------------------------------------------------------------
@@ -23,7 +23,7 @@ module Blackfly {
     async input port schedIn: Svc.Sched drop
 
     @ Health ping
-    async input port pingIn: Svc.Ping
+    async input port pingIn: Svc.Ping drop
 
     @ Health ping reply
     output port pingOut: Svc.Ping
@@ -52,6 +52,11 @@ module Blackfly {
       expected: U32        @< Value expected
     ) block
 
+    @ To itself: run the next slice of a capture start
+    internal port startStep(
+      sequence: U32 @< Sequence of the capture start
+    ) drop
+
     @ From the stream reader: frames were read with no buffer to hold them
     internal port framesDropped(
       count: U32 @< Frames dropped since the last report
@@ -78,7 +83,7 @@ module Blackfly {
     # ----------------------------------------------------------------------
 
     @ Write the control trace to a file in the trace directory
-    async command DUMP_CONTROL_TRACE opcode 0
+    async command DUMP_CONTROL_TRACE opcode 0 hook
 
     # ----------------------------------------------------------------------
     # Events
@@ -141,7 +146,7 @@ module Blackfly {
     @ A parameter was not written because the camera reports its feature locked or unavailable
     event ParameterLocked(
       feature: string size FeatureNameSize @< Camera feature
-    ) severity activity low id 7 \
+    ) severity warning low id 7 \
       format "Parameter {} not written: feature locked or unavailable"
 
     @ AcquisitionStart was not acknowledged with success in time
@@ -159,7 +164,7 @@ module Blackfly {
     ) severity warning high id 9 \
       format "No image for {} ms after {} images"
 
-    @ The camera or simulator disconnected while capturing
+    @ The transport disconnected while capturing
     event CameraDisconnected(
       backend: Backend @< Transport
     ) severity warning high id 10 \
@@ -219,6 +224,19 @@ module Blackfly {
       slotState: SlotState @< State when the request arrived
     ) severity activity low id 18 \
       format "Capture stop ignored in state {}"
+
+    @ The image the camera will send is larger than the largest image configured
+    event PayloadTooLarge(
+      payloadSize: U32 @< Bytes per image read back from the camera
+      maxPayload: U32  @< Largest image configured
+    ) severity warning high id 19 \
+      format "Image of {} bytes exceeds the largest image of {} bytes"
+
+    @ A capture stop request ended a capture start that was running
+    event CaptureStartAbandoned(
+      sequence: U32 @< Capture sequence number
+    ) severity activity high id 20 \
+      format "Capture start of sequence {} abandoned by a stop request"
 
     # ----------------------------------------------------------------------
     # Telemetry
