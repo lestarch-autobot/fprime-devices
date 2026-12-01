@@ -16,23 +16,23 @@ Marks: [V] verified in a file or by a command in this session; [I] inference.
 
 | Step | Result |
 |---|---|
-| Requirements | 34 rows `REQ-CamSim-001` to `034` in `docs/sdd.md`; every row traces to an allocated system requirement |
+| Requirements | 38 rows `REQ-CamSim-001` to `038` in `docs/sdd.md`; 001 to 004 are top-level and trace to the request, the others refine them |
 | FPP design | not applied: ground-support executable, no FPP model (SSDD Inventory and Red flags) |
 | Design | `## Design` of `docs/sdd.md`: process, socket protocol, control, stream, image, log |
-| Test design | 33 unit tests in `### Unit-test list`; `## Tests` maps LDC plan rows L2-4, L2-5, L5-1 |
+| Test design | 33 unit tests in `### Unit-test list`; `## Tests` holds the module's integration tests WireComparison and ImageContent |
 | Design-stage checklist | not created: `fprime-auto-checklist` works from an FPP module; none exists here (P10) |
 | Language | C++14 in the F Prime style |
 
 ## Trace
 
-| System requirement | Component requirements |
-|---|---|
-| REQ-LDC-028 | REQ-CamSim-001, 002, 008, 009, 010, 011, 012, 013, 014, 022, 023, 024, 025, 026, 028, 029, 030, 031, 032, 034 |
-| REQ-LDC-029 | REQ-CamSim-003, 004, 005, 006, 007 |
-| REQ-LDC-030 | REQ-CamSim-015, 016, 020, 021, 027, 033 |
-| REQ-LDC-031 | REQ-CamSim-017, 018, 019, 020, 021 |
+Top-level rows REQ-CamSim-001 to 004 trace to the original request. They restate what the SSDD carried as REQ-LDC-028 to 031 until SSDD review iteration 2.
 
-Component-kind map rows delegated to this campaign: REQ-LDC-030 (unit tests SlotsDiffer, MascotPresent, RenderPure) and REQ-LDC-031 (StampReadBack, StampHeight).
+| Top-level requirement | Refined by |
+|---|---|
+| REQ-CamSim-001 accept every message | REQ-CamSim-005, 006, 012, 013, 014, 015, 016, 017, 018, 026, 027, 028, 029, 030, 032, 033, 034, 035, 036, 038 |
+| REQ-CamSim-002 acknowledgements match | REQ-CamSim-007, 008, 009, 010, 011 |
+| REQ-CamSim-003 unique image | REQ-CamSim-019, 020, 024, 025, 031, 037 |
+| REQ-CamSim-004 slot, index, time visible | REQ-CamSim-021, 022, 023, 024, 025 |
 
 ## Review loops
 
@@ -42,9 +42,21 @@ Component-kind map rows delegated to this campaign: REQ-LDC-030 (unit tests Slot
 | Design | design-review, architecture-review, design-principles-review, inline, on the SDD design text (no FPP model) | 3 | 3/3/0, 2/1/0, 0/1/0 | 0 / 1 / 0 |
 | Test design | system-test-review Mode A, inline | 3 | 3/1/0, 1/1/0, 0/1/0 | 0 / 1 / 0 |
 
+SSDD review iteration 2 (re-review of what changed; inline, see below):
+
+| Loop | Rounds | must fix / could fix / open disagreements, by round | Final |
+|---|---|---|---|
+| Requirements | 2 | 2/3/0, 0/0/0 | 0 / 0 / 0 |
+| Design | 1 | 0/3/0 | 0 / 3 / 0 |
+| Test design | 2 | 2/2/0, 0/0/0 | 0 / 0 / 0 |
+
+The iteration asked for a reviewer distinct from the author where the campaign allows. This campaign's prompt forbids child sessions, so the reviews stayed inline.
+
 Records: `docs/design-record/review-<phase>-<reviewer>-round-N.md`. All must-fix findings are closed in the SDD. Limit of an inline review: the author and the reviewer are one session; [I] an independent reviewer may find more.
 
 ## Proposals for the project gate
+
+P1 to P13 are of the first DESIGN pass and use its row numbers and wording (add 4 to a REQ-CamSim number). Their state after SSDD review iteration 2 is in the next section.
 
 | # | Proposal | Basis |
 |---|---|---|
@@ -62,14 +74,23 @@ Records: `docs/design-record/review-<phase>-<reviewer>-round-N.md`. All must-fix
 | P12 | A valid command for an unmodelled address is logged `UNMODELLED`. For REQ-LDC-028 evidence, the project should count `UNMODELLED` lines with `REJECTED` lines: both must be zero in L2-4. | [I] |
 | P13 | Rounded read-back of accepted values (for example exposure 1000 read as 997) is not modelled: the simulator reads back the written value. REQ-LDC-029 compares status and length only. | [V] pathfinder report |
 
-## Observations for the project session
+## SSDD review iteration 2 (ldc-project devel @ 52d6573)
 
-- [V] SSDD `## Tests` row L2-5 lists REQ-LDC-028 and REQ-LDC-033; the map gives REQ-LDC-030 and 031 to the L2-5 evidence. One of the two looks wrong.
-- [V] The plan's bench actions `simulator_logs`, `simulator_kill_2`, `simulator_start_2`, `read_images` need: the `--log` file, SIGKILL then a start with the same `--slot` (REQ-CamSim-034), and the stamp reader.
+- [V] REQ-LDC-028 to 031 are removed from the SSDD; this SDD owns their content as REQ-CamSim-001 to 004. All earlier rows moved by +4.
+- [V] No REQ-LDC id, bench host, mount, camera serial number, "capped" or "broken" remains in the SDD. The reference camera is named as the truth source.
+- [V] The CameraManager SDD (`campaign/CamMgr` @ 6c9a15b) uses this SDD's socket record format: P1 is closed.
+- [V] Its product metadata holds `blockId` and `cameraTimestamp`. ImageContent compares the stamp with them: P3 and P4 are settled inside this component. P12 is now the pass rule of both integration tests.
+- [V] The register table now holds every exposed feature (`campaign/regtable`); the feature count left Table 1.
+
+| # | Proposal | Basis |
+|---|---|---|
+| P14 | `test/int/reference/start-stop.trace`, CameraManager's control trace of one capture start to stop on the reference camera, is recorded once in DEVELOPMENT and committed as test data. Until then REQ-CamSim-002 is checked against the earlier recorded traces only. | [V] no such trace exists; [I] it needs CameraManager built and bench time |
+| P15 | The two integration tests run in a test deployment with CameraManager instances. The project names that deployment; this module supplies the tests and the stamp reader. | [I] |
+| P16 | Rows of the system plan that still start, kill or read simulators use this SDD's startup arguments, log verdicts and stamp; the system plan no longer verifies any REQ-CamSim row. | [V] SSDD `## Tests` at 52d6573 still cites removed ids for L2-4 to L2-6 |
 
 ## Plan names
 
-The simulator has no commands, events or channels. No name of the system plan was changed.
+The simulator has no commands, events or channels. No name of the system plan was changed. The former system tests L2-4 and L2-5 are this module's WireComparison and ImageContent.
 
 ## Gate
 
