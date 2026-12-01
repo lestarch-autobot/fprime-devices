@@ -2,56 +2,63 @@
 
 ## Introduction
 
-CameraSimulator is a ground-support program, not an F Prime component. One process stands in
-for one working FLIR Blackfly S BFS-U3-244S8C camera (firmware 2103.0.628.0). It serves one
+CameraSimulator is a test-support program, not an F Prime component. One process stands in
+for one FLIR Blackfly S BFS-U3-244S8C camera (firmware 2103.0.628.0). It serves one
 client, a CameraManager socket transport, over a local socket. It answers the USB3 Vision
 control messages the camera answers, with the same status and length, and sends image frames
 as the camera does. Each instance has a slot number, 0 to 9. Its images carry a picture that
 is different for each slot, and the slot, the image index and the time stamp in large
 characters. An image is a function of a few values only, so a checker can compute it again.
-The program logs every message it receives. It never imitates a faulty camera.
+The program logs every message it receives. It never imitates a faulty camera. The
+*reference camera* is a working camera of this model whose recorded behaviour is the truth
+the simulator is built and tested against.
 
 ## Requirements
 
 | ID | Requirement | Verification | Traces to |
 |---|---|---|---|
-| REQ-CamSim-001 | Control and stream messages shall comply with USB3 Vision 1.0 and GenCP 1.0. | Unit Test, Integration Test | REQ-LDC-028 |
-| REQ-CamSim-002 | The simulator shall acknowledge every read and write command addressed to a Table 1 register. | Unit Test, Integration Test | REQ-LDC-028 |
-| REQ-CamSim-003 | For each Table 2 trace command, acknowledgement status and length shall equal the recorded ones. | Unit Test, Integration Test | REQ-LDC-029 |
-| REQ-CamSim-004 | A write meeting a Table 3 condition shall be refused with that row's status. | Unit Test | REQ-LDC-029 |
-| REQ-CamSim-005 | A refused write shall leave every register value unchanged. | Unit Test | REQ-LDC-029 |
-| REQ-CamSim-006 | A command meeting a Table 3 no-answer condition shall get no acknowledgement. | Unit Test | REQ-LDC-029 |
-| REQ-CamSim-007 | AcquisitionStart shall get a pending acknowledgement, then success within 250 ms of the command. | Unit Test, Integration Test | REQ-LDC-029 |
-| REQ-CamSim-008 | Bootstrap registers shall report the Table 4 identity, with a serial number unique per slot. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-009 | Each frame shall be one leader, the payload transfers the SIRM programs, and one trailer. | Unit Test, Integration Test | REQ-LDC-028 |
-| REQ-CamSim-010 | Each frame's payload length shall equal the PayloadSize register value. | Unit Test, Integration Test | REQ-LDC-028 |
-| REQ-CamSim-011 | Frames shall start at the `AcquisitionResultingFrameRate` value within 2 percent over 10 s. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-012 | After the AcquisitionStop acknowledgement, the simulator shall send no further leader. | Unit Test, Integration Test | REQ-LDC-028 |
-| REQ-CamSim-013 | A payload longer than the programmed transfers shall be cut short with trailer status 0xA101. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-014 | With nine frames waiting, each new frame shall be dropped whole and counted. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-015 | Each instance shall take its slot number, 0 to 9, from a startup argument. | Unit Test | REQ-LDC-030 |
-| REQ-CamSim-016 | Images of two slots, all else equal, shall differ in at least 25 percent of pixels. | Unit Test, Integration Test | REQ-LDC-030 |
-| REQ-CamSim-017 | Each image of at least 800 by 256 pixels shall carry the Table 7 stamp. | Unit Test, Integration Test | REQ-LDC-031 |
-| REQ-CamSim-018 | Each stamp character shall be at least 64 pixels high. | Unit Test | REQ-LDC-031 |
-| REQ-CamSim-019 | The stamp's image index and time shall equal the frame leader's block ID and timestamp. | Unit Test | REQ-LDC-031 |
-| REQ-CamSim-020 | Image pixels shall depend only on the Table 5 values. | Unit Test | REQ-LDC-030, REQ-LDC-031 |
-| REQ-CamSim-021 | Given Table 5 values as arguments, the program shall write that image to a file. | Unit Test | REQ-LDC-030, REQ-LDC-031 |
-| REQ-CamSim-022 | The simulator shall log each received message with a Table 6 verdict. | Unit Test, Integration Test | REQ-LDC-028 |
-| REQ-CamSim-023 | A failed log write shall end the process with a nonzero exit status. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-024 | After a client disconnect, the simulator shall serve a new client from power-up register values. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-025 | A second client shall be refused while one is connected, leaving the first unaffected. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-026 | A bad or incomplete socket record shall be logged as rejected and the connection closed. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-027 | An invalid startup argument or unusable socket path shall end the process with nonzero status. | Unit Test | REQ-LDC-030 |
-| REQ-CamSim-028 | On SIGTERM the simulator shall remove its socket and exit with status zero within 1 s. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-029 | The simulator shall allocate no memory after startup. | Inspection | REQ-LDC-028 |
-| REQ-CamSim-030 | A stream reset record shall end the acquisition and discard every waiting frame. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-031 | With `TriggerMode` on and `TriggerSource` software, each `TriggerSoftware` shall produce one frame. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-032 | With `TriggerMode` on and any other `TriggerSource`, no frame shall be produced. | Unit Test | REQ-LDC-028 |
-| REQ-CamSim-033 | Each slot's image shall contain that slot's Table 8 mascot. | Unit Test | REQ-LDC-030 |
-| REQ-CamSim-034 | At startup the simulator shall replace a socket file left by an ended instance. | Unit Test, Integration Test | REQ-LDC-028 |
+| REQ-CamSim-001 | The simulator shall accept every USB3 Vision control and stream message CameraManager sends. | Integration Test | Request |
+| REQ-CamSim-002 | For the capture start-to-stop sequence, acknowledgement status and length shall equal the reference camera's. | Integration Test | Request |
+| REQ-CamSim-003 | Each simulator instance shall produce an image that differs from every other instance's. | Unit Test, Integration Test | Request |
+| REQ-CamSim-004 | Images shall show slot, index and capture time in characters at least 64 pixels high. | Unit Test, Integration Test | Request |
+| REQ-CamSim-005 | Control and stream messages shall comply with USB3 Vision 1.0 and GenCP 1.0. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-006 | The simulator shall acknowledge every read and write command addressed to a Table 1 register. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-007 | For each Table 2 trace command, acknowledgement status and length shall equal the recorded ones. | Unit Test, Integration Test | REQ-CamSim-002 |
+| REQ-CamSim-008 | A write meeting a Table 3 condition shall be refused with that row's status. | Unit Test | REQ-CamSim-002 |
+| REQ-CamSim-009 | A refused write shall leave every register value unchanged. | Unit Test | REQ-CamSim-002 |
+| REQ-CamSim-010 | A command meeting a Table 3 no-answer condition shall get no acknowledgement. | Unit Test | REQ-CamSim-002 |
+| REQ-CamSim-011 | AcquisitionStart shall get a pending acknowledgement, then success within 250 ms of the command. | Unit Test, Integration Test | REQ-CamSim-002 |
+| REQ-CamSim-012 | Bootstrap registers shall report the Table 4 identity, with a serial number unique per slot. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-013 | Each frame shall be one leader, the payload transfers the SIRM programs, and one trailer. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-014 | Each frame's payload length shall equal the PayloadSize register value. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-015 | Frames shall start at the `AcquisitionResultingFrameRate` value within 2 percent over 10 s. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-016 | After the AcquisitionStop acknowledgement, the simulator shall send no further leader. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-017 | A payload longer than the programmed transfers shall be cut short with trailer status 0xA101. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-018 | With nine frames waiting, each new frame shall be dropped whole and counted. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-019 | Each instance shall take its slot number, 0 to 9, from a startup argument. | Unit Test | REQ-CamSim-003 |
+| REQ-CamSim-020 | Two slots' images, all else equal, shall differ in 25 percent of pixels or more. | Unit Test, Integration Test | REQ-CamSim-003 |
+| REQ-CamSim-021 | Each image of at least 800 by 256 pixels shall carry the Table 7 stamp. | Unit Test, Integration Test | REQ-CamSim-004 |
+| REQ-CamSim-022 | Each stamp character shall be at least 64 pixels high. | Unit Test | REQ-CamSim-004 |
+| REQ-CamSim-023 | The stamp's image index and time shall equal the frame leader's block ID and timestamp. | Unit Test | REQ-CamSim-004 |
+| REQ-CamSim-024 | Image pixels shall depend only on the Table 5 values. | Unit Test | REQ-CamSim-003, REQ-CamSim-004 |
+| REQ-CamSim-025 | Given Table 5 values as arguments, the program shall write that image to a file. | Unit Test | REQ-CamSim-003, REQ-CamSim-004 |
+| REQ-CamSim-026 | The simulator shall log each received message with a Table 6 verdict. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-027 | A failed log write shall end the process with a nonzero exit status. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-028 | After a client disconnect, the simulator shall serve a new client from power-up register values. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-029 | A second client shall be refused while one is connected, leaving the first unaffected. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-030 | A bad or incomplete socket record shall be logged as rejected and the connection closed. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-031 | An invalid startup argument or unusable socket path shall end the process with nonzero status. | Unit Test | REQ-CamSim-003 |
+| REQ-CamSim-032 | On SIGTERM the simulator shall remove its socket and exit 0 within 1 s. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-033 | The simulator shall allocate no memory after startup. | Inspection | REQ-CamSim-001 |
+| REQ-CamSim-034 | A stream reset record shall end the acquisition and discard every waiting frame. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-035 | With `TriggerMode` on and `TriggerSource` software, each `TriggerSoftware` shall produce one frame. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-036 | With `TriggerMode` on and any other `TriggerSource`, no frame shall be produced. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-037 | Each slot's image shall contain that slot's Table 8 mascot. | Unit Test | REQ-CamSim-003 |
+| REQ-CamSim-038 | At startup the simulator shall replace a socket file left by an ended instance. | Unit Test | REQ-CamSim-001 |
 
-`Integration Test` is a system test of the LDC deployment plan (`## Tests`). `Unit Test` is a
-test of this module's own suite (`### Unit-test list`), run without a camera or a deployment.
+Rows 001 to 004 are the top-level requirements, taken from the request for a camera
+simulator. Every other row refines one of them. `Unit Test` is a test of `### Unit-test list`;
+`Integration Test` is a test of `## Tests`.
 
 ### Table 1 — register model
 
@@ -62,12 +69,12 @@ test of this module's own suite (`### Unit-test list`), run without a camera or 
 | SIRM | 0x20000, 0x30 bytes | stream interface registers |
 | EIRM | 0x28000, 0x0C bytes | event interface registers |
 | Manifest table | 0x40000 | one entry: the device description file |
-| Feature registers | per feature | the 109 features of the generated register table: value, flags, minimum, maximum, increment and fraction-bit registers |
+| Feature registers | per feature | every feature of the generated register table: value, flags, minimum, maximum, increment and fraction-bit registers |
 
-A register the capped camera does not implement (HeartbeatTimeout, DeviceSoftwareInterfaceVersion,
+A register the reference camera does not implement (HeartbeatTimeout, DeviceSoftwareInterfaceVersion,
 the IIDC2 address) is not in Table 1.
 
-### Table 2 — recorded traces of the capped camera 01908168
+### Table 2 — recorded traces of the reference camera
 
 | Trace (`Blackfly/pathfinder/truth/`) | Content |
 |---|---|
@@ -78,6 +85,7 @@ the IIDC2 address) is not in Table 1.
 | `07-leader-trailer-chunk` | stream set-up, start, three frames, stop |
 | `10a-access-while-streaming` | writes while acquiring |
 | `10b-start-stop-ordering` | capture start-to-stop orderings |
+| `test/int/reference/start-stop.trace` | CameraManager's control trace of one capture start to stop on the reference camera; recorded in DEVELOPMENT |
 
 ### Table 3 — refusals
 
@@ -116,6 +124,8 @@ Slot; block ID; leader timestamp (ns); `PixelFormat`; `Width`, `Height`, `Offset
 | `UNMODELLED` | valid command for an address not in Table 1; answered INVALID_ADDRESS |
 | `REJECTED` | a Table 3 no-answer command, or a socket record with a bad header |
 
+A message is accepted when its verdict is `ACCEPTED`.
+
 ### Table 7 — stamp
 
 Three lines of characters, light on a dark box, at the top left of the image:
@@ -124,7 +134,7 @@ Three lines of characters, light on a dark box, at the top left of the image:
 |---|---|---|
 | 1 | `SLOT N` | slot |
 | 2 | `IDX nnnnnnnnnn` | image index: the leader's block ID, ten digits |
-| 3 | `T sssssss.mmm` | time stamp: the leader's timestamp, seconds and milliseconds, rounded down |
+| 3 | `T sssssss.mmm` | capture time: the leader's timestamp, seconds and milliseconds, rounded down |
 
 Characters are from the 5 by 7 dot font of `StampFont.hpp`.
 
@@ -150,9 +160,9 @@ Characters are from the 5 by 7 dot font of `StampFont.hpp`.
 | USB3 Vision specification | AIA USB3 Vision 1.0 | Standard | bootstrap registers, control and stream framing |
 | GenICam Generic Control Protocol | EMVA GenCP 1.0 | Standard | control messages, acknowledge statuses |
 | BFS-U3-244S8C GenICam device description | XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed | ICD | register addresses, types, ranges |
-| Blackfly S pathfinder report and traces | lestarch-autobot/fprime-devices `blackfly-pathfinder` @ ad7ce9f, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/` | Other | measured behaviour of the capped camera 01908168 |
-| CameraManager transport interface | lestarch-autobot/fprime-devices `campaign/CamMgr`, `Blackfly/CameraManager/docs/sdd.md` | ICD | the socket transport that connects to this program |
-| LDC system design and plan | lestarch-autobot/ldc-project `devel` @ aa3b9df, `docs/ssdd.md`, `test/system/plan.md` | Other | parent requirements, system tests |
+| Reference camera record | lestarch-autobot/fprime-devices `blackfly-design`, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/` | Other | measured behaviour of the reference camera; generated register table |
+| CameraManager SDD | lestarch-autobot/fprime-devices `campaign/CamMgr` @ 6c9a15b, `Blackfly/CameraManager/docs/sdd.md` | ICD | `CameraTransport` and `SocketTransport`, the client of this program; image metadata; control trace |
+| Original request | lestarch-autobot/ldc-project `docs/ask.md` | Other | the request for a camera simulator |
 | F Prime C++ design rules | lestarch-autobot/fprime `system-campaign-skills` @ d488d24, `.github/skills/fprime-cpp-design/SKILL.md` | Standard | coding rules |
 
 ## Design
@@ -163,7 +173,7 @@ Characters are from the 5 by 7 dot font of `StampFont.hpp`.
 - It is built by the F Prime build system as an executable module of the `fprime-devices` library. It links `Fw/Types` and the C library only. It has no FPP model, no ports, commands, events, channels or parameters.
 - One thread. One `poll()` loop serves the listening socket, the client socket, one timer and a signal descriptor for SIGTERM. Frame bytes are written in non-blocking pieces, so control messages are answered while a frame is on its way, as on the camera.
 - All memory is taken at startup: the register store, two image buffers of the largest frame (5320 by 4600, three bytes per pixel), one control buffer of 1024 bytes, a nine-entry frame queue.
-- The register table is generated at development time from the device description by the pathfinder generator and compiled in. Power-up values come from the as-found register snapshot of the capped camera. No XML is read at run time.
+- The register table is generated at development time from the device description by the pathfinder generator and compiled in. Power-up values come from the as-found register snapshot of the reference camera. No XML is read at run time.
 
 ```mermaid
 flowchart LR
@@ -288,13 +298,13 @@ socket and the log.
 
 | Failure mode | Reason |
 |---|---|
-| Camera that does not start or stream | simulator imitates the working camera only |
+| Camera that does not start or stream | simulator imitates a working camera only |
 | Rounded read-back of accepted values | not needed by any allocated requirement |
 | Camera events and chunk data | fixed off by the system |
 | Pixel formats other than the six rendered | refused with INVALID_PARAMETER; not measured |
 | Images smaller than 800 by 256 | stamp is cut at the image edge |
 | Hardware trigger lines | simulator has no lines; a line source gives no frames |
-| Two instances given the same slot | second fails at the socket path; bench recipe gives unique slots |
+| Two instances given the same slot | second fails at the socket path; the operator gives unique slots |
 | Client that never reads | frames drop; no timeout, as on the camera |
 
 ### Unit-test list
@@ -304,53 +314,64 @@ talk to it over its socket.
 
 | Test | Description | Requirements |
 |---|---|---|
-| GenCpFraming | Command and acknowledgement headers match USB3 Vision 1.0 and GenCP 1.0 layouts. | REQ-CamSim-001 |
-| RegisterReadAll | Every Table 1 register is read with success and its declared length. | REQ-CamSim-002 |
-| RegisterWriteAll | Every writable Table 1 register accepts its minimum and maximum. | REQ-CamSim-002 |
-| TraceReplay | Each Table 2 trace command gets the recorded status and length. | REQ-CamSim-003 |
-| RefusalTable | Each Table 3 status condition gives its status. | REQ-CamSim-004 |
-| RefusalLeavesState | After each refused write, all register values equal those before it. | REQ-CamSim-005 |
-| NoAnswerTable | Each Table 3 no-answer condition gives no acknowledgement and the next command works. | REQ-CamSim-006 |
-| PendingAck | AcquisitionStart gives a pending acknowledgement, success within 250 ms, and BUSY in between. | REQ-CamSim-004, REQ-CamSim-007 |
-| Identity | Bootstrap registers hold Table 4 values and ten slots give ten serial numbers. | REQ-CamSim-008 |
-| FrameSequence | A frame is leader, programmed payload transfers and trailer, for four stream set-ups. | REQ-CamSim-009 |
-| PayloadSize | Payload length equals PayloadSize for each rendered format and three sizes. | REQ-CamSim-010 |
-| ProcessFrameRate | Frame starts over 10 s match the resulting frame rate within 2 percent, at three rates. | REQ-CamSim-011 |
-| StopEndsFrames | No leader follows the AcquisitionStop acknowledgement. | REQ-CamSim-012 |
-| PayloadTruncated | A payload longer than the programmed transfers is cut and its trailer reads 0xA101. | REQ-CamSim-013 |
-| ProcessSlowClient | A client that stops reading loses whole frames; block ID gaps equal the overflow count. | REQ-CamSim-014 |
-| SlotArgument | Slots 0 to 9 are accepted and shown; 10, -1 and text are refused. | REQ-CamSim-015, REQ-CamSim-027 |
-| SlotsDiffer | All 45 slot pairs differ in at least 25 percent of pixels, per format. | REQ-CamSim-016 |
-| StampReadBack | Characters read from images equal slot, block ID and timestamp, per format. | REQ-CamSim-017, REQ-CamSim-019 |
-| StampHeight | Measured character height is at least 64 pixels at the smallest and largest sizes. | REQ-CamSim-018 |
-| RenderPure | Equal Table 5 values give equal bytes; analog register changes alter no pixel. | REQ-CamSim-020 |
-| ProcessRenderFile | The render arguments write a file equal to the streamed frame's payload. | REQ-CamSim-019, REQ-CamSim-021 |
-| LogVerdicts | Accepted, unmodelled and rejected messages each give one log line with that verdict. | REQ-CamSim-022 |
-| ProcessLogFailure | A log file that cannot be written ends the process with status 3. | REQ-CamSim-023 |
-| ProcessReconnect | After a disconnect while acquiring, a new client finds power-up registers and no frames. | REQ-CamSim-024 |
-| ProcessSecondClient | A second client is refused and the first still gets acknowledgements and frames. | REQ-CamSim-025 |
-| BadRecord | Each bad header kind and a record cut short is logged rejected and closes the connection. | REQ-CamSim-026 |
-| StreamReset | A stream reset record ends the acquisition and no queued frame arrives. | REQ-CamSim-030 |
-| SoftwareTrigger | Five TriggerSoftware writes give five frames; none without a write. | REQ-CamSim-031 |
-| LineTrigger | With a line trigger source, no frame arrives in 2 s and control still answers. | REQ-CamSim-032 |
-| MascotPresent | Each slot's image contains its mascot drawing at the computed place and scale. | REQ-CamSim-033 |
-| ProcessBadSocketPath | An unusable socket path ends the process with status 2. | REQ-CamSim-027 |
-| ProcessStaleSocket | After SIGKILL, a new instance on the same path starts and serves a client. | REQ-CamSim-034 |
-| ProcessSigterm | SIGTERM removes the socket and ends the process with status 0 within 1 s. | REQ-CamSim-028 |
+| GenCpFraming | Command and acknowledgement headers match USB3 Vision 1.0 and GenCP 1.0 layouts. | REQ-CamSim-005 |
+| RegisterReadAll | Every Table 1 register is read with success and its declared length. | REQ-CamSim-006 |
+| RegisterWriteAll | Every writable Table 1 register accepts its minimum and maximum. | REQ-CamSim-006 |
+| TraceReplay | Each Table 2 trace command gets the recorded status and length. | REQ-CamSim-007 |
+| RefusalTable | Each Table 3 status condition gives its status. | REQ-CamSim-008 |
+| RefusalLeavesState | After each refused write, all register values equal those before it. | REQ-CamSim-009 |
+| NoAnswerTable | Each Table 3 no-answer condition gives no acknowledgement and the next command works. | REQ-CamSim-010 |
+| PendingAck | AcquisitionStart gives a pending acknowledgement, success within 250 ms, and BUSY in between. | REQ-CamSim-008, REQ-CamSim-011 |
+| Identity | Bootstrap registers hold Table 4 values and ten slots give ten serial numbers. | REQ-CamSim-012 |
+| FrameSequence | A frame is leader, programmed payload transfers and trailer, for four stream set-ups. | REQ-CamSim-013 |
+| PayloadSize | Payload length equals PayloadSize for each rendered format and three sizes. | REQ-CamSim-014 |
+| ProcessFrameRate | Frame starts over 10 s match the resulting frame rate within 2 percent, at three rates. | REQ-CamSim-015 |
+| StopEndsFrames | No leader follows the AcquisitionStop acknowledgement. | REQ-CamSim-016 |
+| PayloadTruncated | A payload longer than the programmed transfers is cut and its trailer reads 0xA101. | REQ-CamSim-017 |
+| ProcessSlowClient | A client that stops reading loses whole frames; block ID gaps equal the overflow count. | REQ-CamSim-018 |
+| SlotArgument | Slots 0 to 9 are accepted and shown; 10, -1 and text are refused. | REQ-CamSim-019, REQ-CamSim-031 |
+| SlotsDiffer | All 45 slot pairs differ in at least 25 percent of pixels, per format. | REQ-CamSim-003, REQ-CamSim-020 |
+| StampReadBack | Characters read from images equal slot, block ID and timestamp, per format. | REQ-CamSim-004, REQ-CamSim-021, REQ-CamSim-023 |
+| StampHeight | Measured character height is at least 64 pixels at the smallest and largest sizes. | REQ-CamSim-004, REQ-CamSim-022 |
+| RenderPure | Equal Table 5 values give equal bytes; analog register changes alter no pixel. | REQ-CamSim-024 |
+| ProcessRenderFile | The render arguments write a file equal to the streamed frame's payload. | REQ-CamSim-023, REQ-CamSim-025 |
+| LogVerdicts | Accepted, unmodelled and rejected messages each give one log line with that verdict. | REQ-CamSim-026 |
+| ProcessLogFailure | A log file that cannot be written ends the process with status 3. | REQ-CamSim-027 |
+| ProcessReconnect | After a disconnect while acquiring, a new client finds power-up registers and no frames. | REQ-CamSim-028 |
+| ProcessSecondClient | A second client is refused and the first still gets acknowledgements and frames. | REQ-CamSim-029 |
+| BadRecord | Each bad header kind and a record cut short is logged rejected and closes the connection. | REQ-CamSim-030 |
+| StreamReset | A stream reset record ends the acquisition and no queued frame arrives. | REQ-CamSim-034 |
+| SoftwareTrigger | Five TriggerSoftware writes give five frames; none without a write. | REQ-CamSim-035 |
+| LineTrigger | With a line trigger source, no frame arrives in 2 s and control still answers. | REQ-CamSim-036 |
+| MascotPresent | Each slot's image contains its mascot drawing at the computed place and scale. | REQ-CamSim-037 |
+| ProcessBadSocketPath | An unusable socket path ends the process with status 2. | REQ-CamSim-031 |
+| ProcessStaleSocket | After SIGKILL, a new instance on the same path starts and serves a client. | REQ-CamSim-038 |
+| ProcessSigterm | SIGTERM removes the socket and ends the process with status 0 within 1 s. | REQ-CamSim-032 |
 
 The stamp tests read characters with a reader in the test code that holds its own copy of the
 font, and `SlotsDiffer` also checks ten stored image checksums, so a renderer fault is not
 hidden by a matching fault in the checker.
 
-Coverage target: 95 percent of lines. REQ-CamSim-029 is inspected: no allocation call is
+Coverage target: 95 percent of lines. REQ-CamSim-033 is inspected: no allocation call is
 reachable after startup.
 
 ## Tests
 
-System tests of the LDC plan that exercise the simulator. They are run by the project campaign.
+Integration tests of this module, in `test/int/`. They run the simulator under CameraManager's
+`SocketTransport` in a test deployment that holds CameraManager instances. No camera is
+connected when they run.
 
 | Test | Description | Requirements |
 |---|---|---|
-| L2-4 | Simulator and capped camera acknowledgements match from capture start to stop; no message rejected. | REQ-CamSim-001, REQ-CamSim-002, REQ-CamSim-003, REQ-CamSim-007, REQ-CamSim-009, REQ-CamSim-010, REQ-CamSim-012, REQ-CamSim-022 |
-| L2-5 | Each simulator's stored image differs from the others and shows slot, index and time. | REQ-CamSim-016, REQ-CamSim-017 |
-| L5-1 | A killed simulator faults only its slot; restarted, it captures again. | REQ-CamSim-034 |
+| WireComparison | One capture start to stop gives the reference camera's control trace; no message rejected. | REQ-CamSim-001, REQ-CamSim-002, REQ-CamSim-005, REQ-CamSim-006, REQ-CamSim-007, REQ-CamSim-011, REQ-CamSim-013, REQ-CamSim-014, REQ-CamSim-016, REQ-CamSim-026 |
+| ImageContent | Nine instances' stored images differ pairwise and show slot, index and capture time. | REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-026 |
+
+| Test | Procedure | Pass |
+|---|---|---|
+| WireComparison | Start one simulator. Start capture on its slot, wait 5 s, stop capture, dump the control trace. | Same request sequence as `start-stop.trace`. Each acknowledgement equal in status and length. Simulator log: no `REJECTED` and no `UNMODELLED` line; at least one `FRAME` line; no `FRAME` line after the stop acknowledgement. |
+| ImageContent | Start nine simulators, slots 1 to 9. Start capture on all, wait 5 s, stop. Take the first and last stored product of each slot. | Every pair of slots: images differ in at least 25 percent of pixels. Characters read from each image equal the product's `slot`, `blockId` and `cameraTimestamp`, and are 64 pixels high or more. Nine simulator logs: no `REJECTED` and no `UNMODELLED` line. |
+
+Test-setup note: `start-stop.trace` is recorded once, in DEVELOPMENT, by the same deployment
+with one slot on the reference camera over USB3 (Blackfly S BFS-U3-244S8C, firmware
+2103.0.628.0) and the same parameters. It is committed as test data. Until it exists, the
+`TraceReplay` unit test compares against the Table 2 traces only.
