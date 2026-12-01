@@ -150,3 +150,26 @@ Proposals added:
 - P19: no planted-fault menu for the integration tests of a test-support program.
 - P20: Table 9 takes its rates from the system plan (0.4 to 2.0 frames/s on nine slots, 5 frames/s on one). The processor and memory figures in the Resources table are targets, measured and reported in DEVELOPMENT; they do not stop development.
 - P21: the stamp's index is the block ID modulo 10^9.
+
+## Independent review, round 2 of 3
+
+Records: `design-record/review-independent-{req,design,plan}-round-2.md`, against `06b434a`.
+Totals (must fix / could fix): requirements 0 / 6, design 1 / 3 and one routed, test design 2 / 4.
+
+| Finding key | Answer | What changed |
+|---|---|---|
+| design-intent-mismatch:Image/slot-difference | closed | 037 and MascotPresent hold from 1920 by 1200; `k` and box height stated; out-of-scope row corrected |
+| plan-wrong-fail:AckBacklog | closed | stream write blocked first; four commands stay open, the fifth closes |
+| plan-wrong-fail:StopMidFrameRestart/block-id | closed | the stream enable bit is cleared and set before the start |
+| req-not-verifiable:REQ-CamSim-015/window | closed | mean over 10 s |
+| req-set-inconsistent:REQ-CamSim-023+Table 7 | closed | block ID modulo 10^9 |
+| req-not-verifiable:REQ-CamSim-025 | closed | nonzero only if the file cannot be written |
+| design-intent-mismatch:Socket server/unsent-ack | closed | "unsent" defined |
+| design-intent-mismatch:Stream/late-vs-camera | closed | `LATE` is a simulator fault; the run is not valid evidence |
+| plan-constants:AllParameters | closed | rule: default plus one increment, next enumerated value |
+| plan-constants:ProcessFrameRate/duration | closed | 10 s, mean, highest rate read back |
+| plan-environment:ProcessNineInstances/1.9GHz | closed | frequency limit recorded; above 1.9 GHz not for record |
+| req-set-inconsistent:REQ-CamSim-004+REQ-CamSim-022, req-set-out-of-scope:REQ-CamSim-033, req-unclear:Introduction/datasheet, design-scope-creep:Startup arguments/tmp, plan-no-fault-menu:test/int | declined | as in round 1 |
+| design-needs-human-adjudication:CameraSimulator | proposal P17 | unchanged |
+
+- P22: the whole mascot is required only in images of 1920 by 1200 or larger.
