@@ -12,3 +12,16 @@ COMMON="-r $ROOT --object-directory $BUILD/Blackfly/CameraManager --gcov-executa
 gcovr $COMMON --txt "$HERE/lines.txt" --html-details "$HERE/index.html" --json-summary "$HERE/summary.json" --json-summary-pretty
 gcovr $COMMON --txt-metric branch --txt "$HERE/branches.txt"
 gcovr $COMMON --txt-summary > "$HERE/summary.txt"
+# The figure without the generated parameter file
+gcovr $COMMON -e '.*CameraManagerParams.*' --txt-summary > "$HERE/summary-without-params.txt"
+# What the figures leave out, at the top of lines.txt
+{
+  echo "Not counted in this report (SDD section 8):"
+  echo "  UsbCallsLibusb.cpp, $(wc -l < "$COMPONENT/UsbCallsLibusb.cpp") source lines: hand-written flight code, 0 percent unit coverage; covered on a camera by CM-1"
+  echo "  RegisterTableData.cpp, $(wc -l < "$COMPONENT/RegisterTableData.cpp") source lines: generated constant data, no statements"
+  echo "Counted: CameraManagerParams.cpp is generated from the parameter table; the figure without it:"
+  sed 's/^/  /' "$HERE/summary-without-params.txt"
+  echo
+  cat "$HERE/lines.txt"
+} > "$HERE/lines.tmp"
+mv "$HERE/lines.tmp" "$HERE/lines.txt"

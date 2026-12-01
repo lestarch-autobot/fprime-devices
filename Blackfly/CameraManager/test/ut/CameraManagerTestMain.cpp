@@ -53,7 +53,7 @@ TEST(CameraManager, StartBudget) {
 
 TEST(CameraManager, StartSlices) {
     REQUIREMENT("REQ-CamMgr-049");
-    COMMENT("With each exchange answered after 100 ms, no startStep message uses more than 1250 ms of waits, and a ping sent during the start is answered before the start ends.");
+    COMMENT("With each exchange answered after 40 ms and one after 1000 ms, no startStep message uses more than 1250 ms of acknowledgement waits, measured in the transport stand-in, and a ping sent during the start is answered before the start ends.");
     Blackfly::CameraManagerTester tester;
     tester.StartSlices();
 }
@@ -124,7 +124,7 @@ TEST(CameraManager, CommandQueueFull) {
 
 TEST(CameraManager, FailedStartStoresNothing) {
     REQUIREMENT("REQ-CamMgr-010");
-    COMMENT("After each kind of failed start no product was sent, and for a failure before the START step the transport saw no AcquisitionStart write.");
+    COMMENT("After each kind of failed start no product was sent, a complete frame then left on the stream is not read, and for a failure before the START step the transport saw no AcquisitionStart write.");
     Blackfly::CameraManagerTester tester;
     tester.FailedStartStoresNothing();
 }
@@ -139,7 +139,7 @@ TEST(CameraManager, ParametersWritten) {
 
 TEST(CameraManager, ParameterTableComplete) {
     REQUIREMENT("REQ-CamMgr-005");
-    COMMENT("The dictionary's camera parameter names equal the list of the system's Table 1, written out in the test, and each has a table feature and a channel.");
+    COMMENT("The dictionary's camera parameter names equal the list of the system's Table 1, written out in the test; a value set through each typed parameter is the value of its table row, and a value written back for a row is on its own typed channel and no other.");
     Blackfly::CameraManagerTester tester;
     tester.ParameterTableComplete();
 }
@@ -168,7 +168,7 @@ TEST(CameraManager, ParameterDuringCapture) {
 
 TEST(CameraManager, ReadBackChannels) {
     REQUIREMENT("REQ-CamMgr-008");
-    COMMENT("Each read-back channel equals the scripted register value after start.");
+    COMMENT("After a start, each of the 72 read-back channels equals the value worked out in the test from the register the camera stand-in holds; the registers differ row by row.");
     Blackfly::CameraManagerTester tester;
     tester.ReadBackChannels();
 }
@@ -291,7 +291,7 @@ TEST(CameraManager, IdentityMismatch) {
 TEST(CameraManager, ImageProduct) {
     REQUIREMENT("REQ-CamMgr-022");
     REQUIREMENT("REQ-CamMgr-023");
-    COMMENT("Three frames of distinct bytes give three products, each byte-equal to its frame, and ImagesStored reads 3.");
+    COMMENT("Three frames of distinct bytes give three products, each byte-equal to its frame, and ImagesStored reads 3. Each container is read record by record: Info, then Pixels with its size, and nothing after.");
     Blackfly::CameraManagerTester tester;
     tester.ImageProduct();
 }
@@ -305,7 +305,7 @@ TEST(CameraManager, ImageMetadata) {
 
 TEST(CameraManager, CaptureTime) {
     REQUIREMENT("REQ-CamMgr-025");
-    COMMENT("Capture time and product time tag equal the time at the trailer.");
+    COMMENT("Capture time and product time tag equal the time at the trailer; the time is moved on before the frame message is dispatched.");
     Blackfly::CameraManagerTester tester;
     tester.CaptureTime();
 }
@@ -382,7 +382,7 @@ TEST(CameraManager, BlockIdGaps) {
 
 TEST(CameraManager, MismatchedAck) {
     REQUIREMENT("REQ-CamMgr-036");
-    COMMENT("An acknowledgement with another request ID, command or prefix is ignored.");
+    COMMENT("An acknowledgement with another request ID, command or prefix, carrying a refusal status, is read and passed over: two more control reads than a plain start, and the exchange succeeds.");
     Blackfly::CameraManagerTester tester;
     tester.MismatchedAck();
 }
@@ -403,7 +403,7 @@ TEST(CameraManager, StaleFrame) {
 
 TEST(CameraManager, StreamStalled) {
     REQUIREMENT("REQ-CamMgr-019");
-    COMMENT("A leader followed by 50 empty waits faults the slot with StreamFailed STALLED.");
+    COMMENT("A leader followed by 50 empty waits, and a leader and payload followed by 50 empty waits for the trailer, each fault the slot with StreamFailed STALLED.");
     Blackfly::CameraManagerTester tester;
     tester.StreamStalled();
 }
@@ -454,7 +454,7 @@ TEST(CameraManager, QueueOverflow) {
 TEST(CameraManager, StopBounded) {
     REQUIREMENT("REQ-CamMgr-041");
     REQUIREMENT("REQ-CamMgr-043");
-    COMMENT("A stop with a silent camera, or a reader that does not park, reports faulted after waits of at most 1300 ms, with ACK_TIMEOUT at 5000.");
+    COMMENT("A stop with a silent camera reports faulted after one acknowledgement wait of 1000 ms, with ACK_TIMEOUT at 5000. The worst case in one stop (control write taking 100 ms, no acknowledgement, stream reset taking 100 ms, reader that does not park) reports faulted within 1500 ms; the design limit is 1400 ms.");
     Blackfly::CameraManagerTester tester;
     tester.StopBounded();
 }
@@ -502,7 +502,7 @@ TEST(CameraManager, StreamRegisters) {
 
 TEST(CameraManager, RegisterTableAddresses) {
     REQUIREMENT("REQ-CamMgr-003");
-    COMMENT("Compiled table addresses equal, feature by feature, the addresses in the camera register snapshot and control traces of the pathfinder (truth/), which the generator does not read.");
+    COMMENT("The compiled addresses of the 85 features that the camera register snapshot of the pathfinder (truth/) holds equal the snapshot, which the generator does not read. The other 57 features are named in the test; their addresses are checked on the camera by component test CM-1.");
     Blackfly::CameraManagerTester tester;
     tester.RegisterTableAddresses();
 }
@@ -576,7 +576,7 @@ TEST(CameraManager, UsbOpen) {
 TEST(CameraManager, UsbControl) {
     REQUIREMENT("REQ-CamMgr-001");
     REQUIREMENT("REQ-CamMgr-019");
-    COMMENT("Control writes go to bulk OUT 0x02 and reads to bulk IN 0x82 with the scripted bytes; a libusb timeout, error and no-device give timeout, error and disconnected.");
+    COMMENT("Control writes go to bulk OUT 0x02 and reads to bulk IN 0x82 with the scripted bytes; a libusb timeout, error and no-device give timeout, error and disconnected; an answer that takes 30 ms reports a wait of at least 29 ms.");
     Blackfly::CameraManagerTester tester;
     tester.UsbControl();
 }
@@ -584,7 +584,7 @@ TEST(CameraManager, UsbControl) {
 TEST(CameraManager, UsbPayload) {
     REQUIREMENT("REQ-CamMgr-001");
     REQUIREMENT("REQ-CamMgr-023");
-    COMMENT("Payload transfers fill consecutive parts of the buffer with at most 8 queued; a short or failed transfer gives its status.");
+    COMMENT("Payload transfers fill consecutive parts of the buffer with at most 8 queued; a short or failed transfer gives its status; a transfer that ends with data while the wait runs out is counted.");
     Blackfly::CameraManagerTester tester;
     tester.UsbPayload();
 }
@@ -602,9 +602,43 @@ TEST(CameraManager, RandomCapture) {
     REQUIREMENT("REQ-CamMgr-016");
     REQUIREMENT("REQ-CamMgr-021");
     REQUIREMENT("REQ-CamMgr-026");
-    COMMENT("Under random requests, frames and faults: the state follows the diagram of 3.4; the index equals the products sent in the sequence; at most one buffer is armed and one requested; every buffer received is sent or returned.");
+    COMMENT("Under random requests, frames, ticks and faults (500 steps from a fixed seed, 500 from a time seed, both printed with a failure): the state follows the diagram of 3.4, including the image timeout; the index equals the products sent in the sequence; at most one buffer is armed and one requested; every buffer received is sent or returned.");
     Blackfly::CameraManagerTester tester;
     tester.RandomCapture();
+}
+
+TEST(CameraManager, CheckerFixtures) {
+    COMMENT("The checkers of CM-1 and CM-2 (cm_check.py) pass their good fixture and fail each bad one: 12 known answers.");
+    Blackfly::CameraManagerTester tester;
+    tester.CheckerFixtures();
+}
+
+TEST(CameraManager, StartAbandonedReaderBusy) {
+    REQUIREMENT("REQ-CamMgr-048");
+    COMMENT("A start stopped while the reader of an earlier capture has not parked does not close the transport; the next start closes it, opens it and captures.");
+    Blackfly::CameraManagerTester tester;
+    tester.StartAbandonedReaderBusy();
+}
+
+TEST(CameraManager, GeometryNotRead) {
+    REQUIREMENT("REQ-CamMgr-010");
+    COMMENT("A start in which the width cannot be read back fails with ControlFailed at the width address, and AcquisitionStart is not written.");
+    Blackfly::CameraManagerTester tester;
+    tester.GeometryNotRead();
+}
+
+TEST(CameraManager, DropsHoldTimeout) {
+    REQUIREMENT("REQ-CamMgr-018");
+    COMMENT("While frames arrive and are dropped for lack of a buffer the image timeout is not raised; it is raised after the frames end.");
+    Blackfly::CameraManagerTester tester;
+    tester.DropsHoldTimeout();
+}
+
+TEST(CameraManager, SocketConnectBounded) {
+    REQUIREMENT("REQ-CamMgr-046");
+    COMMENT("An open to a far end that listens and accepts no connection fails after SOCKET_HELLO_WAIT_MS (1000 ms), not later than 400 ms after it.");
+    Blackfly::CameraManagerTester tester;
+    tester.SocketConnectBounded();
 }
 
 // Not a test of SDD section 8: prints memory and time figures (--gtest_also_run_disabled_tests)

@@ -126,6 +126,9 @@ TransportStatus ScriptedTransport::controlWrite(const U8* bytes, U32 length) {
     if (this->onControl) {
         this->onControl();
     }
+    if (this->writeDelayMs > 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(this->writeDelayMs));
+    }
     std::lock_guard<std::mutex> guard(this->m_lock);
     this->controlWrites++;
     if (not this->m_open) {
@@ -153,7 +156,8 @@ TransportStatus ScriptedTransport::controlWrite(const U8* bytes, U32 length) {
         return ack;
     };
     for (U32 i = 0; i < answer.strayAcks; i++) {
-        std::vector<U8> stray = header(0, static_cast<U16>(command + ((answer.strayKind == 1) ? 3 : 1)), 0,
+        // A stray carries a refusal: taking it as the answer shows as a refused exchange
+        std::vector<U8> stray = header(0x8006, static_cast<U16>(command + ((answer.strayKind == 1) ? 3 : 1)), 0,
                                        static_cast<U16>(requestId + ((answer.strayKind == 0) ? 7 : 0)));
         if (answer.strayKind == 2) {
             GenCpControl::putU32(&stray[0], 0x45563355u);
@@ -202,6 +206,7 @@ TransportStatus ScriptedTransport::controlRead(U8* buffer, U32 capacity, U32 tim
     if (this->m_silent || this->m_acks.empty() || (this->m_delayMs > timeoutMs)) {
         waitedMs = timeoutMs;
         this->maxExchangeWaitMs = (waitedMs > this->maxExchangeWaitMs) ? waitedMs : this->maxExchangeWaitMs;
+        this->totalWaitMs += waitedMs;
         return TransportStatus::TIMEOUT;
     }
     const std::vector<U8> ack = this->m_acks.front();
@@ -209,6 +214,7 @@ TransportStatus ScriptedTransport::controlRead(U8* buffer, U32 capacity, U32 tim
     length = static_cast<U32>(ack.size() < capacity ? ack.size() : capacity);
     (void)std::memcpy(buffer, ack.data(), length);
     waitedMs = this->m_delayMs;
+    this->totalWaitMs += waitedMs;
     this->maxExchangeWaitMs = (waitedMs > this->maxExchangeWaitMs) ? waitedMs : this->maxExchangeWaitMs;
     return TransportStatus::OK;
 }
@@ -264,8 +270,13 @@ TransportStatus ScriptedTransport::streamRead(U8* buffer, U32 capacity, U32 time
     return TransportStatus::OK;
 }
 
-TransportStatus ScriptedTransport::streamReadPayload(U8* buffer, U32 transferSize, U32 count, U32 final1, U32 final2,
-                                                     U32 timeoutMs, U32& length) {
+TransportStatus ScriptedTransport::streamReadPayload(U8* buffer,
+                                                     U32 transferSize,
+                                                     U32 count,
+                                                     U32 final1,
+                                                     U32 final2,
+                                                     U32 timeoutMs,
+                                                     U32& length) {
     length = 0;
     for (U32 i = 0; i < (count + 2); i++) {
         const U32 expected = (i < count) ? transferSize : ((i == count) ? final1 : final2);
@@ -299,6 +310,9 @@ TransportStatus ScriptedTransport::streamReadPayload(U8* buffer, U32 transferSiz
 }
 
 TransportStatus ScriptedTransport::streamReset() {
+    if (this->resetDelayMs > 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(this->resetDelayMs));
+    }
     std::lock_guard<std::mutex> guard(this->m_lock);
     this->resetCalls++;
     this->m_aborted = true;

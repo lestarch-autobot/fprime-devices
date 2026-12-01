@@ -4,15 +4,15 @@
     "files": [
         {
             "filename": "Blackfly/CameraManager/CameraManager.cpp",
-            "line_total": 987,
-            "line_covered": 954,
-            "line_percent": 96.7,
+            "line_total": 1015,
+            "line_covered": 984,
+            "line_percent": 96.9,
             "function_total": 57,
             "function_covered": 57,
             "function_percent": 100.0,
-            "branch_total": 931,
-            "branch_covered": 714,
-            "branch_percent": 76.7
+            "branch_total": 961,
+            "branch_covered": 735,
+            "branch_percent": 76.5
         },
         {
             "filename": "Blackfly/CameraManager/CameraManagerParams.cpp",
@@ -23,8 +23,8 @@
             "function_covered": 2,
             "function_percent": 100.0,
             "branch_total": 390,
-            "branch_covered": 352,
-            "branch_percent": 90.3
+            "branch_covered": 362,
+            "branch_percent": 92.8
         },
         {
             "filename": "Blackfly/CameraManager/CameraTransport.hpp",
@@ -64,15 +64,15 @@
         },
         {
             "filename": "Blackfly/CameraManager/SocketTransport.cpp",
-            "line_total": 319,
-            "line_covered": 306,
-            "line_percent": 95.9,
+            "line_total": 323,
+            "line_covered": 308,
+            "line_percent": 95.4,
             "function_total": 21,
             "function_covered": 21,
             "function_percent": 100.0,
-            "branch_total": 305,
-            "branch_covered": 232,
-            "branch_percent": 76.1
+            "branch_total": 309,
+            "branch_covered": 233,
+            "branch_percent": 75.4
         },
         {
             "filename": "Blackfly/CameraManager/StreamFraming.cpp",
@@ -88,24 +88,24 @@
         },
         {
             "filename": "Blackfly/CameraManager/UsbTransport.cpp",
-            "line_total": 234,
-            "line_covered": 228,
-            "line_percent": 97.4,
-            "function_total": 17,
-            "function_covered": 17,
+            "line_total": 284,
+            "line_covered": 277,
+            "line_percent": 97.5,
+            "function_total": 18,
+            "function_covered": 18,
             "function_percent": 100.0,
-            "branch_total": 240,
-            "branch_covered": 193,
-            "branch_percent": 80.4
+            "branch_total": 290,
+            "branch_covered": 236,
+            "branch_percent": 81.4
         }
     ],
-    "line_total": 2286,
-    "line_covered": 2224,
+    "line_total": 2368,
+    "line_covered": 2305,
     "line_percent": 97.3,
-    "function_total": 131,
-    "function_covered": 131,
+    "function_total": 132,
+    "function_covered": 132,
     "function_percent": 100.0,
-    "branch_total": 2162,
-    "branch_covered": 1714,
-    "branch_percent": 79.3
+    "branch_total": 2246,
+    "branch_covered": 1789,
+    "branch_percent": 79.7
 }

@@ -6,6 +6,7 @@
 #define BLACKFLY_USBCALLS_HPP
 
 #include "Fw/FPrimeBasicTypes.hpp"
+#include "Os/Mutex.hpp"
 
 namespace Blackfly {
 
@@ -20,8 +21,10 @@ static constexpr I32 OTHER = -99;
 //! How a queued transfer ended
 enum class UsbTransferEnd : U8 { COMPLETED, TIMED_OUT, CANCELLED, NO_DEVICE, FAILED };
 
-//! One queued bulk transfer
+//! One queued bulk transfer. The library ends a transfer in whichever thread handles its events, so
+//! `actual`, `end` and `pending` are written and read under `lock`.
 struct UsbTransfer {
+    Os::Mutex* lock;     //!< guards actual, end and pending; set by the owner before the transfer is allocated
     void* impl;          //!< the library's transfer
     U8* buffer;          //!< where the data goes
     U32 length;          //!< bytes asked for

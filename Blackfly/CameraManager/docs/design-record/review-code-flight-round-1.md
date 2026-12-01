@@ -1,0 +1,122 @@
+review rounds: 3 (source: prompt). This is round 1. Mode: local only, nothing posted to GitHub.
+
+# CameraManager flight code review, round 1
+
+- Artifact: `lestarch-autobot/fprime-devices`, branch `campaign/CamMgr`, commit `37478cf874232ae8a8e3ba60766c027ea05c91fa`, directory `Blackfly/CameraManager/`, all `.cpp`/`.hpp` outside `test/`.
+- Intent: `docs/sdd.md`, `CameraManager.fpp`, `CameraManagerTypes.fpp`, `docs/ledger.md` (P23 to P27, and P11 for `libusb` allocation).
+- Framework read at nasa/fprime `433db6e`. Agent files and skills read from `lestarch-autobot/fprime` `system-campaign-skills`.
+- Method: reading. The unit tests were not built or run in this round. No camera was used.
+- Paths below are relative to `Blackfly/CameraManager/`. `CM.cpp` = `CameraManager.cpp`.
+- [V] = verified by reading the code at this commit. [I] = inference, mostly about `libusb` or kernel behaviour that reading cannot prove.
+- Key format: `<finding-class>:<site>`, stable across rounds.
+
+## Checked and found sound [V]
+
+- `m_reader` is only touched under `m_readerLock`. The reader holds no lock in a transport or port call.
+- `m_frame` is written only between `stepOpen` (reader seen parked) and `stepStart` (release), so the reader never reads it while it changes.
+- A `frameReceived` or `streamFailed` message of an ended capture is rejected by state and sequence; `stepOpen` refuses a start while the reader is not parked, so a stale message cannot meet a new capture's buffer.
+- `Fw::Buffer` paths: armed, sent, returned on stop, on fault, on a refused or unusable answer. One retained-buffer case is in the table (kept until the next start).
+- GenCP: request ID wrap, pending and ignored acknowledgement bounds, acknowledgement length checks before `memcpy`, 1000 ms cap (REQ-CamMgr-045).
+- Bounds: leader and trailer buffers (1024), scratch (1 MiB against `transferSize`, `final1`, `final2`), socket holding areas, bootstrap address additions.
+- `DUMP_CONTROL_TRACE` answers on every path, with an event on both handler paths. All 21 events and all channels of the model are used.
+- `FwSizeStoreType` is `FwSizeType` at `433db6e`, so the hand-written `Pixels` header does not truncate. The data hash is computed by `Svc::DpWriter`, as SDD 3.10 says.
+
+## 1. Correctness (`correctness-review.agent.md`)
+
+| Finding key | Tag | File:line | What is wrong | Suggested fix |
+|---|---|---|---|---|
+| `correctness-contract-violation:UsbTransport::controlRead:waitedMs` | must fix | `UsbTransport.cpp:193-199` | [V] On success `waitedMs` stays 0; only a timeout is counted. So on USB3 the slice limit (`CM.cpp:525-527`), `START_BUDGET_MS` (`CM.cpp:594`) and the acknowledgement limit across pending acknowledgements (`GenCpControl.cpp:162-170`) do not count answered exchanges. Example: 64 exchanges that each answer after 200 ms keep the thread 12.8 s in one `startStep`; 32 pending acknowledgements each after 900 ms make one exchange 29 s. REQ-CamMgr-045, -046, -049 fail on the flight transport. The socket transport reports elapsed time. | Measure elapsed time around `bulkTransfer` with a monotonic clock (`Os::RawTime`) and report it on every outcome. Add a unit test with a scripted call that answers late. |
+| `correctness-concurrency:UsbTransport::drain:completed-transfer-discarded` | must fix | `UsbTransport.cpp:210-226`, `291-294`, `305-309` | [V] Every 100 ms leader poll that sees no data cancels its transfer. `drain()` ignores how the transfer ended, and `runStream` maps `CANCELLED` to `TIMEOUT` without looking at `actual`. [I] `libusb` can complete a transfer, or deliver part of it, while the cancel is in flight. Then a leader is thrown away, the next read gets payload in a 1024-byte buffer, and the slot faults (`IO_ERROR` or `OUT_OF_STEP`). At 1 Hz there are about 10 cancels per frame. | Do not cancel on a poll timeout: leave the leader transfer pending and return `TIMEOUT`, resuming it on the next call. Or make `drain()` hand back a transfer that ended `COMPLETED` or with `actual > 0`. |
+| `correctness-concurrency:usbTransferDone:unsynchronised-fields` | must fix | `UsbCallsLibusb.cpp:110-131`, `UsbTransport.cpp:278-289`; trigger at `CM.cpp:1131-1134` and `CM.cpp:374-376` | [V] `stepStart` releases the reader and then makes a synchronous bulk transfer on the same `libusb` context; the stop path does the same while the reader is in `runStream`. [I] `libusb` runs completion callbacks in whichever thread handles events, so `usbTransferDone` can run in the component thread while the reader reads `pending`, `end`, `actual` with no lock. That is a data race; the reader can see `pending == false` with a stale `end` or `actual`. SDD 3.2 says USB needs no lock because each endpoint has one reader; the shared event loop breaks that. | Guard the three fields with a lock passed through the call table, or handle all events of the context in one thread. |
+| `correctness-state-machine:captureIn_handler:abandon-close-unparked` | must fix | `CM.cpp:363-368` | [V] A stop during a start calls `m_transport->close()` without checking the reader. If the previous capture faulted with the reader not parked (`m_closePending`, `CM.cpp:301-304`) and a start then a stop are queued before the first `startStep` runs, the transport is closed under a running reader. `UsbTransport::close()` frees the transfers and the handle the reader is using (`UsbTransport.cpp:141-149`). SDD 3.2 and 3.7: close only after the reader has parked. | Use the same rule as `shutStream()`: close when `not m_reader.release`, else set `m_closePending`. |
+| `correctness-nontermination:SocketTransport::open:connect` | must fix | `SocketTransport.cpp:86-97` | [V] `connect()` is called on a blocking socket with no time limit. [I] On Linux a Unix stream `connect()` blocks while the listener's backlog is full. A far end that listens and does not accept gets one queued connection per failed start (each closes after the 1 s HELLO wait); when the backlog is full the component thread blocks for ever. SDD 3.2: every wait has a time limit. | Create the socket with `SOCK_NONBLOCK` (connect then fails with `EAGAIN`), or set `SO_SNDTIMEO` before `connect()`. |
+| `correctness-substitution:stepStream:fail-address` | must fix | `CM.cpp:1108` | [V] An unusable stream interface value is reported at `sirm + m_start.position`. `position` is the operation index (0, 1, 2), not the register offset (0x00, 0x10, 0x14). `ControlFailed` and the kept fail address name a register that was not read. | Keep the offset of the operation in a local and use `sirm + offset`. |
+| `correctness-concurrency:readerLoop:release-cleared-at-first-pass` | could fix | `CM.cpp:1159` | [V] The reader clears `release` at the top of every pass, also the first. A start that reaches `stepStart` before the reader task has run its first pass has its release wiped; the reader then waits for ever and the capture ends in `ImageTimeout`. Needs a start faster than the task start-up, so only at boot. | Clear `release` only after `readFrames()` returns, or wait in `configure` until the reader reports parked. |
+| `correctness-state-machine:startStep:duplicate-chain` | could fix | `CM.cpp:361`, `521-532` | [V] A start abandoned and requested again with the same sequence before the first `startStep` message is read leaves two messages that both pass the check; each re-sends itself, so the start runs with two chains and twice the queue use. | Count starts in a private generation number and carry it in `startStep` instead of the sequence. |
+| `correctness-state-machine:stepReadBack:frame-geometry-not-read` | could fix | `CM.cpp:999-1003`, `1008-1011`, `1041-1044`; `446`, `1309` | [V] When `Width`, `Height` or `PixelFormat` is reported unavailable or has an unknown value, the expected value stays 0 and the start succeeds. Every frame is then discarded, and because a discard resets the tick count no `ImageTimeout` follows: the slot stays `CAPTURING` and stores nothing. | Fail the `READ_BACK` step when one of the three was not read. |
+| `correctness-other:readFrame:payload-size-report` | could fix | `CM.cpp:1325-1328` | [V] When the trailer size is right and fewer bytes were read (`length < payloadSize`), the event shows `got` equal to `expected`. | Report `length` as `got` in that case. |
+| `correctness-arithmetic:stepBootstrap:serial` | could fix | `CM.cpp:756-758` | [V] Up to 64 digits are folded into a `U32`; more than 10 digits wrap and `CameraSerial` is wrong. | Stop at 10 digits or saturate. |
+| `correctness-ignored-status:GenCpControl::writeMemory:length-written` | could fix | `GenCpControl.cpp:112`, `184-193` | [V] The WriteMem acknowledgement's "length written" is not compared with `count`; a short write is taken as success. | Check the 2-byte length written when the acknowledgement carries it. |
+| `correctness-ignored-status:streamReset:result-and-partial-send` | could fix | `CM.cpp:376`; `SocketTransport.cpp:384-398` | [V] The stop path ignores `streamReset()`'s status and can report `IDLE`. On the socket a record sent in part and then timed out leaves the far end out of step, and the transport is not marked broken, so the next start writes into the middle of a record. | Set `m_broken` after a partial send; treat a failed `streamReset()` in the stop path as a failed stop. |
+| `correctness-resource-leak:shutStream:kept-until-next-start` | could fix | `CM.cpp:301-304`, `316-320`; `UsbTransport.cpp:315-317`, `141-143` | [V] When the reader does not park, the image buffer and the open transport are kept until the next start request; with no further start they are never released. If `drain()` fails, transfers still pending point into that buffer and `close()` frees them while pending. | On a tick, when `m_closePending` and the reader has parked, close and return the buffer. Do not free a transfer that is still pending. |
+| `correctness-other:failStart:timeout-argument` | could fix | `CM.cpp:660` | [V] `CaptureStartNotAcknowledged` reports the raw `ACK_TIMEOUT`; the wait in use is the smaller of that and 1000 ms. | Report `FW_MIN(ACK_TIMEOUT, ACK_WAIT_MAX_MS)`. |
+| `correctness-other:UsbTransport::runStream:idle-count` | could fix | `UsbTransport.cpp:303-309` | [V] `idleMs` adds 10 ms per pass whether or not `handleEvents` waited that long. [I] An early return (events handled by the other thread) ends the wait early and can report `STALLED` before 5 s. | Measure elapsed time instead of counting passes. |
+| `correctness-other:UsbTransport::runStream:early-end-with-queue` | could fix, low-confidence | `UsbTransport.cpp:254-263`, `289` | [I] With up to 8 payload transfers queued, a payload that ends early has its trailer read into the next queued payload transfer. The frame cannot be discarded as REQ-CamMgr-027 says; the slot faults instead. Not provable without a camera. | Check on the bench with a short frame; if confirmed, parse a queued transfer of trailer size as the trailer. |
+| `correctness-state-machine:SocketTransport::pump:control-hold-blocks-stream` | could fix, low-confidence | `SocketTransport.cpp:221-224`, `294-298` | [V] During capture nobody takes control records. A second control record from the far end while one is held blocks the pump for the reader too; the capture ends in `ImageTimeout`. Needs a far end that sends two unasked control records. | Discard a control record that arrives while one is held and no control read is waiting, or overwrite the held one. |
+| `correctness-other:stepParameters:pair-compare-different-aux` | could fix, low-confidence | `CM.cpp:915-917`; `RegisterTableData.cpp:421-422` | [V] The limit-pair order compares raw register values. `BalanceWhiteAutoLowerLimit` and `UpperLimit` use different fraction-bit registers (0x00108554, 0x00108574). [I] If the two differ, the order chosen is wrong and the camera refuses the write. | Compare converted values (`fromRaw` on the upper raw with its own aux). |
+
+## 2. Design (`design-review.agent.md`, all nine categories)
+
+Category results: 1 intent, pass. 2 code against design, findings below. 3 F Prime patterns, pass (the reader task is approved in SDD 3.2). 4 scope, pass. 5 FPP against C++, pass: every command, event, channel, parameter and port of the model is used [V]. 6 regression, n/a (new component). 7 margin, one finding. 8 fault handling, findings below. 9 reuse, one finding.
+
+| Finding key | Tag | File:line | What is wrong | Suggested fix |
+|---|---|---|---|---|
+| `design-needs-human-adjudication:Blackfly.CameraManager` | must fix (routed) | whole component | New component with a second thread and two transports. Routed to the human gate per the phase loop; not counted in the totals. | Human design owner rules at the gate. |
+| `design-code-mismatch:SDD-3.2:controlRead-time-waited` | must fix | `UsbTransport.cpp:193-199` | [V] SDD 3.2: `controlRead` "gives length and time waited". `UsbTransport` gives 0 for every answered read. SDD 3.6 (1250 ms per `startStep`), 3.7 (`START_BUDGET_MS`) and REQ-CamMgr-045, -046, -049 rest on that figure. Same site as the correctness finding. | As in section 1. |
+| `design-code-mismatch:SDD-3.6:time-bounds-leave-out-blocking-calls` | must fix | `CM.cpp:374-377`, `525-529`, `706-731`; `UsbTransport.hpp:26-27`; `UsbTransport.cpp:347-356`; `SocketTransport.cpp:28`, `113-127` | [V] The bounds of SDD 3.6 and 3.10 (stop at most 1300 ms, slice at most 1250 ms; REQ-CamMgr-043 and -049 at 1500 ms) count only acknowledgement waits. Not counted: `controlWrite` (up to 1000 ms on both transports), `open()` (1000 ms HELLO wait, USB enumeration), `streamReset()` (USB: up to 200 ms plus `clearHalt`; socket: send up to 1000 ms). [I] A camera that stops taking data gives a stop of about 1000 + 200 + 1000 + 300 ms, and a slice that opens and then waits gives over 2 s. | Either count these waits in `m_start.waitedMs` and in the stop budget and shorten the limits so the sums hold, or change the figures of SDD 3.6, 3.10 and the two requirements at the gate. |
+| `design-code-mismatch:SDD-3.7:close-only-after-park` | must fix | `CM.cpp:363-368` | [V] SDD 3.2 and 3.7 say the transport is closed only after the reader has parked. The abandon path closes without the check. Same site as the correctness finding. | As in section 1. |
+| `design-fault-handling-gap:schedIn:image-timeout-counts-dropped-frames-as-none` | must fix | `CM.cpp:416-425`, `446`, `1297-1302` | [V] `m_ticksSinceImage` is reset only in `frameReceived`. Frames read with no buffer do not reset it. A store that refuses buffers for `IMAGE_TIMEOUT` (5 s) faults the slot with "No image" while the camera delivers every frame. REQ-CamMgr-018 is about receiving no image; REQ-CamMgr-028 and -029 say capture continues through drops and refusals. [I] on intent: the SDD does not say which rule wins. | Reset the tick count when drops are reported (`reportDrops`, `pending > 0`), or state in the SDD that a long refusal is a fault and give it its own event. |
+| `design-code-mismatch:SDD-3.8:payload-wait` | could fix | `CM.cpp:1237-1238`, `1268-1270` | [V] SDD 3.8: payload reads wait 100 ms at a time and stop when the stop flag is set. The code passes one 5000 ms wait to the transport and never looks at the stop flag during the payload; it ends only through `streamReset()`. | Change the SDD sentence to what the code does, or pass the stop check into the payload read. |
+| `design-code-mismatch:SDD-3.5:reader-task-priority-stack` | could fix | `CM.cpp:210-211` | [V] SDD 3.5 and 3.10 say stack size and priority are set by the deployment. The reader task is started with the `Os::Task` defaults; `configure` has no argument for them. | Add reader priority and stack size to `configure`. |
+| `design-fault-handling-gap:dpRecv_Image_handler:unusable-buffer-silent` | could fix | `CM.cpp:577-585` | [V] A buffer that is null or too small is returned with no event. A store configured with buffers smaller than `maxPayloadBytes` gives a capture that drops every frame and only reports drops. | Raise a throttled `WARNING_LO` event with the size got and needed (needs a model change), or check at the first answer and fault. |
+| `design-fault-handling-gap:UsbTransport::open:enumeration-time` | could fix | `UsbTransport.cpp:80-95` | [V] `open()` opens every `1e10:4000` device and reads its serial string. [I] Each string read can take up to the library's 1 s limit, so with 10 cameras one open can hold the thread several seconds. | Bound the open by time, or open by bus address found once at configure. |
+| `design-margin-erosion:Cfg::PAYLOAD_TRANSFER_SIZE:assert-from-camera-value` | could fix | `CM.cpp:40`, `1060-1064`; `StreamFraming.cpp:41`; `SocketTransport.hpp:18` | [V] The alignment shift from the camera is limited to 20 by a literal, not by `Cfg::PAYLOAD_TRANSFER_SIZE`. A project that lowers that constant below 1 MiB lets a camera value reach `FW_ASSERT(maxTransferSize >= alignment)`. `SocketTransport::MAX_PAYLOAD` is a second 1 MiB literal. | `static_assert` the relation, or compare `alignment` with the constant in `stepStream`. |
+| `design-code-mismatch:SDD-3.2-3.4:unused-parked-and-info` | could fix | `CameraManager.hpp:106`; `CM.cpp:1160-1164`; `CameraTransport.hpp:66-67`; `CM.cpp:539-569` | [V] `m_reader.parked` is written and never read; the code uses `not release`. `info()` is described as text for the trace file and is never written to it. | Remove `parked` or use it; write `info()` as the first line of the trace file, or drop it from the interface. |
+| `design-missed-reuse:SocketTransport:clock-and-sleep` | could fix | `SocketTransport.cpp:33-42` | [V] `clock_gettime` and `nanosleep` are called directly. `Os::RawTime` and `Os::Task::delay` cover both and are already used elsewhere in the component. | Use the `Os` calls. |
+
+## 3. Design principles (`design-principles-review.agent.md`, skills `fprime-cpp-design`, `jpl-design-principles`)
+
+The agent file is written for a design with no code. Here an implementation exists, so each row is judged from the code. Rules DR-6.3.5.3, DR-4.11.6.3, DR-4.11.4.2, DR-4.11.4.5, DR-4.11.4.6, DR-4.9.1.2 are skipped (design-review categories 7 and 8).
+
+Ledger (JPL rules):
+
+| Rule | Result | Note |
+|---|---|---|
+| DR-4.4.6.1, DR-4.4.6.4 visibility of status and state | pass | `State` channel and `statusOut` at each change [V] |
+| DR-4.4.6.8 visibility to reconstruct faults | fail, could fix | see `jpl:DR-4.4.6.8:*` |
+| DR-4.4.7.1 rollover | pass | counters stop at maximum, request ID wraps 65535 to 1, microsecond clock is 64-bit [V] |
+| DR-4.9.3.1 commandability | pass | start, stop and trace dump admitted in every state [V] |
+| P-2.3.1, P-2.3.2 design for ops, unambiguous | fail, could fix | events with two causes, see CPP-36 row |
+| P-2.3.3, P-2.3.6, P-2.3.7 fault avoidance, degradation, recovery | pass | a fault stops one slot; the next start retries [V] |
+| DR-4.11.1.x architecture, data semantics | pass | SDD 3.2, 4 |
+| DR-4.11.2.1, .2.2 initialisation, restart | pass | `configure` once; nothing sent before the first start [V] |
+| DR-4.11.2.3, .2.4 | n/a | deployment level |
+| DR-4.11.3.1, .3.3 standards, parameter specification | pass | GenCP 1.0, USB3 Vision 1.0; units in the model |
+| DR-4.11.4.3 unintended modification | n/a | |
+| DR-4.11.4.7 time-outs | fail, must fix | `connect()` |
+| DR-4.11.4.11 memory use | pass | bounds checked [V] |
+| DR-4.11.4.12 data set consistency | pass | `doneLeader` read under the lock while no buffer is armed [V] |
+| DR-4.11.4.13 thread-safe operations | fail, must fix | `UsbTransfer` fields; close under an unparked reader |
+| DR-4.11.4.14 managed state transitions | pass | one `setState` [V] |
+| DR-4.11.5.2, .5.4 | n/a | test scope |
+| DR-4.11.6.1 self-test | n/a | |
+| DR-4.11.6.2 fault diagnostics | pass | control trace and its dump |
+
+Findings:
+
+| Finding key | Tag | File:line | What is wrong | Suggested fix |
+|---|---|---|---|---|
+| `jpl:DR-4.11.4.7:SocketTransport::open` | must fix | `SocketTransport.cpp:94` | [V] `connect()` has no time limit; [I] it can block for ever on a full backlog. | Non-blocking connect or `SO_SNDTIMEO`. |
+| `jpl:DR-4.11.4.13:UsbTransfer` | must fix | `UsbCallsLibusb.cpp:110-131`; `UsbTransport.cpp:278-289` | [V] Fields written in a completion callback and read by the reader with no lock; [I] the callback can run in the component thread. | Lock, or one event-handling thread. |
+| `jpl:DR-4.11.4.13:captureIn_handler:close` | must fix | `CM.cpp:366` | [V] The transport is closed from the component thread without knowing the reader is parked. | Close under the parked check. |
+| `cpp-silent-truncation:traceDirectory-and-file-name` | must fix | `CM.cpp:197`, `541-542` | [V] A long trace directory is cut when stored and again when the file name is formatted; the `format` result is thrown away. The trace is then written to a wrong path and the event names it. (CPP-31: must fix for paths.) | Assert the length at `configure`; check `format` and fail the command with `ControlTraceDumpFailed` when the name does not fit. |
+| `cpp-event-not-uniquely-traceable:two-causes-one-event` | could fix | `CM.cpp:385-389`; `713`, `728`; `771`, `786`, `791`, `797` | [V] `CaptureStopFailed` with `TIMEOUT` is raised for a silent camera and for a reader that did not park. `CameraOpenFailed` with `TIMEOUT` is raised for a HELLO timeout and for an unparked reader. `CameraIdentityMismatch` `LIMITS` is raised for four registers. (CPP-36.) | Add an argument or enumeration value that names the cause (model change). |
+| `jpl:DR-4.4.6.8:reader-not-parked-invisible` | could fix | `CM.cpp:301-304`, `392-394` | [V] A reader that fails to park and a transport left open (`m_closePending`) show in no event or channel. | A channel or event for the pending close. |
+| `cpp-command-without-event:DUMP_CONTROL_TRACE_cmdOverflowHook` | could fix | `CM.cpp:535-537` | [V] The `BUSY` answer has no event. (CPP-37.) | Raise a `WARNING_LO` event, or record in the SDD that the response alone is the report. |
+| `cpp-ignored-return-value:void-casts` | could fix | `CM.cpp:226`, `228`, `280`, `292`, `549`; `UsbTransport.cpp:134`, `214`, `219`; `SocketTransport.cpp:35`, `41`, `388` | [V] Results of `streamReset`, `join`, `delay`, `format`, `cancelTransfer`, `handleEvents`, `clock_gettime`, `nanosleep`, `poll` are cast to `void` with no reason given. (CPP-32.) | Handle the ones that matter (`streamReset`, `cancelTransfer`, `clock_gettime`); give the others a one-line reason. |
+| `cpp-dynamic-memory-post-init:UsbTransport::open:allocTransfer` | could fix | `UsbTransport.cpp:109-115`; `UsbCallsLibusb.cpp:134` | [V] Eight `libusb` transfers are allocated at every open and freed at every close, after initialisation. Ledger P11 accepts allocation inside `libusb`; this call is the component's own choice. (CPP-1, REQ-CamMgr-042.) | Allocate the eight transfers once in `setup` and fill the handle at open. |
+| `cpp-reinterpret-or-const-cast-unjustified:five-sites` | could fix | `CM.cpp:556`, `748`; `SocketTransport.cpp:94`, `242`; `UsbCallsLibusb.cpp:79` | [V] `reinterpret_cast` with no comment. (CPP-10.) | One-line reason at each, or `Fw::String`/`U8` views. |
+| `cpp-magic-number-replacing-constant:start-step-positions` | could fix | `CM.cpp:740-798`, `805`, `830`, `848`, `1057-1112`, `770`, `796`, `1060`; `CameraManager.hpp:79` | [V] Step positions 0 to 9, the end tests `>= 9`, `>= 2`, `>= 1`, the shift 24, 0xFFFF0000 and `pairState` 0/1/2 are bare literals. (CPP-30.) | Named constants or small enumerations. |
+| `cpp-bool-status-where-enum-fits:exchange-helpers` | could fix | `CameraManager.hpp:166-174`; `UsbTransport.hpp:60` | [V] `readRegister`, `writeRegister`, `readBytes`, `noteExchange`, `drain` report an outcome as `bool`. (CPP-35.) | Return `ControlStatus` / `TransportStatus`. |
+| `cpp-unbounded-loop:reader-task` | could fix | `CM.cpp:1157`, `1161`, `1202` | [V] Three `while` loops with no count bound. They are the task loop, the wait for release and the capture loop, each with a comment. (CPP-34.) | Record them as the accepted exceptions in `docs/checklist.md`. |
+| `cpp-uninitialized-variable:leader-trailer-descriptor` | could fix | `CM.cpp:1209`, `1287`; `UsbCallsLibusb.cpp:51`, `76` | [V] Declared without a value; used only after a successful fill. (CPP-19.) | Value-initialise. |
+
+## Totals
+
+| Agent | must fix | could fix |
+|---|---|---|
+| Correctness | 6 | 13 |
+| Design | 4 (plus 1 routed adjudication item) | 7 |
+| Design principles | 4 | 10 |
+
+Open disagreements: 0 (round 1).

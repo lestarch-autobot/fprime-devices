@@ -81,3 +81,8 @@ UsbControl
 UsbPayload
 UsbStreamReset
 RandomCapture
+CheckerFixtures
+StartAbandonedReaderBusy
+GeometryNotRead
+DropsHoldTimeout
+SocketConnectBounded

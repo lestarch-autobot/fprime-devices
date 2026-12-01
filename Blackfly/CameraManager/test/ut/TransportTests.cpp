@@ -78,9 +78,14 @@ class Peer {
         }
     }
     static std::vector<U8> header(U8 channel, U8 kind, U32 length, U16 magic = SocketTransport::MAGIC) {
-        return {static_cast<U8>(magic & 0xFF),   static_cast<U8>(magic >> 8),          channel,
-                kind,                            static_cast<U8>(length & 0xFF),       static_cast<U8>((length >> 8) & 0xFF),
-                static_cast<U8>((length >> 16) & 0xFF), static_cast<U8>((length >> 24) & 0xFF)};
+        return {static_cast<U8>(magic & 0xFF),
+                static_cast<U8>(magic >> 8),
+                channel,
+                kind,
+                static_cast<U8>(length & 0xFF),
+                static_cast<U8>((length >> 8) & 0xFF),
+                static_cast<U8>((length >> 16) & 0xFF),
+                static_cast<U8>((length >> 24) & 0xFF)};
     }
     void send(U8 channel, U8 kind, const std::vector<U8>& payload) {
         std::vector<U8> bytes = header(channel, kind, static_cast<U32>(payload.size()));
@@ -114,8 +119,8 @@ class Peer {
         }
         record.channel = head[2];
         record.kind = head[3];
-        const U32 length = static_cast<U32>(head[4]) | (static_cast<U32>(head[5]) << 8) | (static_cast<U32>(head[6]) << 16) |
-                           (static_cast<U32>(head[7]) << 24);
+        const U32 length = static_cast<U32>(head[4]) | (static_cast<U32>(head[5]) << 8) |
+                           (static_cast<U32>(head[6]) << 16) | (static_cast<U32>(head[7]) << 24);
         record.payload.assign(length, 0);
         return (length == 0) || this->readExact(record.payload.data(), length, limitMs);
     }
@@ -191,6 +196,8 @@ struct UsbScript {
     std::vector<U32> submittedLengths;
     U32 maxQueued = 0;
     U32 cancels = 0;
+    U32 bulkDelayMs = 0;       //!< real time each read of the control endpoint takes
+    U32 completeOnCancel = 0;  //!< bytes with which the first cancelled transfer ends, completed (0: cancelled)
     std::vector<U8> haltsCleared;
     I32 eventsCode = 0;
     I32 submitCode = 0;
@@ -246,6 +253,9 @@ I32 usbReleaseInterface(void*, U32 interface) {
     return UsbCode::OK;
 }
 I32 usbBulkTransfer(void*, U8 endpoint, U8* data, U32 length, U32* actual, U32 timeoutMs) {
+    if (((endpoint & 0x80u) != 0) && (g_usb->bulkDelayMs > 0)) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(g_usb->bulkDelayMs));
+    }
     UsbScript::Bulk bulk = {endpoint, {}, length, timeoutMs};
     I32 code = UsbCode::OK;
     if ((endpoint & 0x80u) == 0) {
@@ -292,16 +302,37 @@ I32 usbSubmitTransfer(UsbTransfer* transfer, U8* buffer, U32 length) {
     transfer->buffer = buffer;
     transfer->length = length;
     transfer->actual = 0;
+    transfer->end = UsbTransferEnd::FAILED;  // no end yet: an earlier cancel does not carry over
     transfer->pending = true;
     g_usb->queue.push_back(transfer);
     g_usb->submittedBuffers.push_back(buffer);
     g_usb->submittedLengths.push_back(length);
-    g_usb->maxQueued = (g_usb->queue.size() > g_usb->maxQueued) ? static_cast<U32>(g_usb->queue.size()) : g_usb->maxQueued;
+    g_usb->maxQueued =
+        (g_usb->queue.size() > g_usb->maxQueued) ? static_cast<U32>(g_usb->queue.size()) : g_usb->maxQueued;
     return UsbCode::OK;
 }
 I32 usbCancelTransfer(UsbTransfer* transfer) {
     g_usb->cancels++;
-    transfer->end = UsbTransferEnd::CANCELLED;
+    // The fields the library's callback writes are written under the transfer's lock
+    FW_ASSERT(transfer->lock != nullptr);
+    transfer->lock->lock();
+    if (g_usb->completeOnCancel > 0) {
+        // The transfer ended with data while the cancel was on its way
+        transfer->actual = (g_usb->completeOnCancel < transfer->length) ? g_usb->completeOnCancel : transfer->length;
+        (void)std::memset(transfer->buffer, 0x5A, transfer->actual);
+        transfer->end = UsbTransferEnd::COMPLETED;
+        transfer->pending = false;
+        g_usb->completeOnCancel = 0;
+        for (std::size_t i = 0; i < g_usb->queue.size(); i++) {
+            if (g_usb->queue[i] == transfer) {
+                g_usb->queue.erase(g_usb->queue.begin() + static_cast<std::ptrdiff_t>(i));
+                break;
+            }
+        }
+    } else {
+        transfer->end = UsbTransferEnd::CANCELLED;
+    }
+    transfer->lock->unLock();
     return UsbCode::OK;
 }
 //! Each call ends one queued transfer with the next scripted answer; cancelled transfers end at once
@@ -333,16 +364,18 @@ I32 usbHandleEvents(void*, U32) {
     return UsbCode::OK;
 }
 
-const UsbCalls SCRIPTED_USB = {usbInit,           usbExit,           usbGetDeviceList, usbFreeDeviceList, usbGetDeviceIds,
-                               usbOpenDevice,     usbCloseDevice,    usbGetSerialString, usbGetSpeed,     usbClaimInterface,
-                               usbReleaseInterface, usbBulkTransfer, usbClearHalt,     usbAllocTransfer,  usbFreeTransfer,
-                               usbSubmitTransfer, usbCancelTransfer, usbHandleEvents};
+const UsbCalls SCRIPTED_USB = {usbInit,           usbExit,           usbGetDeviceList,    usbFreeDeviceList,
+                               usbGetDeviceIds,   usbOpenDevice,     usbCloseDevice,      usbGetSerialString,
+                               usbGetSpeed,       usbClaimInterface, usbReleaseInterface, usbBulkTransfer,
+                               usbClearHalt,      usbAllocTransfer,  usbFreeTransfer,     usbSubmitTransfer,
+                               usbCancelTransfer, usbHandleEvents};
 
 //! A script with three devices: another vendor, the camera with another serial, the camera looked for
 struct UsbFixture {
     UsbFixture() {
         g_usb = &this->script;
-        this->script.devices = {{0x1234, 0x4000, "01908168"}, {0x1E10, 0x4000, "00000001"}, {0x1E10, 0x4000, "01908168"}};
+        this->script.devices = {
+            {0x1234, 0x4000, "01908168"}, {0x1E10, 0x4000, "00000001"}, {0x1E10, 0x4000, "01908168"}};
     }
     ~UsbFixture() { g_usb = nullptr; }
     UsbScript script;
@@ -406,7 +439,8 @@ void CameraManagerTester::SocketRecords() {
     // Nothing to read: the time limit
     const auto begin = std::chrono::steady_clock::now();
     ASSERT_EQ(socket.transport.controlRead(buffer, sizeof buffer, 50, length, waited), TransportStatus::TIMEOUT);
-    const auto real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+    const auto real =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
     ASSERT_GE(waited, 50u);
     ASSERT_LE(real, 80);
     ASSERT_EQ(socket.transport.streamRead(stream.data(), 1024, 20, length), TransportStatus::TIMEOUT);
@@ -439,7 +473,8 @@ void CameraManagerTester::SocketRecords() {
         for (U32 i = 0; (i < 8) && (status == TransportStatus::OK); i++) {
             status = blocked.transport.controlWrite(large.data(), static_cast<U32>(large.size()));
         }
-        const auto took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
+        const auto took =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count();
         ASSERT_EQ(status, TransportStatus::TIMEOUT);
         ASSERT_LE(took, 1200);
     }
@@ -470,6 +505,40 @@ void CameraManagerTester::SocketRecords() {
     ASSERT_FALSE(nobody.isOpen());
 }
 
+void CameraManagerTester::SocketConnectBounded() {
+    // A far end that listens and accepts no more: its connection queue is filled, then the open must give up
+    Peer peer(this->traceDirectory, false);
+    struct sockaddr_un address;
+    (void)std::memset(&address, 0, sizeof address);
+    address.sun_family = AF_UNIX;
+    (void)std::strncpy(address.sun_path, peer.path.c_str(), sizeof address.sun_path - 1);
+    std::vector<int> clients;
+    bool full = false;
+    for (U32 i = 0; (i < 16) && (not full); i++) {
+        const int fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK, 0);
+        ASSERT_GE(fd, 0);
+        clients.push_back(fd);
+        full = ::connect(fd, reinterpret_cast<const struct sockaddr*>(&address), sizeof address) != 0;
+        if (i == 0) {
+            // The far end takes this one connection and no other
+            ASSERT_FALSE(full);
+            peer.accepted();
+        }
+    }
+    ASSERT_TRUE(full);
+    Socket socket(peer);
+    const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+    ASSERT_EQ(socket.transport.open(), TransportStatus::ERROR);
+    const I64 usedMs =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+    ASSERT_GE(usedMs, static_cast<I64>(Cfg::SOCKET_HELLO_WAIT_MS) - 50);
+    ASSERT_LE(usedMs, static_cast<I64>(Cfg::SOCKET_HELLO_WAIT_MS) + 400);
+    ASSERT_FALSE(socket.transport.isOpen());
+    for (const int fd : clients) {
+        (void)::close(fd);
+    }
+}
+
 void CameraManagerTester::SocketBadRecord() {
     U8 buffer[Cfg::CONTROL_TRANSFER_MAX];
     U32 length = 0;
@@ -478,12 +547,12 @@ void CameraManagerTester::SocketBadRecord() {
         std::vector<U8> bytes;
     };
     const std::vector<std::vector<U8>> bad = {
-        Peer::header(SocketTransport::CONTROL, SocketTransport::DATA, 4, 0x4254),      // bad magic
-        Peer::header(3, SocketTransport::DATA, 4),                                     // bad channel
-        Peer::header(SocketTransport::CONTROL, 3, 4),                                  // bad kind
-        Peer::header(SocketTransport::STREAM, SocketTransport::DATA, 1048577),         // payload over the largest
-        Peer::header(SocketTransport::CONTROL, SocketTransport::DATA, 1025),           // control record over its holding area
-        Peer::header(SocketTransport::CONTROL, SocketTransport::HELLO, 64),            // HELLO text too long
+        Peer::header(SocketTransport::CONTROL, SocketTransport::DATA, 4, 0x4254),  // bad magic
+        Peer::header(3, SocketTransport::DATA, 4),                                 // bad channel
+        Peer::header(SocketTransport::CONTROL, 3, 4),                              // bad kind
+        Peer::header(SocketTransport::STREAM, SocketTransport::DATA, 1048577),     // payload over the largest
+        Peer::header(SocketTransport::CONTROL, SocketTransport::DATA, 1025),  // control record over its holding area
+        Peer::header(SocketTransport::CONTROL, SocketTransport::HELLO, 64),   // HELLO text too long
     };
     for (const std::vector<U8>& bytes : bad) {
         Peer peer(this->traceDirectory);
@@ -581,13 +650,15 @@ void CameraManagerTester::SocketStopDiscards() {
     const std::vector<U8> ack = pattern(16, 40);
     std::thread sender([&]() {
         for (U32 i = 0; i < 3; i++) {
-            peer.send(SocketTransport::STREAM, SocketTransport::DATA, pattern(SocketTransport::MAX_PAYLOAD, static_cast<U8>(i)));
+            peer.send(SocketTransport::STREAM, SocketTransport::DATA,
+                      pattern(SocketTransport::MAX_PAYLOAD, static_cast<U8>(i)));
         }
         peer.send(SocketTransport::CONTROL, SocketTransport::DATA, ack);
     });
     const auto begin = std::chrono::steady_clock::now();
     ASSERT_EQ(socket.transport.controlRead(buffer, sizeof buffer, 1000, length, waited), TransportStatus::OK);
-    const auto real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+    const auto real =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
     sender.join();
     ASSERT_EQ(std::vector<U8>(buffer, buffer + length), ack);
     ASSERT_LT(real, 1000);
@@ -607,7 +678,8 @@ void CameraManagerTester::SocketNoHello() {
         Socket socket(peer);
         const auto begin = std::chrono::steady_clock::now();
         ASSERT_EQ(socket.transport.open(), TransportStatus::TIMEOUT);
-        const auto real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+        const auto real =
+            std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
         ASSERT_GE(real, static_cast<long>(Cfg::SOCKET_HELLO_WAIT_MS));
         ASSERT_LE(real, static_cast<long>(Cfg::SOCKET_HELLO_WAIT_MS) + 200);
         ASSERT_FALSE(socket.transport.isOpen());
@@ -639,7 +711,8 @@ void CameraManagerTester::SocketDisconnect() {
     ASSERT_LT(waited, 1000u);
     std::vector<U8> stream(1024);
     ASSERT_EQ(socket.transport.streamRead(stream.data(), 1024, 1000, length), TransportStatus::DISCONNECTED);
-    ASSERT_EQ(socket.transport.streamReadPayload(stream.data(), 512, 1, 0, 0, 1000, length), TransportStatus::DISCONNECTED);
+    ASSERT_EQ(socket.transport.streamReadPayload(stream.data(), 512, 1, 0, 0, 1000, length),
+              TransportStatus::DISCONNECTED);
     const std::vector<U8> command = pattern(24, 0);
     ASSERT_EQ(socket.transport.controlWrite(command.data(), 24), TransportStatus::DISCONNECTED);
 }
@@ -649,7 +722,8 @@ void CameraManagerTester::SocketCapture() {
     CameraManagerTester other(false);
     other.seedCamera(other.camera);
     ASSERT_EQ(other.camera.open(), TransportStatus::OK);
-    other.component.configure(SLOT, Backend::SOCKET, peer.path.c_str(), other.traceDirectory.c_str(), TICK_MS, MAX_PAYLOAD);
+    other.component.configure(SLOT, Backend::SOCKET, peer.path.c_str(), other.traceDirectory.c_str(), TICK_MS,
+                              MAX_PAYLOAD);
     // The peer answers each control record from the scripted camera
     std::atomic<bool> running{true};
     std::atomic<U32> resets{0};
@@ -719,12 +793,14 @@ void CameraManagerTester::SocketHoldingFull() {
     U32 waited = 0;
     const auto begin = std::chrono::steady_clock::now();
     ASSERT_EQ(socket.transport.controlRead(buffer, sizeof buffer, 200, length, waited), TransportStatus::TIMEOUT);
-    const auto real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+    const auto real =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
     ASSERT_GE(waited, 200u);
     ASSERT_LE(real, 250);
     // No record was lost: both stream records and then the acknowledgement arrive, in order
     std::vector<U8> stream(SocketTransport::MAX_PAYLOAD);
-    ASSERT_EQ(socket.transport.streamRead(stream.data(), SocketTransport::MAX_PAYLOAD, 1000, length), TransportStatus::OK);
+    ASSERT_EQ(socket.transport.streamRead(stream.data(), SocketTransport::MAX_PAYLOAD, 1000, length),
+              TransportStatus::OK);
     ASSERT_EQ(length, SocketTransport::MAX_PAYLOAD);
     ASSERT_EQ(stream, first);
     ASSERT_EQ(socket.transport.streamRead(stream.data(), 1024, 1000, length), TransportStatus::OK);
@@ -828,6 +904,16 @@ void CameraManagerTester::UsbControl() {
     ASSERT_EQ(usb.script.bulks.back().timeoutMs, 700u);
     ASSERT_EQ(std::vector<U8>(buffer, buffer + length), ack);
     ASSERT_EQ(waited, 0u);
+    // An answer that takes time: the time is charged, so the caller's budget and slice see it
+    usb.script.bulkDelayMs = 30;
+    usb.script.bulkAnswers.push_back({UsbCode::OK, ack});
+    ASSERT_EQ(transport.controlRead(buffer, sizeof buffer, 700, length, waited), TransportStatus::OK);
+    ASSERT_GE(waited, 29u);
+    ASSERT_LE(waited, 700u);
+    usb.script.bulkAnswers.push_back({UsbCode::OTHER, {0}});
+    ASSERT_EQ(transport.controlRead(buffer, sizeof buffer, 700, length, waited), TransportStatus::ERROR);
+    ASSERT_GE(waited, 29u);
+    usb.script.bulkDelayMs = 0;
     // The library's codes
     usb.script.bulkAnswers.push_back({UsbCode::TIMEOUT, {0}});
     ASSERT_EQ(transport.controlRead(buffer, sizeof buffer, 700, length, waited), TransportStatus::TIMEOUT);
@@ -913,6 +999,19 @@ void CameraManagerTester::UsbPayload() {
     ASSERT_EQ(transport.streamRead(buffer.data(), 1024, 50, length), TransportStatus::TIMEOUT);
     ASSERT_GE(usb.script.eventCalls - eventsBefore, 50 / UsbTransport::EVENT_SLICE_MS);
     ASSERT_TRUE(usb.script.queue.empty());
+    // The wait runs out while the first transfer ends with data: the data is counted, not thrown away
+    (void)std::memset(buffer.data(), 0, 3000);
+    usb.script.completeOnCancel = 1000;
+    ASSERT_EQ(transport.streamReadPayload(buffer.data(), 1000, 3, 0, 0, 20, length), TransportStatus::TIMEOUT);
+    ASSERT_EQ(length, 1000u);
+    ASSERT_EQ(buffer[0], 0x5A);
+    ASSERT_EQ(buffer[999], 0x5A);
+    ASSERT_EQ(buffer[1000], 0);
+    ASSERT_TRUE(usb.script.queue.empty());
+    // The same for a single transfer: the read is complete
+    usb.script.completeOnCancel = 52;
+    ASSERT_EQ(transport.streamRead(buffer.data(), 1024, 20, length), TransportStatus::OK);
+    ASSERT_EQ(length, 52u);
     // The library fails
     usb.script.submitCode = UsbCode::NO_DEVICE;
     ASSERT_EQ(transport.streamRead(buffer.data(), 1024, 50, length), TransportStatus::DISCONNECTED);
@@ -955,7 +1054,8 @@ void CameraManagerTester::UsbStreamReset() {
     ASSERT_FALSE(done.load());
     const auto begin = std::chrono::steady_clock::now();
     ASSERT_EQ(transport.streamReset(), TransportStatus::OK);
-    const auto real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+    const auto real =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
     reader.join();
     ASSERT_EQ(readStatus, TransportStatus::TIMEOUT);
     ASSERT_EQ(usb.script.cancels, Cfg::USB_QUEUED_TRANSFERS);

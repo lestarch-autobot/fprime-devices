@@ -24,11 +24,11 @@ class CameraManager final : public CameraManagerComponentBase {
     friend class CameraManagerTester;
 
   public:
-    static constexpr U32 STREAM_HEADER_MAX = 1024;  //!< largest leader or trailer transfer
+    static constexpr U32 STREAM_HEADER_MAX = 1024;                   //!< largest leader or trailer transfer
     static constexpr U32 SCRATCH_SIZE = Cfg::PAYLOAD_TRANSFER_SIZE;  //!< where a dropped image is read
-    static constexpr U32 MAX_OPS_PER_SLICE = 64;    //!< start operations in one startStep message
-    static constexpr U32 IDENTITY_STRING_SIZE = 64; //!< bootstrap string register
-    static constexpr U32 SHA1_SIZE = 20;            //!< device description hash
+    static constexpr U32 MAX_OPS_PER_SLICE = 64;                     //!< start operations in one startStep message
+    static constexpr U32 IDENTITY_STRING_SIZE = 64;                  //!< bootstrap string register
+    static constexpr U32 SHA1_SIZE = 20;                             //!< device description hash
 
     //! Construct CameraManager object
     explicit CameraManager(const char* const compName);
@@ -46,7 +46,7 @@ class CameraManager final : public CameraManagerComponentBase {
                    const char* traceDirectory,  //!< where control trace files go
                    U32 tickPeriodMs,            //!< period of schedIn, milliseconds
                    U32 maxPayloadBytes          //!< largest image the store's buffers hold
-                   );
+    );
 
     //! As configure(), with a transport given by the caller
     void configureWithTransport(U8 slot,
@@ -69,21 +69,22 @@ class CameraManager final : public CameraManagerComponentBase {
 
     //! Capture start in progress
     struct Start {
-        bool active;            //!< a start is running
-        bool stepLost;          //!< a startStep message met a full queue
-        bool justOpened;        //!< the transport was opened by this start
-        bool offsetsZeroed;     //!< OffsetX and OffsetY were written to 0
-        StartStep::T step;      //!< current step
-        U32 position;           //!< operation within the step, or parameter index
-        Phase phase;            //!< phase within the parameter
-        U8 pairState;           //!< 0 table order, 1 upper limit first, 2 lower limit after the upper
-        U32 waitedMs;           //!< transport waits of this start
-        U32 flags;              //!< flag register of the parameter
-        U32 aux;                //!< second conversion register of the parameter
-        U32 raw;                //!< register value of the parameter
-        U32 alignment;          //!< payload alignment of the stream interface
-        F64 frameRate;          //!< resulting frame rate read back
-        U32 failAddress;        //!< address of the failed exchange
+        bool active;                      //!< a start is running
+        bool stepLost;                    //!< a startStep message met a full queue
+        bool justOpened;                  //!< the transport was opened by this start
+        bool sliceEnd;                    //!< the slice in progress ends after this step
+        bool offsetsZeroed;               //!< OffsetX and OffsetY were written to 0
+        StartStep::T step;                //!< current step
+        U32 position;                     //!< operation within the step, or parameter index
+        Phase phase;                      //!< phase within the parameter
+        U8 pairState;                     //!< 0 table order, 1 upper limit first, 2 lower limit after the upper
+        U32 waitedMs;                     //!< transport waits of this start
+        U32 flags;                        //!< flag register of the parameter
+        U32 aux;                          //!< second conversion register of the parameter
+        U32 raw;                          //!< register value of the parameter
+        U32 alignment;                    //!< payload alignment of the stream interface
+        F64 frameRate;                    //!< resulting frame rate read back
+        U32 failAddress;                  //!< address of the failed exchange
         GenCpControl::Result failResult;  //!< outcome of the failed exchange
     };
 
@@ -91,26 +92,25 @@ class CameraManager final : public CameraManagerComponentBase {
     struct Frame {
         U32 width;
         U32 height;
-        U32 pixelFormatCode;        //!< PFNC code
-        PixelFormat::T pixelFormat; //!< the same as an enumeration
-        U32 payloadSize;            //!< bytes per image
+        U32 pixelFormatCode;                 //!< PFNC code
+        PixelFormat::T pixelFormat;          //!< the same as an enumeration
+        U32 payloadSize;                     //!< bytes per image
         StreamFraming::Transfers transfers;  //!< payload transfer sizes
-        U32 readCapacity;           //!< bytes the payload transfers may write
-        U32 leaderSize;             //!< leader transfer size
-        U32 trailerSize;            //!< trailer transfer size
+        U32 readCapacity;                    //!< bytes the payload transfers may write
+        U32 leaderSize;                      //!< leader transfer size
+        U32 trailerSize;                     //!< trailer transfer size
     };
 
     //! Shared with the stream reader task, under m_readerLock
     struct Reader {
-        bool release;       //!< the reader may read
-        bool parked;        //!< the reader is waiting for a release
-        bool stop;          //!< the reader must park
-        bool exit;          //!< the reader task must end
-        bool armed;         //!< pixels points at a buffer the reader may fill
-        U8* pixels;         //!< where the payload goes
-        U32 sequence;       //!< sequence being read
-        U32 pendingDrops;   //!< drops not yet taken by the component
-        U32 missed;         //!< frames missing from the block IDs, since startup
+        bool release;                      //!< the reader may read
+        bool stop;                         //!< the reader must park
+        bool exit;                         //!< the reader task must end
+        bool armed;                        //!< pixels points at a buffer the reader may fill
+        U8* pixels;                        //!< where the payload goes
+        U32 sequence;                      //!< sequence being read
+        U32 pendingDrops;                  //!< drops not yet taken by the component
+        U32 missed;                        //!< frames missing from the block IDs, since startup
         StreamFraming::Leader doneLeader;  //!< leader of the frame last put in a buffer
     };
 
@@ -248,39 +248,39 @@ class CameraManager final : public CameraManagerComponentBase {
     // Members
     // ----------------------------------------------------------------------
 
-    bool m_configured;                  //!< configure() was called
-    U8 m_slot;                          //!< camera slot
-    Backend::T m_backend;               //!< transport configured
-    U32 m_tickPeriodMs;                 //!< period of schedIn
-    U32 m_maxPayloadBytes;              //!< largest image
+    bool m_configured;                    //!< configure() was called
+    U8 m_slot;                            //!< camera slot
+    Backend::T m_backend;                 //!< transport configured
+    U32 m_tickPeriodMs;                   //!< period of schedIn
+    U32 m_maxPayloadBytes;                //!< largest image
     Fw::FileNameString m_traceDirectory;  //!< where trace files go
-    CameraTransport* m_transport;       //!< transport in use
-    UsbTransport m_usb;                 //!< USB3 transport
-    SocketTransport m_socket;           //!< socket transport
-    U8* m_socketHold;                   //!< stream holding area of the socket transport
-    FwSizeType m_socketHoldSize;        //!< its size
-    GenCpControl m_control;             //!< control exchanges and their trace
+    CameraTransport* m_transport;         //!< transport in use
+    UsbTransport m_usb;                   //!< USB3 transport
+    SocketTransport m_socket;             //!< socket transport
+    U8* m_socketHold;                     //!< stream holding area of the socket transport
+    FwSizeType m_socketHoldSize;          //!< its size
+    GenCpControl m_control;               //!< control exchanges and their trace
 
-    SlotState::T m_state;               //!< slot state
-    U32 m_sequence;                     //!< sequence of the current or last capture
-    U32 m_imageIndex;                   //!< index of the next product
-    Start m_start;                      //!< capture start in progress
-    U32 m_ticksSinceImage;              //!< ticks since capture start or the last frame
-    bool m_bufferRequested;             //!< a buffer request is unanswered
-    bool m_haveBuffer;                  //!< m_buffer is held
-    Fw::Buffer m_buffer;                //!< image buffer held
-    Frame m_frame;                      //!< values every frame must match
-    U32 m_stored;                       //!< products of the sequence
-    U32 m_dropped;                      //!< images dropped, since startup
-    U32 m_discarded;                    //!< images discarded, since startup
-    U32 m_droppedBase;                  //!< m_dropped when the sequence began
-    U32 m_discardedBase;                //!< m_discarded when the sequence began
-    bool m_closePending;                //!< the transport must be closed once the reader has parked
-    U32 m_parametersLocked;             //!< parameters skipped at the last start
-    U32 m_cameraSerial;                 //!< serial number of the camera opened
-    U64 m_sbrm;                         //!< address of the technology registers
-    U64 m_sirm;                         //!< address of the stream interface registers
-    U64 m_manifest;                     //!< address of the manifest table
+    SlotState::T m_state;    //!< slot state
+    U32 m_sequence;          //!< sequence of the current or last capture
+    U32 m_imageIndex;        //!< index of the next product
+    Start m_start;           //!< capture start in progress
+    U32 m_ticksSinceImage;   //!< ticks since capture start or the last frame
+    bool m_bufferRequested;  //!< a buffer request is unanswered
+    bool m_haveBuffer;       //!< m_buffer is held
+    Fw::Buffer m_buffer;     //!< image buffer held
+    Frame m_frame;           //!< values every frame must match
+    U32 m_stored;            //!< products of the sequence
+    U32 m_dropped;           //!< images dropped, since startup
+    U32 m_discarded;         //!< images discarded, since startup
+    U32 m_droppedBase;       //!< m_dropped when the sequence began
+    U32 m_discardedBase;     //!< m_discarded when the sequence began
+    bool m_closePending;     //!< the transport must be closed once the reader has parked
+    U32 m_parametersLocked;  //!< parameters skipped at the last start
+    U32 m_cameraSerial;      //!< serial number of the camera opened
+    U64 m_sbrm;              //!< address of the technology registers
+    U64 m_sirm;              //!< address of the stream interface registers
+    U64 m_manifest;          //!< address of the manifest table
 
     const RegisterTable::Feature* m_acquisitionStart;
     const RegisterTable::Feature* m_acquisitionStop;
@@ -292,14 +292,14 @@ class CameraManager final : public CameraManagerComponentBase {
     const RegisterTable::Feature* m_offsetX;
     const RegisterTable::Feature* m_offsetY;
 
-    Os::Task m_readerTask;              //!< stream reader
-    bool m_readerStarted;               //!< the task was started
-    Os::Mutex m_readerLock;             //!< guards m_reader
-    Os::ConditionVariable m_readerWake; //!< wakes the parked reader
-    Reader m_reader;                    //!< shared with the reader
-    U8 m_leader[STREAM_HEADER_MAX];     //!< leader transfer (reader only)
-    U8 m_trailer[STREAM_HEADER_MAX];    //!< trailer transfer (reader only)
-    U8 m_scratch[SCRATCH_SIZE];         //!< payload of a dropped image (reader only)
+    Os::Task m_readerTask;               //!< stream reader
+    bool m_readerStarted;                //!< the task was started
+    Os::Mutex m_readerLock;              //!< guards m_reader
+    Os::ConditionVariable m_readerWake;  //!< wakes the parked reader
+    Reader m_reader;                     //!< shared with the reader
+    U8 m_leader[STREAM_HEADER_MAX];      //!< leader transfer (reader only)
+    U8 m_trailer[STREAM_HEADER_MAX];     //!< trailer transfer (reader only)
+    U8 m_scratch[SCRATCH_SIZE];          //!< payload of a dropped image (reader only)
 };
 
 }  // namespace Blackfly

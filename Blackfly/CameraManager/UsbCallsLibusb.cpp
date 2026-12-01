@@ -76,8 +76,8 @@ I32 usbGetSerialString(void* handle, char* text, U32 size) {
     struct libusb_device_descriptor descriptor;
     int rc = libusb_get_device_descriptor(libusb_get_device(opened), &descriptor);
     if (rc == 0) {
-        rc = libusb_get_string_descriptor_ascii(opened, descriptor.iSerialNumber, reinterpret_cast<unsigned char*>(text),
-                                                static_cast<int>(size));
+        rc = libusb_get_string_descriptor_ascii(opened, descriptor.iSerialNumber,
+                                                reinterpret_cast<unsigned char*>(text), static_cast<int>(size));
     }
     return code(rc);
 }
@@ -109,6 +109,8 @@ I32 usbClearHalt(void* handle, U8 endpoint) {
 
 void LIBUSB_CALL usbTransferDone(struct libusb_transfer* raw) {
     UsbTransfer* const transfer = static_cast<UsbTransfer*>(raw->user_data);
+    FW_ASSERT(transfer->lock != nullptr);
+    transfer->lock->lock();
     transfer->actual = (raw->actual_length > 0) ? static_cast<U32>(raw->actual_length) : 0;
     switch (raw->status) {
         case LIBUSB_TRANSFER_COMPLETED:
@@ -128,6 +130,7 @@ void LIBUSB_CALL usbTransferDone(struct libusb_transfer* raw) {
             break;
     }
     transfer->pending = false;
+    transfer->lock->unLock();
 }
 
 I32 usbAllocTransfer(void* handle, U8 endpoint, UsbTransfer* transfer) {
@@ -174,10 +177,10 @@ I32 usbHandleEvents(void* context, U32 timeoutMs) {
 }  // namespace
 
 const UsbCalls& UsbCalls::libusb() {
-    static const UsbCalls calls = {usbInit,          usbExit,           usbGetDeviceList,    usbFreeDeviceList,
-                                   usbGetDeviceIds,  usbOpenDevice,     usbCloseDevice,      usbGetSerialString,
-                                   usbGetSpeed,      usbClaimInterface, usbReleaseInterface, usbBulkTransfer,
-                                   usbClearHalt,     usbAllocTransfer,  usbFreeTransfer,     usbSubmitTransfer,
+    static const UsbCalls calls = {usbInit,           usbExit,           usbGetDeviceList,    usbFreeDeviceList,
+                                   usbGetDeviceIds,   usbOpenDevice,     usbCloseDevice,      usbGetSerialString,
+                                   usbGetSpeed,       usbClaimInterface, usbReleaseInterface, usbBulkTransfer,
+                                   usbClearHalt,      usbAllocTransfer,  usbFreeTransfer,     usbSubmitTransfer,
                                    usbCancelTransfer, usbHandleEvents};
     return calls;
 }

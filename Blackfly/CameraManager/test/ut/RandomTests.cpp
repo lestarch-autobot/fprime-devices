@@ -17,10 +17,22 @@ void CameraManagerTester::RandomCapture() {
     SlotState::T expected = SlotState::IDLE;  // model of the diagram of SDD 3.4
     U32 sequence = 0;                         // sequence of the capture running
     U32 nextSequence = 1;
-    U32 storedInSequence = 0;                 // products sent in the sequence
+    U32 storedInSequence = 0;  // products sent in the sequence
     U64 blockId = 0;
     U32 counts[STEP_COUNT] = {};
+    // The image timeout in ticks: the model counts the ticks since the last frame of a capture
+    static constexpr U32 TIMEOUT_TICKS = 5;  // IMAGE_TIMEOUT 5000 ms at one tick per 1000 ms
+    U32 ticksSinceFrame = 0;
+    // The first half runs from a fixed seed, the second from the time; both are printed with a failure
+    static constexpr U32 FIXED_SEED = 20261201;
+    const U32 timeSeed = STest::Random::SeedValue::getFromTime();
+    SCOPED_TRACE(testing::Message() << "seeds: steps 0 to " << ((STEPS / 2) - 1) << " use " << FIXED_SEED
+                                    << ", the others use " << timeSeed);
+    STest::Random::SeedValue::set(FIXED_SEED);
     for (U32 step = 0; step < STEPS; step++) {
+        if (step == (STEPS / 2)) {
+            STest::Random::SeedValue::set(timeSeed);
+        }
         const U32 choice = STest::Pick::startLength(0, STEP_COUNT);
         counts[choice]++;
         const FwSizeType productsBefore = this->productSendHistory->size();
@@ -33,6 +45,7 @@ void CameraManagerTester::RandomCapture() {
                     sequence = nextSequence;
                     storedInSequence = 0;
                     blockId = 0;
+                    ticksSinceFrame = 0;
                 }
                 nextSequence++;
                 break;
@@ -54,8 +67,10 @@ void CameraManagerTester::RandomCapture() {
                     // The index equals the products sent in the sequence
                     ASSERT_EQ(info.get_sequence(), sequence) << "step " << step;
                     ASSERT_EQ(info.get_imageIndex(), storedInSequence) << "step " << step;
-                    ASSERT_EQ(this->pixelsOf(this->productSendHistory->at(productsBefore).buffer)[0], static_cast<U8>(step));
+                    ASSERT_EQ(this->pixelsOf(this->productSendHistory->at(productsBefore).buffer)[0],
+                              static_cast<U8>(step));
                     storedInSequence++;
+                    ticksSinceFrame = 0;
                 }
                 break;
             case BAD_FRAME:
@@ -77,17 +92,26 @@ void CameraManagerTester::RandomCapture() {
                     this->discardFrame(frame);
                     // A discarded frame sends no product
                     ASSERT_EQ(this->productSendHistory->size(), productsBefore) << "step " << step;
+                    ticksSinceFrame = 0;
                 }
                 break;
             case TICK:
-                // One tick is shorter than the image timeout
                 this->tick();
+                if (expected == SlotState::CAPTURING) {
+                    // The ticks with no frame add up to the image timeout
+                    ticksSinceFrame++;
+                    if (ticksSinceFrame >= TIMEOUT_TICKS) {
+                        expected = SlotState::FAULTED;
+                        ASSERT_TRUE(this->waitReaderParked()) << "step " << step;
+                    }
+                }
                 break;
             case STREAM_FAULT:
                 if (expected == SlotState::CAPTURING) {
                     this->camera.queueStreamStatus((STest::Pick::startLength(0, 2) == 0) ? TransportStatus::DISCONNECTED
                                                                                          : TransportStatus::ERROR);
-                    ASSERT_TRUE(this->pump([this]() { return this->state() == SlotState::FAULTED; })) << "step " << step;
+                    ASSERT_TRUE(this->pump([this]() { return this->state() == SlotState::FAULTED; }))
+                        << "step " << step;
                     ASSERT_TRUE(this->waitReaderParked());
                     expected = SlotState::FAULTED;
                 }
@@ -109,13 +133,15 @@ void CameraManagerTester::RandomCapture() {
         ASSERT_EQ(this->state(), expected) << "step " << step << " choice " << choice;
         // Outside a capture nothing is stored
         if (expected != SlotState::CAPTURING) {
-            ASSERT_TRUE((choice == GOOD_FRAME) || (this->productSendHistory->size() == productsBefore)) << "step " << step;
+            ASSERT_TRUE((choice == GOOD_FRAME) || (this->productSendHistory->size() == productsBefore))
+                << "step " << step;
         }
         // At most one request is unanswered and at most one buffer is held
         ASSERT_LE(this->pendingRequests, 1u) << "step " << step;
         const U32 out = this->buffersGiven - static_cast<U32>(this->productSendHistory->size()) - this->buffersReturned;
         ASSERT_LE(out, 1u) << "step " << step;
-        ASSERT_LE(this->productRequestHistory->size(), static_cast<FwSizeType>(this->buffersGiven) + 1) << "step " << step;
+        ASSERT_LE(this->productRequestHistory->size(), static_cast<FwSizeType>(this->buffersGiven) + 1)
+            << "step " << step;
         // One notice for each product, sent before it
         ASSERT_EQ(this->fromPortHistory_imageStoredOut->size(), this->productSendHistory->size()) << "step " << step;
         ASSERT_EQ(this->noticeBeforeProduct, this->productSendHistory->size()) << "step " << step;
@@ -151,7 +177,8 @@ void CameraManagerTester::Measure() {
     full.configureScripted(Backend::USB3, FULL_PAYLOAD);
     auto begin = std::chrono::steady_clock::now();
     full.startCapture(1);
-    auto micros = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count();
+    auto micros =
+        std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count();
     (void)std::printf("MEASURE capture start, scripted camera answering at once: %lld us, %u control exchanges\n",
                       static_cast<long long>(micros), full.camera.controlWrites);
     static constexpr U32 FRAMES = 10;
@@ -171,11 +198,16 @@ void CameraManagerTester::Measure() {
         full.camera.holdStream = false;
         ASSERT_TRUE(full.pump([&full, before]() { return full.productSendHistory->size() > before; }, 20000))
             << "discarded " << full.component.m_discarded << " events " << full.eventsSize << " state " << full.state()
-            << " discards " << full.eventHistory_ImageDiscarded->size() << " streamFailed " << full.eventHistory_StreamFailed->size() << " timeout " << full.eventHistory_ImageTimeout->size() << " fault " << (full.eventHistory_StreamFailed->size() ? static_cast<int>(full.eventHistory_StreamFailed->at(0).fault.e) : -1);
-        total += std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count();
+            << " discards " << full.eventHistory_ImageDiscarded->size() << " streamFailed "
+            << full.eventHistory_StreamFailed->size() << " timeout " << full.eventHistory_ImageTimeout->size()
+            << " fault "
+            << (full.eventHistory_StreamFailed->size() ? static_cast<int>(full.eventHistory_StreamFailed->at(0).fault.e)
+                                                       : -1);
+        total +=
+            std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin).count();
     }
-    (void)std::printf("MEASURE full-size image (%u bytes), queued transfers to product sent: %lld us mean of %u\n", FULL_PAYLOAD,
-                      total / FRAMES, FRAMES);
+    (void)std::printf("MEASURE full-size image (%u bytes), queued transfers to product sent: %lld us mean of %u\n",
+                      FULL_PAYLOAD, total / FRAMES, FRAMES);
     full.requestStop();
     ASSERT_EQ(full.state(), SlotState::IDLE);
 }

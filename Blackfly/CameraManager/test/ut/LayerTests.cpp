@@ -4,14 +4,15 @@
 // ======================================================================
 #include <cmath>
 #include <cstring>
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
 #include <vector>
 
+#include <algorithm>
 #include "Blackfly/CameraManager/RegisterTable.hpp"
 #include "Blackfly/CameraManager/StreamFraming.hpp"
 #include "CameraManagerTester.hpp"
@@ -94,7 +95,8 @@ void CameraManagerTester::GenCpFraming() {
     GenCpControl::Result result = control.writeU32(0x000C1004u, 1000, 1000);
     ASSERT_EQ(result.status, ControlStatus::OK);
     ASSERT_EQ(result.gencpStatus, 0u);
-    ASSERT_EQ(trace.commands.back(), hexBytes("55 33 56 43 00 40 02 08 0c 00 0b 00 04 10 0c 00 00 00 00 00 e8 03 00 00"));
+    ASSERT_EQ(trace.commands.back(),
+              hexBytes("55 33 56 43 00 40 02 08 0c 00 0b 00 04 10 0c 00 00 00 00 00 e8 03 00 00"));
 
     // 05-readback: read ExposureTime, request 0x0c, gives 997
     trace.acks.push_back(hexBytes("55 33 56 43 00 00 01 08 04 00 0c 00 e5 03 00 00"));
@@ -102,20 +104,23 @@ void CameraManagerTester::GenCpFraming() {
     result = control.readU32(0x000C1004u, value, 1000);
     ASSERT_EQ(result.status, ControlStatus::OK);
     ASSERT_EQ(value, 997u);
-    ASSERT_EQ(trace.commands.back(), hexBytes("55 33 56 43 00 40 00 08 0c 00 0c 00 04 10 0c 00 00 00 00 00 00 00 04 00"));
+    ASSERT_EQ(trace.commands.back(),
+              hexBytes("55 33 56 43 00 40 00 08 0c 00 0c 00 04 10 0c 00 00 00 00 00 00 00 04 00"));
     ASSERT_EQ(control.nextRequestId(), 0x0du);
 
     // 02-bootstrap: read the 64-byte model name, request 0x0e
     control.setNextRequestId(0x0e);
-    std::vector<U8> nameAck = hexBytes("55 33 56 43 00 00 01 08 40 00 0e 00 42 6c 61 63 6b 66 6c 79 20 53 20 42 46 53 2d 55 33 2d "
-                                       "32 34 34 53 38 43");
+    std::vector<U8> nameAck = hexBytes(
+        "55 33 56 43 00 00 01 08 40 00 0e 00 42 6c 61 63 6b 66 6c 79 20 53 20 42 46 53 2d 55 33 2d "
+        "32 34 34 53 38 43");
     nameAck.resize(76, 0);
     trace.acks.push_back(nameAck);
     U8 name[64];
     result = control.readMemory(0x0044u, name, sizeof name, 1000);
     ASSERT_EQ(result.status, ControlStatus::OK);
     ASSERT_STREQ(reinterpret_cast<const char*>(name), "Blackfly S BFS-U3-244S8C");
-    ASSERT_EQ(trace.commands.back(), hexBytes("55 33 56 43 00 40 00 08 0c 00 0e 00 44 00 00 00 00 00 00 00 00 00 40 00"));
+    ASSERT_EQ(trace.commands.back(),
+              hexBytes("55 33 56 43 00 40 00 08 0c 00 0e 00 44 00 00 00 00 00 00 00 00 00 40 00"));
 
     // 04-pending-ack: write TestPendingAck 300, request 9; two pending acknowledgements of 200 ms, then the answer
     control.setNextRequestId(9);
@@ -125,7 +130,8 @@ void CameraManagerTester::GenCpFraming() {
     trace.timeouts.clear();
     result = control.writeU32(0xF0000404u, 300, 150);
     ASSERT_EQ(result.status, ControlStatus::OK);
-    ASSERT_EQ(trace.commands.back(), hexBytes("55 33 56 43 00 40 02 08 0c 00 09 00 04 04 00 f0 00 00 00 00 2c 01 00 00"));
+    ASSERT_EQ(trace.commands.back(),
+              hexBytes("55 33 56 43 00 40 02 08 0c 00 09 00 04 04 00 f0 00 00 00 00 2c 01 00 00"));
     ASSERT_EQ(trace.timeouts.size(), 3u);
     ASSERT_EQ(trace.timeouts[0], 150u);
     // A pending acknowledgement continues the wait inside the same time limit
@@ -193,12 +199,15 @@ void CameraManagerTester::GenCpFraming() {
 
 void CameraManagerTester::StreamFraming() {
     // 07-leader-trailer-chunk: frame 0 and frame 1
-    const std::vector<U8> leader0 = hexBytes("55 33 56 4c 00 00 34 00 00 00 00 00 00 00 00 00 00 00 01 00 00 71 c2 26 55 06 00 00 09 00 "
-                                             "08 01 c8 14 00 00 f8 11 00 00 00 00 00 00 00 00 00 00 00 00 00 00");
-    const std::vector<U8> leader1 = hexBytes("55 33 56 4c 00 00 34 00 01 00 00 00 00 00 00 00 00 00 01 00 68 bd 8b 2a 55 06 00 00 09 00 "
-                                             "08 01 c8 14 00 00 f8 11 00 00 00 00 00 00 00 00 00 00 00 00 00 00");
-    const std::vector<U8> trailer1 = hexBytes("55 33 56 54 00 00 20 00 01 00 00 00 00 00 00 00 00 00 00 00 c0 69 75 01 00 00 00 00 f8 11 "
-                                              "00 00");
+    const std::vector<U8> leader0 = hexBytes(
+        "55 33 56 4c 00 00 34 00 00 00 00 00 00 00 00 00 00 00 01 00 00 71 c2 26 55 06 00 00 09 00 "
+        "08 01 c8 14 00 00 f8 11 00 00 00 00 00 00 00 00 00 00 00 00 00 00");
+    const std::vector<U8> leader1 = hexBytes(
+        "55 33 56 4c 00 00 34 00 01 00 00 00 00 00 00 00 00 00 01 00 68 bd 8b 2a 55 06 00 00 09 00 "
+        "08 01 c8 14 00 00 f8 11 00 00 00 00 00 00 00 00 00 00 00 00 00 00");
+    const std::vector<U8> trailer1 = hexBytes(
+        "55 33 56 54 00 00 20 00 01 00 00 00 00 00 00 00 00 00 00 00 c0 69 75 01 00 00 00 00 f8 11 "
+        "00 00");
     StreamFraming::Leader leader = {};
     ASSERT_TRUE(StreamFraming::parseLeader(leader0.data(), static_cast<U32>(leader0.size()), leader));
     ASSERT_EQ(leader.blockId, 0u);
@@ -247,7 +256,8 @@ void CameraManagerTester::StreamRegisters() {
         ASSERT_EQ(transfers.final1, test.final1) << test.payload;
         ASSERT_EQ(transfers.final2, test.final2) << test.payload;
         // The transfers hold the payload, with less than one alignment unit over
-        const U64 total = static_cast<U64>(transfers.count) * transfers.transferSize + transfers.final1 + transfers.final2;
+        const U64 total =
+            static_cast<U64>(transfers.count) * transfers.transferSize + transfers.final1 + transfers.final2;
         ASSERT_GE(total, test.payload);
         ASSERT_LT(total - test.payload, 8u);
     }
@@ -318,9 +328,91 @@ void CameraManagerTester::RegisterTableAddresses() {
             flagsCompared++;
         }
     }
-    std::cout << "RegisterTableAddresses: " << compared << " of " << RegisterTable::FEATURE_COUNT << " value addresses and "
-              << flagsCompared << " flag addresses compared; not in the snapshot: " << missing << std::endl;
-    ASSERT_GE(compared, 80u);
+    std::cout << "RegisterTableAddresses: " << compared << " of " << RegisterTable::FEATURE_COUNT
+              << " value addresses and " << flagsCompared
+              << " flag addresses compared; not in the snapshot: " << missing << std::endl;
+    // The snapshot holds 85 of the 142 features. The 57 it does not hold are named here, so a change of
+    // either set fails the test; their addresses are checked on the camera by component test CM-1.
+    static const char* const NOT_IN_SNAPSHOT[] = {
+        "AasRoiEnable",
+        "AasRoiHeight",
+        "AasRoiOffsetX",
+        "AasRoiOffsetY",
+        "AasRoiWidth",
+        "AcquisitionStart",
+        "AcquisitionStop",
+        "AutoExposureControlLoopDamping",
+        "AutoExposureControlPriority",
+        "AutoExposureEVCompensation",
+        "AutoExposureExposureTimeLowerLimit",
+        "AutoExposureExposureTimeUpperLimit",
+        "AutoExposureGainLowerLimit",
+        "AutoExposureGainUpperLimit",
+        "AutoExposureGreyValueLowerLimit",
+        "AutoExposureGreyValueUpperLimit",
+        "AutoExposureLightingMode",
+        "AutoExposureMeteringMode",
+        "AutoExposureTargetGreyValue",
+        "AutoExposureTargetGreyValueAuto",
+        "BalanceRatioSelector",
+        "BalanceWhiteAutoDamping",
+        "BalanceWhiteAutoLowerLimit",
+        "BalanceWhiteAutoProfile",
+        "BalanceWhiteAutoUpperLimit",
+        "BinningSelector",
+        "BlackLevelSelector",
+        "ColorTransformationEnable",
+        "DecimationHorizontalMode",
+        "DecimationSelector",
+        "DecimationVerticalMode",
+        "DefectCorrectStaticEnable",
+        "DefectCorrectionMode",
+        "DevicePowerSupplySelector",
+        "DeviceReset",
+        "DeviceTemperatureSelector",
+        "EventSelector",
+        "ExposureActiveMode",
+        "GainSelector",
+        "PixelSize",
+        "RgbTransformLightSource",
+        "Saturation",
+        "SaturationEnable",
+        "SensorHeight",
+        "SensorWidth",
+        "Sharpening",
+        "SharpeningAuto",
+        "SharpeningEnable",
+        "SharpeningThreshold",
+        "TestEventGenerate",
+        "TestPatternGeneratorSelector",
+        "TimestampLatch",
+        "TransferQueueMode",
+        "TransferStart",
+        "TransferStop",
+        "TriggerSelector",
+        "TriggerSoftware",
+    };
+    std::string expectedMissing;
+    for (const char* const name : NOT_IN_SNAPSHOT) {
+        ASSERT_NE(RegisterTable::find(name), nullptr) << name;
+        expectedMissing += std::string(name) + " ";
+    }
+    std::vector<std::string> gotMissing;
+    {
+        std::istringstream words(missing);
+        std::string word;
+        while (words >> word) {
+            gotMissing.push_back(word);
+        }
+        std::sort(gotMissing.begin(), gotMissing.end());
+    }
+    std::string gotSorted;
+    for (const std::string& word : gotMissing) {
+        gotSorted += word + " ";
+    }
+    ASSERT_EQ(gotSorted, expectedMissing);
+    ASSERT_EQ(compared, 85u);
+    ASSERT_EQ(compared + static_cast<U32>(gotMissing.size()), RegisterTable::FEATURE_COUNT);
     // Addresses the control traces show: ExposureTime, TestPendingAck is not a table feature
     ASSERT_EQ(RegisterTable::find("ExposureTime")->address, 0x000C1004u);
     ASSERT_EQ(RegisterTable::find("AcquisitionFrameRate")->auxAddress, 0x000C1148u);
@@ -430,7 +522,8 @@ void CameraManagerTester::Conversions() {
     for (U32 i = 0; i < RegisterTable::FEATURE_COUNT; i++) {
         const RegisterTable::Feature& feature = RegisterTable::FEATURES[i];
         if ((feature.conversion == RegisterTable::Conversion::UNSUPPORTED) &&
-            (feature.type != RegisterTable::FeatureType::ENUMERATION) && (feature.type != RegisterTable::FeatureType::BOOLEAN)) {
+            (feature.type != RegisterTable::FeatureType::ENUMERATION) &&
+            (feature.type != RegisterTable::FeatureType::BOOLEAN)) {
             ASSERT_FALSE(RegisterTable::toRaw(feature, 1.0, 1, raw)) << feature.name;
             ASSERT_FALSE(RegisterTable::fromRaw(feature, 1, 1, value)) << feature.name;
         }
@@ -447,7 +540,8 @@ void CameraManagerTester::ParameterTableComplete() {
     // Table 1 of the system design, written out
     const char* const table1[] = {
         // Image format
-        "Width", "Height", "OffsetX", "OffsetY", "PixelFormat", "AdcBitDepth", "ReverseX", "ReverseY", "IspEnable", "TestPattern",
+        "Width", "Height", "OffsetX", "OffsetY", "PixelFormat", "AdcBitDepth", "ReverseX", "ReverseY", "IspEnable",
+        "TestPattern",
         // Binning, decimation
         "BinningHorizontalMode", "BinningVerticalMode", "BinningHorizontal", "BinningVertical", "DecimationHorizontal",
         "DecimationVertical",
@@ -458,15 +552,16 @@ void CameraManagerTester::ParameterTableComplete() {
         // Trigger
         "TriggerMode", "TriggerSource", "TriggerActivation", "TriggerOverlap", "TriggerDelay",
         // Analog
-        "GainAuto", "Gain", "BlackLevel", "BlackLevelClampingEnable", "GammaEnable", "Gamma", "BalanceWhiteAuto", "BalanceRatio",
-        "BalanceRatio",
+        "GainAuto", "Gain", "BlackLevel", "BlackLevelClampingEnable", "GammaEnable", "Gamma", "BalanceWhiteAuto",
+        "BalanceRatio", "BalanceRatio",
         // Automatic exposure (13) and white balance
-        "AutoExposureTargetGreyValueAuto", "AutoExposureTargetGreyValue", "AutoExposureLightingMode", "AutoExposureMeteringMode",
-        "AutoExposureExposureTimeLowerLimit", "AutoExposureExposureTimeUpperLimit", "AutoExposureGainLowerLimit",
-        "AutoExposureGainUpperLimit", "AutoExposureGreyValueLowerLimit", "AutoExposureGreyValueUpperLimit",
-        "AutoExposureEVCompensation", "AutoExposureControlLoopDamping", "AutoExposureControlPriority", "AasRoiEnable",
-        "AasRoiOffsetX", "AasRoiOffsetY", "AasRoiWidth", "AasRoiHeight", "BalanceWhiteAutoProfile", "BalanceWhiteAutoDamping",
-        "BalanceWhiteAutoLowerLimit", "BalanceWhiteAutoUpperLimit", "ExposureActiveMode",
+        "AutoExposureTargetGreyValueAuto", "AutoExposureTargetGreyValue", "AutoExposureLightingMode",
+        "AutoExposureMeteringMode", "AutoExposureExposureTimeLowerLimit", "AutoExposureExposureTimeUpperLimit",
+        "AutoExposureGainLowerLimit", "AutoExposureGainUpperLimit", "AutoExposureGreyValueLowerLimit",
+        "AutoExposureGreyValueUpperLimit", "AutoExposureEVCompensation", "AutoExposureControlLoopDamping",
+        "AutoExposureControlPriority", "AasRoiEnable", "AasRoiOffsetX", "AasRoiOffsetY", "AasRoiWidth", "AasRoiHeight",
+        "BalanceWhiteAutoProfile", "BalanceWhiteAutoDamping", "BalanceWhiteAutoLowerLimit",
+        "BalanceWhiteAutoUpperLimit", "ExposureActiveMode",
         // On-camera image processing
         "ColorTransformationEnable", "RgbTransformLightSource", "SaturationEnable", "Saturation", "SharpeningEnable",
         "SharpeningAuto", "Sharpening", "SharpeningThreshold", "DefectCorrectStaticEnable", "DefectCorrectionMode",
@@ -485,13 +580,38 @@ void CameraManagerTester::ParameterTableComplete() {
         actual.insert(name.substr(0, name.find('[')));
     }
     ASSERT_EQ(actual, expected);
-    // Each has a parameter of the dictionary and a read-back channel
+    // Each has its own parameter of the dictionary and its own read-back channel: a value set through the
+    // typed parameter i is the value read for row i, and the value written back for row i is on the typed
+    // channel i and on no other. Each row uses a different value.
     for (U32 i = 0; i < RegisterTable::PARAMETER_COUNT; i++) {
+        const auto& parameter = RegisterTable::PARAMETERS[i];
+        const std::string name(parameter.name);
+        // The channel carries the name of the feature
+        std::string channel(channelName(i));
+        ASSERT_TRUE((channel == name.substr(0, name.find('['))) || (name.find('[') != std::string::npos))
+            << name << " " << channel;
         this->clearHistory();
-        F64 value = 0.0;
-        (void)this->component.parameterValue(i, value);
-        this->component.writeReadBack(i, 0.0);
-        ASSERT_EQ(this->tlmSize, 1u) << RegisterTable::PARAMETERS[i].name;
+        F64 before = 0.0;
+        const bool wasSet = this->component.parameterValue(i, before);
+        // An enumeration and a flag take 1; a number takes a value of its own
+        const bool small = (parameter.type == RegisterTable::FeatureType::ENUMERATION) ||
+                           (parameter.type == RegisterTable::FeatureType::BOOLEAN);
+        const F64 value = small ? 1.0 : static_cast<F64>(100 + i);
+        this->setCameraParameter(i, value);
+        if (::testing::Test::HasFatalFailure()) {
+            return;
+        }
+        this->component.loadParameters();
+        F64 got = 0.0;
+        ASSERT_TRUE(this->component.parameterValue(i, got)) << name;
+        ASSERT_EQ(got, value) << name;
+        ASSERT_TRUE(wasSet || (before != value)) << name;
+        this->component.writeReadBack(i, value);
+        ASSERT_EQ(this->tlmSize, 1u) << name;
+        this->expectReadBack(i, value);
+        if (::testing::Test::HasFatalFailure()) {
+            return;
+        }
     }
     // The two slot parameters with no camera feature
     ASSERT_EQ(this->component.ackTimeoutMs(), 1000u);

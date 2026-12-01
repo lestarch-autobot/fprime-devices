@@ -6,6 +6,7 @@
 
 #include <poll.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 #include <sys/un.h>
 #include <time.h>
 #include <unistd.h>
@@ -24,10 +25,10 @@ constexpr U32 SocketTransport::INFO_SIZE;
 
 namespace {
 
-static constexpr U32 DISCARD_CHUNK = 4096;       //!< bytes thrown away per read
-static constexpr U32 SEND_WAIT_MS = 1000;        //!< longest wait for the socket to take a record
-static constexpr U32 IDLE_NAP_US = 200;          //!< pause between polls, so the other thread gets the lock
-static constexpr U32 PASSES_PER_MS = 64;         //!< bound on the passes of one wait
+static constexpr U32 DISCARD_CHUNK = 4096;                      //!< bytes thrown away per read
+static constexpr U32 SEND_WAIT_MS = Cfg::CONTROL_WRITE_MAX_MS;  //!< longest wait for the socket to take a record
+static constexpr U32 IDLE_NAP_US = 200;   //!< pause between polls, so the other thread gets the lock
+static constexpr U32 PASSES_PER_MS = 64;  //!< bound on the passes of one wait
 
 //! Monotonic time in microseconds
 U64 nowUs() {
@@ -91,6 +92,13 @@ TransportStatus SocketTransport::open() {
     (void)std::memset(&address, 0, sizeof address);
     address.sun_family = AF_UNIX;
     (void)std::strncpy(address.sun_path, this->m_path, sizeof address.sun_path - 1);
+    // The connect is limited in time: a far end that listens and does not accept must not hold the thread
+    struct timeval limit = {static_cast<time_t>(Cfg::SOCKET_HELLO_WAIT_MS / 1000u),
+                            static_cast<suseconds_t>((Cfg::SOCKET_HELLO_WAIT_MS % 1000u) * 1000u)};
+    if (::setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, sizeof limit) != 0) {
+        (void)::close(fd);
+        return TransportStatus::ERROR;
+    }
     if (::connect(fd, reinterpret_cast<const struct sockaddr*>(&address), sizeof address) != 0) {
         (void)::close(fd);
         return TransportStatus::ERROR;
@@ -156,7 +164,8 @@ TransportStatus SocketTransport::failure() const {
 }
 
 SocketTransport::Pump SocketTransport::beginRecord() {
-    const U16 magic = static_cast<U16>(static_cast<U16>(this->m_header[0]) | (static_cast<U16>(this->m_header[1]) << 8));
+    const U16 magic =
+        static_cast<U16>(static_cast<U16>(this->m_header[0]) | (static_cast<U16>(this->m_header[1]) << 8));
     const U8 channel = this->m_header[2];
     const U8 kind = this->m_header[3];
     const U32 size = static_cast<U32>(this->m_header[4]) | (static_cast<U32>(this->m_header[5]) << 8) |

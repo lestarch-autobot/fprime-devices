@@ -37,14 +37,14 @@ class CameraManagerTester : public CameraManagerGTestBase {
     //! One frame put on the scripted stream
     struct FrameSpec {
         U64 blockId = 0;
-        U8 fill = 0;                  //!< first payload byte; the others count up from it
+        U8 fill = 0;  //!< first payload byte; the others count up from it
         U32 width = WIDTH;
         U32 height = HEIGHT;
         U32 pixelFormat = BAYER_RG8;
         U64 timestamp = 0;
         U32 offsetX = 0;
         U32 offsetY = 0;
-        U64 trailerBlockId = 0;       //!< used when trailerBlockIdSet
+        U64 trailerBlockId = 0;  //!< used when trailerBlockIdSet
         bool trailerBlockIdSet = false;
         U16 trailerStatus = 0;
         U64 validPayload = PAYLOAD;
@@ -137,7 +137,12 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void UsbPayload();
     void UsbStreamReset();
     void RandomCapture();
-    void Measure();  //!< not a test: prints memory and time figures
+    void CheckerFixtures();
+    void SocketConnectBounded();
+    void StartAbandonedReaderBusy();
+    void GeometryNotRead();
+    void DropsHoldTimeout();
+    void Measure();              //!< not a test: prints memory and time figures
     static void BenchCapture();  //!< component tests CM-1 to CM-3 on a real transport (BenchTests.cpp)
 
   private:
@@ -151,43 +156,53 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void initComponents();
     void configureScripted(Backend::T backend = Backend::USB3, U32 maxPayload = MAX_PAYLOAD);
     void seedCamera(ScriptedTransport& camera);
-    void dispatchAll();                                    //!< dispatch until the queue is empty
+    void dispatchAll();                                                //!< dispatch until the queue is empty
     bool pump(const std::function<bool()>& done, U32 limitMs = 5000);  //!< dispatch until done
-    void requestStart(U32 sequence);                       //!< start request, all slices run
-    void startCapture(U32 sequence);                       //!< start and check the slot captures
+    void requestStart(U32 sequence);                                   //!< start request, all slices run
+    void startCapture(U32 sequence);                                   //!< start and check the slot captures
     void requestStop();
     void tick(U32 count = 1);
-    void giveBuffer();                                     //!< answer the pending buffer request
-    void fillQueue();                                      //!< pings until the queue is full
-    void queueFrame(const FrameSpec& spec);                //!< leader, payload and trailer on the stream
-    void storeFrame(const FrameSpec& spec);                //!< queue a frame and wait for its product
-    void discardFrame(const FrameSpec& spec);              //!< queue a frame and wait for its discard
+    void giveBuffer();                         //!< answer the pending buffer request
+    void fillQueue();                          //!< pings until the queue is full
+    void queueFrame(const FrameSpec& spec);    //!< leader, payload and trailer on the stream
+    void storeFrame(const FrameSpec& spec);    //!< queue a frame and wait for its product
+    void discardFrame(const FrameSpec& spec);  //!< queue a frame and wait for its discard
     bool waitReaderParked();
+    //! Wait until the reader has counted a dropped frame and sent its report
+    void waitDropReported();
+    //! Name of the read-back channel of parameter-table row index (generated from the model)
+    static const char* channelName(U32 index);
+    //! Set the parameter of row index through its typed dictionary parameter
+    void setCameraParameter(U32 index, F64 value);
+    //! Expect one sample, equal to value, on the typed read-back channel of row index
+    void expectReadBack(U32 index, F64 value);
+    //! Number of samples on the typed read-back channel of row index, and the last of them
+    FwSizeType readBackSamples(U32 index, F64& last);
     U32 readerPendingDrops();
     std::vector<U8> payloadOf(const FrameSpec& spec) const;
     static std::vector<U8> leaderOf(const FrameSpec& spec);
     static std::vector<U8> trailerOf(const FrameSpec& spec);
-    ImageInfo infoOf(const Fw::Buffer& product) const;     //!< metadata record of a product
-    const U8* pixelsOf(const Fw::Buffer& product) const;   //!< pixels of a product
+    ImageInfo infoOf(const Fw::Buffer& product) const;    //!< metadata record of a product
+    const U8* pixelsOf(const Fw::Buffer& product) const;  //!< pixels of a product
     U32 address(const char* feature) const;
     U32 flagsAddress(const char* feature) const;
     SlotState::T state() const;
     void expectFaulted();
-    void checkBuffers();                                   //!< every buffer given was sent or returned
+    void checkBuffers();  //!< every buffer given was sent or returned
     std::string truthDirectory() const;
 
     CameraManager component;
     ScriptedTransport camera;
     std::string traceDirectory;
-    bool autoBuffer;                                       //!< answer buffer requests at once
-    bool refuseBuffer;                                     //!< answer buffer requests with failure
-    U32 shortBufferBy;                                     //!< bytes missing from the buffers given
-    std::vector<std::unique_ptr<std::vector<U8>>> buffers; //!< memory of the buffers given
+    bool autoBuffer;                                        //!< answer buffer requests at once
+    bool refuseBuffer;                                      //!< answer buffer requests with failure
+    U32 shortBufferBy;                                      //!< bytes missing from the buffers given
+    std::vector<std::unique_ptr<std::vector<U8>>> buffers;  //!< memory of the buffers given
     U32 buffersGiven;
     U32 buffersReturned;
-    U32 pendingRequests;                                   //!< requests not answered
+    U32 pendingRequests;  //!< requests not answered
     FwSizeType lastRequestSize;
-    U32 noticeBeforeProduct;                               //!< products sent after their notice
+    U32 noticeBeforeProduct;  //!< products sent after their notice
 };
 
 }  // namespace Blackfly

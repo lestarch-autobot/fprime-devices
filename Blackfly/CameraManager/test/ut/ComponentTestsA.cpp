@@ -2,6 +2,8 @@
 // \title  ComponentTestsA.cpp
 // \brief  CameraManager tests: capture start, stop and state
 // ======================================================================
+#include <chrono>
+#include <thread>
 #include "CameraManagerTester.hpp"
 
 namespace Blackfly {
@@ -47,32 +49,44 @@ void CameraManagerTester::StartBudget() {
 }
 
 void CameraManagerTester::StartSlices() {
-    this->camera.answerDelayMs = 30;
+    // Each exchange answers after 40 ms (about 200 exchanges must fit the 10 s start budget); one answers
+    // after the longest acknowledgement wait
+    this->camera.answerDelayMs = 40;
+    ScriptedTransport::Answer late;
+    late.delayMs = Cfg::ACK_WAIT_MAX_MS;
+    this->camera.answer(this->address("Height"), late);
     this->invoke_to_captureIn(0, true, 1);
     (void)dispatchOne(this->component);
     this->invoke_to_pingIn(0, 0x55);
-    U32 worstSlice = 0;
+    U32 worstSliceMs = 0;
     U32 slices = 0;
     bool pingBeforeEnd = false;
     for (U32 i = 0; (i < 10000) && (this->component.m_queue.getMessagesAvailable() > 0); i++) {
-        const U32 before = this->component.m_start.waitedMs;
+        // The waits of one message are measured in the transport stand-in, not taken from the component
+        const U32 before = this->camera.totalWaitMs;
         (void)dispatchOne(this->component);
-        const U32 used = this->component.m_start.waitedMs - before;
-        worstSlice = (used > worstSlice) ? used : worstSlice;
-        slices += (used > 0) ? 1 : 0;
+        const U32 usedMs = this->camera.totalWaitMs - before;
+        worstSliceMs = (usedMs > worstSliceMs) ? usedMs : worstSliceMs;
+        slices += (usedMs > 0) ? 1 : 0;
         if ((this->fromPortHistory_pingOut->size() == 1) && this->component.m_start.active) {
             pingBeforeEnd = true;
         }
     }
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
-    ASSERT_LE(worstSlice, 1250u);
-    ASSERT_GT(slices, 4u);
+    // A slice ends at the first exchange that brings its waits to START_SLICE_MS: the worst one is
+    // 240 ms of answered exchanges and then the late one
+    ASSERT_LE(worstSliceMs, Cfg::START_SLICE_MS + Cfg::ACK_WAIT_MAX_MS);
+    ASSERT_GE(worstSliceMs, Cfg::ACK_WAIT_MAX_MS);
+    // Every other slice stops at the seventh answer (280 ms)
+    ASSERT_GT(slices, 20u);
     ASSERT_TRUE(pingBeforeEnd);
     ASSERT_from_pingOut(0, 0x55);
 }
 
 void CameraManagerTester::StartStepResent() {
     this->invoke_to_captureIn(0, true, 1);
+    (void)dispatchOne(this->component);
+    // The first slice opens the transport and ends
     (void)dispatchOne(this->component);
     // Fill the queue while the first slice runs: its next startStep message is refused
     bool filled = false;
@@ -238,6 +252,16 @@ void CameraManagerTester::FailedStartStoresNothing() {
     this->requestStart(6);
     this->expectFaulted();
     ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(1);
+    this->camera.clearAnswers();
+    ASSERT_TRUE(this->waitReaderParked());
+    // A complete frame waits on the stream: nothing reads it and nothing is stored
+    this->queueFrame(FrameSpec());
+    const FwSizeType queued = this->camera.streamQueued();
+    ASSERT_GT(queued, 0u);
+    this->tick(2);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    this->dispatchAll();
+    ASSERT_EQ(this->camera.streamQueued(), queued);
     ASSERT_EQ(this->productSendHistory->size(), 0u);
     ASSERT_from_imageStoredOut_SIZE(0);
     ASSERT_EVENTS_CaptureStarted_SIZE(0);
@@ -343,7 +367,8 @@ void CameraManagerTester::PendingAckInBudget() {
     this->camera.answer(this->address("AcquisitionStart"), pending);
     this->startCapture(1);
     ASSERT_EVENTS_CaptureStartNotAcknowledged_SIZE(0);
-    const GenCpControl::TraceEntry& last = this->component.m_control.traceEntry(this->component.m_control.traceCount() - 1);
+    const GenCpControl::TraceEntry& last =
+        this->component.m_control.traceEntry(this->component.m_control.traceCount() - 1);
     ASSERT_EQ(last.pendingAcks, 3);
     ASSERT_EQ(last.status, ControlStatus::OK);
 }
@@ -362,9 +387,12 @@ void CameraManagerTester::IdentityMismatch() {
         U32 address;
         IdentityItem::T item;
     };
-    const Case cases[] = {{0x0000, IdentityItem::GENCP_VERSION},     {0x0044, IdentityItem::MODEL},
-                          {MANIFEST + 8 + 0x18, IdentityItem::DESCRIPTION}, {SBRM + 0x00, IdentityItem::U3V_VERSION},
-                          {SBRM + 0x14, IdentityItem::LIMITS},       {SBRM + 0x18, IdentityItem::LIMITS}};
+    const Case cases[] = {{0x0000, IdentityItem::GENCP_VERSION},
+                          {0x0044, IdentityItem::MODEL},
+                          {MANIFEST + 8 + 0x18, IdentityItem::DESCRIPTION},
+                          {SBRM + 0x00, IdentityItem::U3V_VERSION},
+                          {SBRM + 0x14, IdentityItem::LIMITS},
+                          {SBRM + 0x18, IdentityItem::LIMITS}};
     U32 index = 0;
     for (const Case& test : cases) {
         const U32 good = this->camera.getRegister(test.address);

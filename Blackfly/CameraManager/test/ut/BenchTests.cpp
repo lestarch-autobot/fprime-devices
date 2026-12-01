@@ -82,6 +82,8 @@ void CameraManagerTester::BenchCapture() {
     const auto startMs =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
     figures << "start_ms " << startMs << "\n";
+    // CM-3 pass rule: the start is answered within the start budget
+    EXPECT_LE(startMs, static_cast<long>(Cfg::START_BUDGET_MS)) << "capture start took " << startMs << " ms";
     figures << "resident_kb_before_configure " << beforeKb << " resident_kb_capturing " << residentKb() << "\n";
     ASSERT_EQ(bench.state(), SlotState::CAPTURING) << "the capture did not start; events " << bench.eventsSize;
 
@@ -108,7 +110,8 @@ void CameraManagerTester::BenchCapture() {
     figures << "images_stored " << written << " capture_ms " << captureMs << "\n";
     figures << "process_cpu_ms_per_image " << ((written > 0) ? (cpuSeconds * 1000.0 / written) : 0.0)
             << " (includes the test's buffer fill and dispatch loop)\n";
-    figures << "images_dropped " << bench.component.m_dropped << " images_discarded " << bench.component.m_discarded << "\n";
+    figures << "images_dropped " << bench.component.m_dropped << " images_discarded " << bench.component.m_discarded
+            << "\n";
 
     bench.requestStop();
     figures << "state_after_stop " << static_cast<int>(bench.state()) << "\n";
@@ -118,7 +121,26 @@ void CameraManagerTester::BenchCapture() {
     bench.dispatchAll();
     figures << "trace_entries " << bench.component.m_control.traceCount() << "\n";
 
+    // Pass rules of CM-1 to CM-3: every image stored, none dropped or discarded, no failure event,
+    // the stop acknowledged, the trace written
     ASSERT_TRUE(stored) << "stored " << written << " of " << frames;
+    EXPECT_GE(written, frames);
+    EXPECT_EQ(bench.component.m_dropped, 0u);
+    EXPECT_EQ(bench.component.m_discarded, 0u);
+    EXPECT_EQ(bench.eventHistory_StreamFailed->size(), 0u);
+    EXPECT_EQ(bench.eventHistory_ImageTimeout->size(), 0u);
+    EXPECT_EQ(bench.eventHistory_ImageDiscarded->size(), 0u);
+    EXPECT_EQ(bench.eventHistory_CaptureStopFailed->size(), 0u);
+    EXPECT_EQ(bench.eventHistory_CaptureStarted->size(), 1u);
+    EXPECT_EQ(bench.eventHistory_CaptureStopped->size(), 1u);
+    EXPECT_EQ(bench.eventHistory_ControlTraceDumped->size(), 1u);
+    EXPECT_EQ(bench.eventHistory_ControlTraceDumpFailed->size(), 0u);
+    ASSERT_EQ(bench.cmdResponseHistory->size(), 1u);
+    EXPECT_EQ(bench.cmdResponseHistory->at(0).response, Fw::CmdResponse::OK);
+    for (U32 i = 0; i < bench.productSendHistory->size(); i++) {
+        // Image indices count from 0 with no gap
+        EXPECT_EQ(bench.infoOf(bench.productSendHistory->at(i).buffer).get_imageIndex(), i);
+    }
     ASSERT_EQ(bench.state(), SlotState::IDLE);
 }
 

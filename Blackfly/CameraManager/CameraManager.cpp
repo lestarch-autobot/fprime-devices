@@ -9,6 +9,7 @@
 #include "Fw/Types/Assert.hpp"
 #include "Fw/Types/MallocAllocator.hpp"
 #include "Fw/Types/String.hpp"
+#include "Fw/Types/StringUtils.hpp"
 #include "Os/File.hpp"
 
 namespace Blackfly {
@@ -45,7 +46,7 @@ static constexpr U32 EXPECTED_U3V_VERSION = 0x00010000u;
 static constexpr U32 MIN_TRANSFER_LENGTH = 64;
 const char* const EXPECTED_MODEL = "Blackfly S BFS-U3-244S8C";
 const U8 EXPECTED_SHA1[CameraManager::SHA1_SIZE] = {0xad, 0x43, 0x70, 0x39, 0x7b, 0xe7, 0xc6, 0x0b, 0x6c, 0x00,
-                                                   0xaf, 0x21, 0xb3, 0xba, 0xa2, 0x40, 0x54, 0xda, 0xeb, 0xf1};
+                                                    0xaf, 0x21, 0xb3, 0xba, 0xa2, 0x40, 0x54, 0xda, 0xeb, 0xf1};
 
 static constexpr U32 PIXELS_HEADER_SIZE = sizeof(FwDpIdType) + sizeof(FwSizeStoreType);
 static constexpr U32 U32_MAX = 0xFFFFFFFFu;
@@ -189,6 +190,9 @@ void CameraManager::configureWithTransport(U8 slot,
     FW_ASSERT(not this->m_configured);
     FW_ASSERT(slot <= Cfg::MAX_SLOT, static_cast<FwAssertArgType>(slot));
     FW_ASSERT(traceDirectory != nullptr);
+    // A directory name that does not fit would be cut, and the trace written somewhere else
+    FW_ASSERT(Fw::StringUtils::string_length(traceDirectory, Fw::FileNameString::STRING_SIZE + 1) <=
+              Fw::FileNameString::STRING_SIZE);
     FW_ASSERT(tickPeriodMs > 0);
     FW_ASSERT(maxPayloadBytes > 0);
     this->m_slot = slot;
@@ -329,7 +333,8 @@ void CameraManager::requestBuffer() {
 
 void CameraManager::armBuffer() {
     FW_ASSERT(this->m_haveBuffer);
-    U8* const pixels = &this->m_buffer.getData()[Fw::DpContainer::DATA_OFFSET + SIZE_OF_Info_RECORD + PIXELS_HEADER_SIZE];
+    U8* const pixels =
+        &this->m_buffer.getData()[Fw::DpContainer::DATA_OFFSET + SIZE_OF_Info_RECORD + PIXELS_HEADER_SIZE];
     this->m_readerLock.lock();
     this->m_reader.pixels = pixels;
     this->m_reader.armed = true;
@@ -363,7 +368,16 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
     } else if (this->m_start.active) {
         // The start ends here: no exchange is waited for
         this->m_start.active = false;
-        this->m_transport->close();
+        this->m_readerLock.lock();
+        const bool parked = not this->m_reader.release;
+        this->m_readerLock.unLock();
+        if (parked) {
+            this->m_transport->close();
+            this->m_closePending = false;
+        } else {
+            // The reader of an earlier capture still uses the transport: the next capture start closes it
+            this->m_closePending = true;
+        }
         this->log_ACTIVITY_HI_CaptureStartAbandoned(this->m_sequence);
         this->setState(SlotState::IDLE);
     } else if (this->m_state == SlotState::CAPTURING) {
@@ -378,7 +392,8 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
         this->reportDrops();
         if ((result.status == ControlStatus::OK) && parked) {
             this->returnBuffer();
-            this->log_ACTIVITY_HI_CaptureStopped(this->m_sequence, this->m_stored, this->m_dropped - this->m_droppedBase,
+            this->log_ACTIVITY_HI_CaptureStopped(this->m_sequence, this->m_stored,
+                                                 this->m_dropped - this->m_droppedBase,
                                                  this->m_discarded - this->m_discardedBase);
             this->setState(SlotState::IDLE);
         } else {
@@ -413,6 +428,8 @@ void CameraManager::schedIn_handler(FwIndexType portNum, U32 context) {
         this->m_start.stepLost = false;
         this->startStep_internalInterfaceInvoke(this->m_sequence);
     }
+    // Before the timeout is counted: frames dropped for lack of a buffer show that the camera delivers
+    this->reportDrops();
     if (this->m_state == SlotState::CAPTURING) {
         Fw::ParamValid valid = Fw::ParamValid::INVALID;
         const U32 timeoutMs = this->paramGet_IMAGE_TIMEOUT(valid);
@@ -427,7 +444,6 @@ void CameraManager::schedIn_handler(FwIndexType portNum, U32 context) {
             this->requestBuffer();
         }
     }
-    this->reportDrops();
     this->writeChannels();
 }
 
@@ -492,6 +508,8 @@ void CameraManager::reportDrops() {
     this->m_reader.pendingDrops = 0;
     this->m_readerLock.unLock();
     if (pending > 0) {
+        // The camera delivers frames: a store that gives no buffer is not an image timeout
+        this->m_ticksSinceImage = 0;
         count(this->m_dropped, pending);
         this->log_WARNING_LO_ImagesDroppedNoBuffer(pending);
         this->tlmWrite_ImagesDropped(this->m_dropped);
@@ -522,7 +540,8 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
         return;
     }
     const U32 before = this->m_start.waitedMs;
-    for (U32 op = 0; (op < MAX_OPS_PER_SLICE) && this->m_start.active &&
+    this->m_start.sliceEnd = false;
+    for (U32 op = 0; (op < MAX_OPS_PER_SLICE) && this->m_start.active && (not this->m_start.sliceEnd) &&
                      ((this->m_start.waitedMs - before) < Cfg::START_SLICE_MS);
          op++) {
         this->advance();
@@ -538,19 +557,24 @@ void CameraManager::DUMP_CONTROL_TRACE_cmdOverflowHook(FwOpcodeType opCode, U32 
 
 void CameraManager::DUMP_CONTROL_TRACE_cmdHandler(FwOpcodeType opCode, U32 cmdSeq) {
     Fw::FileNameString name;
-    (void)name.format("%s/ControlTrace_slot%u_seq%u.txt", this->m_traceDirectory.toChar(), static_cast<unsigned>(this->m_slot),
-                static_cast<unsigned>(this->m_sequence));
+    const Fw::FormatStatus formatted =
+        name.format("%s/ControlTrace_slot%u_seq%u.txt", this->m_traceDirectory.toChar(),
+                    static_cast<unsigned>(this->m_slot), static_cast<unsigned>(this->m_sequence));
     Os::File file;
-    Os::File::Status status = file.open(name.toChar(), Os::File::OPEN_CREATE, Os::File::OVERWRITE);
+    // A name that does not fit is not opened: the file would be written under a cut name
+    Os::File::Status status = Os::File::BAD_SIZE;
+    if (formatted == Fw::FormatStatus::SUCCESS) {
+        status = file.open(name.toChar(), Os::File::OPEN_CREATE, Os::File::OVERWRITE);
+    }
     const U32 entries = this->m_control.traceCount();
     for (U32 i = 0; (i < entries) && (status == Os::File::OP_OK); i++) {
         const GenCpControl::TraceEntry& entry = this->m_control.traceEntry(i);
         Fw::String line;
         (void)line.format("%u command 0x%04X address 0x%08X length %u status %u gencp 0x%04X waited %u pending %u\n",
-                    static_cast<unsigned>(i), static_cast<unsigned>(entry.command), static_cast<unsigned>(entry.address),
-                    static_cast<unsigned>(entry.length), static_cast<unsigned>(entry.status),
-                    static_cast<unsigned>(entry.gencpStatus), static_cast<unsigned>(entry.waitedMs),
-                    static_cast<unsigned>(entry.pendingAcks));
+                          static_cast<unsigned>(i), static_cast<unsigned>(entry.command),
+                          static_cast<unsigned>(entry.address), static_cast<unsigned>(entry.length),
+                          static_cast<unsigned>(entry.status), static_cast<unsigned>(entry.gencpStatus),
+                          static_cast<unsigned>(entry.waitedMs), static_cast<unsigned>(entry.pendingAcks));
         const FwSizeType length = line.length();
         FwSizeType written = length;
         status = file.write(reinterpret_cast<const U8*>(line.toChar()), written, Os::File::WAIT);
@@ -585,6 +609,14 @@ void CameraManager::dpRecv_Image_handler(DpContainer& container, Fw::Success::T 
         }
     }
 }
+
+// The time limits of SDD 3.6: a stop is one control write, one acknowledgement wait, one stream reset and one
+// wait for the reader; a start slice is the slice limit plus one more write and acknowledgement
+static_assert((Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS + Cfg::STREAM_RESET_MAX_MS + Cfg::READER_PARK_MS) <=
+                  Cfg::STOP_MAX_MS,
+              "capture stop exceeds its limit");
+static_assert(Cfg::STOP_MAX_MS <= 1500, "REQ-CamMgr-043");
+static_assert((Cfg::START_SLICE_MS + Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS) <= 1500, "REQ-CamMgr-049");
 
 // ----------------------------------------------------------------------
 // Capture start
@@ -657,7 +689,8 @@ void CameraManager::faultStart() {
 void CameraManager::failStart() {
     const GenCpControl::Result& result = this->m_start.failResult;
     if (this->m_start.step == StartStep::START) {
-        this->log_WARNING_HI_CaptureStartNotAcknowledged(result.status, result.gencpStatus, this->ackTimeoutMs());
+        this->log_WARNING_HI_CaptureStartNotAcknowledged(result.status, result.gencpStatus,
+                                                         FW_MIN(this->ackTimeoutMs(), Cfg::ACK_WAIT_MAX_MS));
     } else {
         this->log_WARNING_HI_ControlFailed(this->m_start.step, this->m_start.failAddress, result.status,
                                            result.gencpStatus);
@@ -667,7 +700,8 @@ void CameraManager::failStart() {
 
 void CameraManager::refuseParameter(const char* name) {
     const Fw::String feature(name);
-    this->log_WARNING_HI_ParameterRefused(feature, this->m_start.failResult.status, this->m_start.failResult.gencpStatus);
+    this->log_WARNING_HI_ParameterRefused(feature, this->m_start.failResult.status,
+                                          this->m_start.failResult.gencpStatus);
     this->faultStart();
 }
 
@@ -720,6 +754,8 @@ void CameraManager::stepOpen() {
         if (not this->m_transport->isOpen()) {
             status = this->m_transport->open();
             this->m_start.justOpened = true;
+            // An open can take as long as a slice: the slice ends here
+            this->m_start.sliceEnd = true;
         }
     }
     if (status == TransportStatus::OK) {
@@ -754,7 +790,9 @@ void CameraManager::stepBootstrap() {
                 // The serial number is decimal digits
                 U32 serial = 0;
                 for (U32 i = 0; (i < sizeof bytes) && (bytes[i] >= '0') && (bytes[i] <= '9'); i++) {
-                    serial = (serial * 10u) + static_cast<U32>(bytes[i] - '0');
+                    const U32 digit = static_cast<U32>(bytes[i] - '0');
+                    // A number that does not fit stays at the largest value
+                    serial = (serial > ((U32_MAX - digit) / 10u)) ? U32_MAX : ((serial * 10u) + digit);
                 }
                 this->m_cameraSerial = serial;
             }
@@ -841,7 +879,8 @@ void CameraManager::stepFixed() {
     } else if (this->m_start.position == 1) {
         ok = this->writeRegister(this->m_chunkModeActive->address, 0);
     } else {
-        ok = this->writeRegister(this->m_transferControlMode->address, entryValue(*this->m_transferControlMode, "Basic"));
+        ok = this->writeRegister(this->m_transferControlMode->address,
+                                 entryValue(*this->m_transferControlMode, "Basic"));
     }
     if (not ok) {
         this->failStart();
@@ -928,7 +967,8 @@ void CameraManager::stepParameters() {
         case Phase::OFFSET_Y: {
             const bool isX = this->m_start.phase == Phase::OFFSET_X;
             this->m_start.phase = isX ? Phase::OFFSET_Y : Phase::VALUE;
-            const bool geometry = (std::strcmp(feature.name, "Width") == 0) || (std::strcmp(feature.name, "Height") == 0);
+            const bool geometry =
+                (std::strcmp(feature.name, "Width") == 0) || (std::strcmp(feature.name, "Height") == 0);
             if (geometry && (not this->m_start.offsetsZeroed)) {
                 const RegisterTable::Feature* const offset = isX ? this->m_offsetX : this->m_offsetY;
                 if (not this->writeRegister(offset->address, 0)) {
@@ -963,6 +1003,13 @@ void CameraManager::stepReadBack() {
         } else if (raw == 0) {
             const GenCpControl::Result result = {ControlStatus::MALFORMED, 0, 0};
             (void)this->noteExchange(this->m_payloadSize->address, result);
+            this->failStart();
+        } else if ((this->m_frame.width == 0) || (this->m_frame.height == 0) || (this->m_frame.pixelFormatCode == 0)) {
+            // Width, height or pixel format was not read back: every frame would be discarded
+            const char* const missing =
+                (this->m_frame.width == 0) ? "Width" : ((this->m_frame.height == 0) ? "Height" : "PixelFormat");
+            const GenCpControl::Result result = {ControlStatus::MALFORMED, 0, 0};
+            (void)this->noteExchange(mustFind(missing)->address, result);
             this->failStart();
         } else {
             this->m_frame.payloadSize = raw;
@@ -1052,21 +1099,24 @@ void CameraManager::stepReadBack() {
 void CameraManager::stepStream() {
     const U32 sirm = static_cast<U32>(this->m_sirm);
     U32 value = 0;
+    U32 offset = 0;  // register of a value read, for the report of an unusable one
     bool ok = true;
     bool valid = true;
     switch (this->m_start.position) {
         case 0:
+            offset = SIRM_INFO;
             ok = this->readRegister(sirm + SIRM_INFO, value);
             valid = (value >> 24) <= MAX_ALIGNMENT_SHIFT;
             if (ok && valid) {
                 this->m_start.alignment = static_cast<U32>(1) << (value >> 24);
-                this->m_frame.transfers =
-                    StreamFraming::transfersFor(this->m_frame.payloadSize, Cfg::PAYLOAD_TRANSFER_SIZE, this->m_start.alignment);
+                this->m_frame.transfers = StreamFraming::transfersFor(
+                    this->m_frame.payloadSize, Cfg::PAYLOAD_TRANSFER_SIZE, this->m_start.alignment);
                 this->m_frame.readCapacity = (this->m_frame.transfers.count * this->m_frame.transfers.transferSize) +
                                              this->m_frame.transfers.final1 + this->m_frame.transfers.final2;
             }
             break;
         case 1:
+            offset = SIRM_REQ_LEADER_SIZE;
             ok = this->readRegister(sirm + SIRM_REQ_LEADER_SIZE, value);
             valid = (value >= StreamFraming::LEADER_MIN_SIZE) && (value <= STREAM_HEADER_MAX);
             if (ok && valid) {
@@ -1074,6 +1124,7 @@ void CameraManager::stepStream() {
             }
             break;
         case 2:
+            offset = SIRM_REQ_TRAILER_SIZE;
             ok = this->readRegister(sirm + SIRM_REQ_TRAILER_SIZE, value);
             valid = (value >= StreamFraming::TRAILER_MIN_SIZE) && (value <= STREAM_HEADER_MAX);
             if (ok && valid) {
@@ -1105,7 +1156,7 @@ void CameraManager::stepStream() {
     if (ok && (not valid)) {
         // A stream interface value this component cannot use
         const GenCpControl::Result result = {ControlStatus::MALFORMED, 0, 0};
-        ok = this->noteExchange(sirm + this->m_start.position, result);
+        ok = this->noteExchange(sirm + offset, result);
     }
     if (not ok) {
         this->failStart();
@@ -1156,17 +1207,19 @@ void CameraManager::readerLoop() {
     // The task runs until stopReader(): each pass is one capture
     while (running) {
         this->m_readerLock.lock();
-        this->m_reader.release = false;
-        this->m_reader.parked = true;
+        // Parked: waits for the release of the next capture
         while ((not this->m_reader.release) && (not this->m_reader.exit)) {
             (void)this->m_readerWake.pend(this->m_readerLock);
         }
-        this->m_reader.parked = false;
         running = not this->m_reader.exit;
         const U32 sequence = this->m_reader.sequence;
         this->m_readerLock.unLock();
         if (running) {
             this->readFrames(sequence);
+            // The release is cleared only after the capture it started: one given before the task first ran is kept
+            this->m_readerLock.lock();
+            this->m_reader.release = false;
+            this->m_readerLock.unLock();
         }
     }
 }
@@ -1282,7 +1335,8 @@ bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader)
         if (this->readerStopped()) {
             return false;
         }
-        status = this->m_transport->streamRead(this->m_trailer, this->m_frame.trailerSize, Cfg::STREAM_POLL_MS, trailerLength);
+        status = this->m_transport->streamRead(this->m_trailer, this->m_frame.trailerSize, Cfg::STREAM_POLL_MS,
+                                               trailerLength);
     }
     StreamFraming::Trailer trailer;
     if (status == TransportStatus::TIMEOUT) {
@@ -1324,7 +1378,8 @@ bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader)
         got = trailer.status;
     } else if ((trailer.validPayloadSize != this->m_frame.payloadSize) || (length < this->m_frame.payloadSize)) {
         reason = DiscardReason::PAYLOAD_SIZE;
-        got = static_cast<U32>(FW_MIN(trailer.validPayloadSize, static_cast<U64>(U32_MAX)));
+        // The smaller of what the trailer states and what was read
+        got = static_cast<U32>(FW_MIN(trailer.validPayloadSize, static_cast<U64>(length)));
         expected = this->m_frame.payloadSize;
     } else {
         discard = false;
@@ -1333,8 +1388,8 @@ bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader)
     this->m_reader.armed = false;
     this->m_reader.doneLeader = leader;
     this->m_readerLock.unLock();
-    this->frameReceived_internalInterfaceInvoke(sequence, leader.blockId, leader.timestamp, captureTime, discard, reason,
-                                                got, expected);
+    this->frameReceived_internalInterfaceInvoke(sequence, leader.blockId, leader.timestamp, captureTime, discard,
+                                                reason, got, expected);
     return true;
 }
 

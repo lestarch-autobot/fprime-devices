@@ -32,9 +32,10 @@ Checks:
 | Test | Command | Pass |
 |---|---|---|
 | CM-1 | `cm_check.py traces out/ControlTrace_slot0_seq1.txt out/ControlTrace_slot1_seq1.txt` | exit 0: command, address, length and status agree entry by entry |
-| CM-1 | `cm_check.py usbmon out/usb.txt` | exit 0: control transfers carry the GenCP prefix and a known command; leaders equal trailers |
+| CM-1 | `cm_check.py usbmon out/usb.txt out/ControlTrace_slot0_seq1.txt` | exit 0: every control transfer on the bus carries the GenCP prefix and a known command; the commands and addresses on the bus equal the trace, in order; each leader is followed by its trailer, with no stream data outside a frame; a line that cannot be read fails |
+| all | `cm_check.py selftest` | exit 0: the three checkers give the known answer for each of the 12 fixtures in `fixtures/` (also run by unit test `CheckerFixtures`) |
 | CM-2 | `cm_check.py image out/image_socket_<n>.raw <image n the camera process sent>` | exit 0: byte equal, for each stored image |
-| CM-3 | read `out/figures_usb3.txt` and `out/figures_socket.txt` | recorded: `start_ms` (budget 10000), `resident_kb_*`, `process_cpu_ms_per_image`, `images_dropped` 0 |
+| CM-3 | read `out/figures_usb3.txt` and `out/figures_socket.txt` | `BenchCapture` passes: start within 10000 ms, every requested image stored with indices from 0, none dropped or discarded, no fault event, one start and one stop, trace dump answered `OK`. Recorded, no limit: `resident_kb_*`, `process_cpu_ms_per_image` |
 
 Notes.
 

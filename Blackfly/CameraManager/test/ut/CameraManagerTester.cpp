@@ -160,7 +160,8 @@ void CameraManagerTester::seedCamera(ScriptedTransport& cam) {
             cam.setRegister(feature.flagsAddress, 0xC0000000u);  // implemented, available, not locked
         }
         if (RegisterTable::needsAux(feature)) {
-            cam.setRegister(feature.auxAddress, (feature.conversion == RegisterTable::Conversion::FIXED_POINT) ? 8 : 1000000);
+            cam.setRegister(feature.auxAddress,
+                            (feature.conversion == RegisterTable::Conversion::FIXED_POINT) ? 8 : 1000000);
         }
     }
     for (U32 i = 0; i < RegisterTable::PARAMETER_COUNT; i++) {
@@ -169,7 +170,8 @@ void CameraManagerTester::seedCamera(ScriptedTransport& cam) {
             cam.setRegister(feature.flagsAddress, 0xC0000000u);
         }
         if (RegisterTable::needsAux(feature)) {
-            cam.setRegister(feature.auxAddress, (feature.conversion == RegisterTable::Conversion::FIXED_POINT) ? 8 : 1000000);
+            cam.setRegister(feature.auxAddress,
+                            (feature.conversion == RegisterTable::Conversion::FIXED_POINT) ? 8 : 1000000);
         }
     }
     // Every enumeration register holds its first entry
@@ -187,10 +189,12 @@ void CameraManagerTester::seedCamera(ScriptedTransport& cam) {
 
 void CameraManagerTester::dispatchAll() {
     // A capture start sends itself a message per slice: bounded by the slices of the longest start
-    for (U32 i = 0; (i < 10000) && (this->component.m_queue.getMessagesAvailable() > 0); i++) {
+    U32 dispatched = 0;
+    for (; (dispatched < 10000) && (this->component.m_queue.getMessagesAvailable() > 0); dispatched++) {
         (void)dispatchOne(this->component);
     }
-    ASSERT_EQ(this->component.m_queue.getMessagesAvailable(), 0u);
+    // The reader task may send a message at any time, so "empty" is not asserted: the bound is
+    ASSERT_LT(dispatched, 10000u);
 }
 
 bool CameraManagerTester::pump(const std::function<bool()>& done, U32 limitMs) {
@@ -278,7 +282,8 @@ void CameraManagerTester::queueFrame(const FrameSpec& spec) {
     const StreamFraming::Transfers& transfers = this->component.m_frame.transfers;
     FwSizeType offset = 0;
     for (U32 i = 0; i < (transfers.count + 2); i++) {
-        const U32 size = (i < transfers.count) ? transfers.transferSize : ((i == transfers.count) ? transfers.final1 : transfers.final2);
+        const U32 size = (i < transfers.count) ? transfers.transferSize
+                                               : ((i == transfers.count) ? transfers.final1 : transfers.final2);
         if (size > 0) {
             const FwSizeType end = (offset + size < payload.size()) ? (offset + size) : payload.size();
             this->camera.queueStream(std::vector<U8>(payload.begin() + offset, payload.begin() + end));
@@ -303,10 +308,21 @@ void CameraManagerTester::discardFrame(const FrameSpec& spec) {
     ASSERT_TRUE(this->pump([this, before]() { return this->component.m_discarded > before; }));
 }
 
+void CameraManagerTester::waitDropReported() {
+    for (U32 i = 0; (i < 5000) && (this->readerPendingDrops() == 0); i++) {
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
+    // The reader sends its report after it counts the drop, and before its next stream read: wait for that read to end
+    const U32 waits = this->camera.emptyStreamWaits;
+    for (U32 i = 0; (i < 5000) && (this->camera.emptyStreamWaits == waits); i++) {
+        std::this_thread::sleep_for(std::chrono::microseconds(200));
+    }
+}
+
 bool CameraManagerTester::waitReaderParked() {
     return this->pump([this]() {
         this->component.m_readerLock.lock();
-        const bool parked = this->component.m_reader.parked;
+        const bool parked = (not this->component.m_reader.release);
         this->component.m_readerLock.unLock();
         return parked;
     });
@@ -337,7 +353,8 @@ const U8* CameraManagerTester::pixelsOf(const Fw::Buffer& product) const {
 void CameraManagerTester::expectFaulted() {
     ASSERT_EQ(this->state(), SlotState::FAULTED);
     ASSERT_GT(this->fromPortHistory_statusOut->size(), 0u);
-    const FromPortEntry_statusOut& last = this->fromPortHistory_statusOut->at(this->fromPortHistory_statusOut->size() - 1);
+    const FromPortEntry_statusOut& last =
+        this->fromPortHistory_statusOut->at(this->fromPortHistory_statusOut->size() - 1);
     ASSERT_EQ(last.slot, SLOT);
     ASSERT_EQ(last.slotState, SlotState::FAULTED);
 }

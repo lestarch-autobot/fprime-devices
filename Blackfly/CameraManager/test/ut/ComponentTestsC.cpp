@@ -95,8 +95,9 @@ void CameraManagerTester::DumpControlTrace() {
     ASSERT_EQ(lines, entries);
     ASSERT_EQ(firstLine, "0 command 0x0800 address 0x00000000 length 4 status 0 gencp 0x0000 waited 0 pending 0");
     char expected[160];
-    (void)snprintf(expected, sizeof expected, "%u command 0x0802 address 0x%08X length 4 status 0 gencp 0x0000 waited 0 pending 0",
-                   entries - 1, this->address("AcquisitionStart"));
+    (void)snprintf(expected, sizeof expected,
+                   "%u command 0x0802 address 0x%08X length 4 status 0 gencp 0x0000 waited 0 pending 0", entries - 1,
+                   this->address("AcquisitionStart"));
     ASSERT_EQ(lastLine, expected);
     // No capture control traffic for the dump
     ASSERT_EQ(this->component.m_control.traceCount(), entries);
@@ -142,13 +143,26 @@ void CameraManagerTester::BlockIdGaps() {
 }
 
 void CameraManagerTester::MismatchedAck() {
+    // The control reads of a start on an open transport with no stray acknowledgement
+    this->startCapture(10);
+    this->requestStop();
+    U32 readsBefore = this->camera.controlReads;
+    this->startCapture(11);
+    const U32 plainReads = this->camera.controlReads - readsBefore;
+    this->requestStop();
+    this->clearHistory();
     for (U32 kind = 0; kind < 3; kind++) {
         ScriptedTransport::Answer stray;
         stray.strayAcks = 2;
         stray.strayKind = kind;
         this->camera.answer(this->address("AcquisitionStart"), stray);
+        readsBefore = this->camera.controlReads;
         this->startCapture(kind + 1);
-        const GenCpControl::TraceEntry& last = this->component.m_control.traceEntry(this->component.m_control.traceCount() - 1);
+        // Each stray was read and passed over: two more reads than a plain start. A stray taken as the
+        // answer would show as a refused exchange, since the strays carry a refusal status.
+        ASSERT_EQ(this->camera.controlReads - readsBefore, plainReads + 2) << kind;
+        const GenCpControl::TraceEntry& last =
+            this->component.m_control.traceEntry(this->component.m_control.traceCount() - 1);
         ASSERT_EQ(last.status, ControlStatus::OK);
         ASSERT_EQ(last.address, this->address("AcquisitionStart"));
         this->requestStop();
@@ -212,6 +226,25 @@ void CameraManagerTester::StreamStalled() {
     ASSERT_EVENTS_StreamFailed_SIZE(1);
     ASSERT_EVENTS_StreamFailed(0, StreamFault::STALLED);
     ASSERT_GE(this->camera.emptyStreamWaits, Cfg::STREAM_STALL_WAITS);
+    ASSERT_TRUE(this->waitReaderParked());
+    // A leader and its payload with no trailer: the component's own wait for the trailer runs out
+    this->startCapture(2);
+    ASSERT_TRUE(this->pump([this]() { return this->component.m_reader.armed; }));
+    // The stream is held while the two parts are queued, so the waits counted are those after the payload
+    this->camera.holdStream = true;
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    FrameSpec frame;
+    this->camera.queueStream(leaderOf(frame));
+    this->camera.queueStream(this->payloadOf(frame));
+    this->camera.emptyStreamWaits = 0;
+    this->camera.holdStream = false;
+    ASSERT_TRUE(this->pump([this]() { return this->state() == SlotState::FAULTED; }));
+    ASSERT_EVENTS_StreamFailed_SIZE(2);
+    ASSERT_EVENTS_StreamFailed(1, StreamFault::STALLED);
+    // Exactly the stall limit of waits for the trailer, and at most the one wait the hold ended
+    ASSERT_GE(this->camera.emptyStreamWaits, Cfg::STREAM_STALL_WAITS);
+    ASSERT_LE(this->camera.emptyStreamWaits, Cfg::STREAM_STALL_WAITS + 1);
+    ASSERT_EQ(this->productSendHistory->size(), 0u);
     ASSERT_TRUE(this->waitReaderParked());
     this->checkBuffers();
 }
@@ -425,31 +458,43 @@ void CameraManagerTester::StopBounded() {
     this->camera.maxExchangeWaitMs = 0;
     std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
     this->requestStop();
-    std::chrono::milliseconds real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin);
+    std::chrono::milliseconds real =
+        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin);
     this->expectFaulted();
     // The acknowledgement wait is reported, not slept: 1000 ms of it at most, and the park wait is real
     ASSERT_EQ(this->camera.maxExchangeWaitMs, Cfg::ACK_WAIT_MAX_MS);
     ASSERT_LE(real.count(), static_cast<long>(Cfg::READER_PARK_MS));
     this->camera.clearAnswers();
     ASSERT_TRUE(this->waitReaderParked());
-    // A reader that does not park
+    // The worst case in one stop: a camera slow to take the write, no acknowledgement, a slow reset,
+    // and a reader that does not park
     this->startCapture(2);
     // The reader is inside a stream read before the read is held
     const U32 waitsBefore = this->camera.emptyStreamWaits;
     ASSERT_TRUE(this->pump([this, waitsBefore]() { return this->camera.emptyStreamWaits > (waitsBefore + 1); }));
     this->camera.holdStream = true;
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    this->camera.answer(this->address("AcquisitionStop"), silent);
+    this->camera.writeDelayMs = Cfg::CONTROL_WRITE_MAX_MS;
+    this->camera.resetDelayMs = Cfg::STREAM_RESET_MAX_MS;
     this->camera.maxExchangeWaitMs = 0;
+    this->camera.totalWaitMs = 0;
     begin = std::chrono::steady_clock::now();
     this->requestStop();
     real = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin);
+    this->camera.writeDelayMs = 0;
+    this->camera.resetDelayMs = 0;
+    this->camera.clearAnswers();
     this->expectFaulted();
     ASSERT_EVENTS_CaptureStopFailed_SIZE(2);
     ASSERT_EVENTS_CaptureStopFailed(1, ControlStatus::TIMEOUT, 0);
-    // Worst case: the acknowledgement wait and the park wait together
-    ASSERT_GE(real.count(), static_cast<long>(Cfg::READER_PARK_MS));
-    ASSERT_LE(this->camera.maxExchangeWaitMs + real.count(), 1300 + 200);
-    ASSERT_LE(Cfg::ACK_WAIT_MAX_MS + Cfg::READER_PARK_MS, 1300u);
+    // One acknowledgement wait, reported and not slept; the write, the reset and the park wait are real time
+    ASSERT_EQ(this->camera.totalWaitMs, Cfg::ACK_WAIT_MAX_MS);
+    const long realLeast =
+        static_cast<long>(Cfg::CONTROL_WRITE_MAX_MS + Cfg::STREAM_RESET_MAX_MS + Cfg::READER_PARK_MS);
+    ASSERT_GE(real.count(), realLeast);
+    // The limit of SDD 3.6 is 1400 ms; the 100 ms above it is this machine's scheduling (REQ-CamMgr-043: 1500 ms)
+    ASSERT_LE(static_cast<long>(this->camera.totalWaitMs) + real.count(), 1500);
     // The buffer of a reader that did not park is kept until the next start
     ASSERT_TRUE(this->component.m_haveBuffer);
     ASSERT_TRUE(this->component.m_closePending);
@@ -541,9 +586,7 @@ void CameraManagerTester::DropReportResent() {
     this->fillQueue();
     // The reader's drop report meets a full queue
     this->queueFrame(FrameSpec());
-    for (U32 i = 0; (i < 5000) && (this->readerPendingDrops() == 0); i++) {
-        std::this_thread::sleep_for(std::chrono::microseconds(200));
-    }
+    this->waitDropReported();
     ASSERT_EQ(this->readerPendingDrops(), 1u);
     this->dispatchAll();
     ASSERT_EQ(this->readerPendingDrops(), 1u);
@@ -561,9 +604,7 @@ void CameraManagerTester::DropReportResent() {
     FrameSpec third;
     third.blockId = 2;
     this->queueFrame(third);
-    for (U32 i = 0; (i < 5000) && (this->readerPendingDrops() == 0); i++) {
-        std::this_thread::sleep_for(std::chrono::microseconds(200));
-    }
+    this->waitDropReported();
     this->dispatchAll();
     ASSERT_EQ(this->component.m_dropped, 2u);
     this->tick();

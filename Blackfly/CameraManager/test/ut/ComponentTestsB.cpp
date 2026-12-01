@@ -4,6 +4,8 @@
 // ======================================================================
 #include <cstring>
 
+#include <chrono>
+#include <thread>
 #include "CameraManagerTester.hpp"
 #include "Fw/Dp/DpContainer.hpp"
 
@@ -35,9 +37,9 @@ void CameraManagerTester::ParametersWritten() {
     this->camera.setRegister(this->address("PayloadSize"), 32 * HEIGHT);
     this->startCapture(1);
     // The eight defaults and the three set here
-    const char* const written[] = {"DeviceLinkThroughputLimit", "PixelFormat", "ExposureAuto", "ExposureTime",
-                                   "GainAuto", "Gain", "AcquisitionFrameRateEnable", "AcquisitionFrameRate",
-                                   "Width", "ReverseX", "TriggerMode"};
+    const char* const written[] = {
+        "DeviceLinkThroughputLimit",  "PixelFormat",          "ExposureAuto", "ExposureTime", "GainAuto",   "Gain",
+        "AcquisitionFrameRateEnable", "AcquisitionFrameRate", "Width",        "ReverseX",     "TriggerMode"};
     // A width or height also zeroes the offsets
     ASSERT_EQ(this->camera.writeCount(row("OffsetX").address), 1u);
     ASSERT_EQ(this->camera.writeCount(row("OffsetY").address), 1u);
@@ -65,7 +67,8 @@ void CameraManagerTester::ParametersWritten() {
     // Frame rate 1 Hz with a scale register of 1000000: the register holds the period
     ASSERT_EQ(this->camera.getRegister(row("AcquisitionFrameRate").address), 1000000u);
     U32 raw = 0;
-    ASSERT_TRUE(RegisterTable::toRaw(row("ExposureTime"), 2500.0, this->camera.getRegister(row("ExposureTime").auxAddress), raw));
+    ASSERT_TRUE(RegisterTable::toRaw(row("ExposureTime"), 2500.0,
+                                     this->camera.getRegister(row("ExposureTime").auxAddress), raw));
     ASSERT_EQ(this->camera.getRegister(row("ExposureTime").address), raw);
 }
 
@@ -120,7 +123,8 @@ void CameraManagerTester::ParameterDuringCapture() {
 void CameraManagerTester::ReadBackChannels() {
     this->camera.setRegister(row("ReverseY").address, 1);
     this->camera.setRegister(row("BinningHorizontal").address, 2);
-    this->camera.setRegister(row("TriggerSource").address, RegisterTable::ENTRIES[row("TriggerSource").entryOffset + 1].value);
+    this->camera.setRegister(row("TriggerSource").address,
+                             RegisterTable::ENTRIES[row("TriggerSource").entryOffset + 1].value);
     this->startCapture(1);
     ASSERT_TLM_DeviceLinkThroughputLimit(0, 500000000u);
     ASSERT_TLM_PixelFormat(0, PixelFormat::BayerRG8);
@@ -132,10 +136,70 @@ void CameraManagerTester::ReadBackChannels() {
     ASSERT_TLM_AcquisitionFrameRate(0, 1.0);
     ASSERT_TLM_AcquisitionFrameRateEnable(0, true);
     ASSERT_TLM_ExposureAuto(0, AutoMode::Off);
+    ASSERT_TLM_GainAuto(0, AutoMode::Off);
     ASSERT_TLM_ExposureTime(0, 1000.0);
     ASSERT_TLM_Gain(0, 0.0);
     ASSERT_TLM_ResultingFrameRate(0, 2.0);
     ASSERT_TLM_PayloadSize(0, PAYLOAD);
+    this->requestStop();
+    // Every row: a register value of its own is read back on the row's own channel, once
+    for (U32 i = 0; i < RegisterTable::PARAMETER_COUNT; i++) {
+        const RegisterTable::Feature& feature = RegisterTable::PARAMETERS[i];
+        F64 unused = 0.0;
+        if (this->component.parameterValue(i, unused)) {
+            continue;  // written by the start: the register holds the parameter
+        }
+        switch (feature.type) {
+            case RegisterTable::FeatureType::ENUMERATION:
+                this->camera.setRegister(feature.address,
+                                         RegisterTable::ENTRIES[feature.entryOffset + (i % feature.entryCount)].value);
+                break;
+            case RegisterTable::FeatureType::BOOLEAN:
+                this->camera.setRegister(feature.address, i % 2);
+                break;
+            default:
+                this->camera.setRegister(feature.address, 16 + (4 * i));
+                break;
+        }
+    }
+    this->camera.setRegister(this->address("Width"), WIDTH);
+    this->camera.setRegister(this->address("Height"), HEIGHT);
+    // A channel is sent when its value changes: the last sample of each is the value of this start
+    this->startCapture(2);
+    U32 converted = 0;
+    U32 changed = 0;
+    for (U32 i = 0; i < RegisterTable::PARAMETER_COUNT; i++) {
+        const RegisterTable::Feature& feature = RegisterTable::PARAMETERS[i];
+        // The value expected is worked out here from the register the camera stand-in holds
+        const U32 raw = this->camera.getRegister(feature.address);
+        F64 expected = 0.0;
+        bool known = true;
+        if (feature.type == RegisterTable::FeatureType::ENUMERATION) {
+            known = false;
+            for (U32 entry = 0; entry < feature.entryCount; entry++) {
+                if (RegisterTable::ENTRIES[feature.entryOffset + entry].value == raw) {
+                    expected = static_cast<F64>(entry);
+                    known = true;
+                }
+            }
+        } else if (feature.type == RegisterTable::FeatureType::BOOLEAN) {
+            expected = (raw != 0) ? 1.0 : 0.0;
+        } else {
+            const U32 aux = RegisterTable::needsAux(feature) ? this->camera.getRegister(feature.auxAddress) : 0;
+            known = RegisterTable::fromRaw(feature, raw, aux, expected);
+        }
+        ASSERT_TRUE(known) << feature.name;
+        F64 last = 0.0;
+        const FwSizeType samples = this->readBackSamples(i, last);
+        ASSERT_GE(samples, 1u) << feature.name;
+        ASSERT_LE(samples, 2u) << feature.name;
+        ASSERT_DOUBLE_EQ(last, expected) << feature.name;
+        converted++;
+        changed += (samples == 2) ? 1 : 0;
+    }
+    ASSERT_EQ(converted, 72u);
+    // Most rows changed between the two starts, so a channel fed from another row's register would show
+    ASSERT_GT(changed, 40u);
 }
 
 void CameraManagerTester::ReadBackUnavailable() {
@@ -295,9 +359,30 @@ void CameraManagerTester::ImageProduct() {
         ASSERT_EQ(expected.size(), PAYLOAD);
         ASSERT_EQ(0, std::memcmp(this->pixelsOf(product), expected.data(), expected.size()));
         // Container: header, Info record, Pixels record, hash
-        ASSERT_EQ(product.getSize(), Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD +
-                                                                               CameraManager::SIZE_OF_Pixels_RECORD(PAYLOAD)));
+        ASSERT_EQ(product.getSize(),
+                  Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD +
+                                                            CameraManager::SIZE_OF_Pixels_RECORD(PAYLOAD)));
         ASSERT_EQ(this->productSendHistory->at(i).id, CameraManager::ContainerId::Image);
+        // The container read record by record: Info, then Pixels with its size, and nothing after
+        Fw::DpContainer container;
+        container.setBuffer(product);
+        ASSERT_EQ(container.deserializeHeader(), Fw::FW_SERIALIZE_OK);
+        const FwSizeType dataSize = container.getDataSize();
+        ASSERT_EQ(dataSize, CameraManager::SIZE_OF_Info_RECORD + CameraManager::SIZE_OF_Pixels_RECORD(PAYLOAD));
+        Fw::ExternalSerializeBuffer records(&product.getData()[Fw::DpContainer::DATA_OFFSET], dataSize);
+        records.setBuffLen(dataSize);
+        FwDpIdType recordId = 0;
+        ASSERT_EQ(records.deserializeTo(recordId), Fw::FW_SERIALIZE_OK);
+        ASSERT_EQ(recordId, this->component.getIdBase() + CameraManager::RecordId::Info);
+        ImageInfo info;
+        ASSERT_EQ(records.deserializeTo(info), Fw::FW_SERIALIZE_OK);
+        ASSERT_EQ(info.get_imageIndex(), i);
+        ASSERT_EQ(records.deserializeTo(recordId), Fw::FW_SERIALIZE_OK);
+        ASSERT_EQ(recordId, this->component.getIdBase() + CameraManager::RecordId::Pixels);
+        FwSizeStoreType pixelCount = 0;
+        ASSERT_EQ(records.deserializeTo(pixelCount), Fw::FW_SERIALIZE_OK);
+        ASSERT_EQ(pixelCount, PAYLOAD);
+        ASSERT_EQ(records.getDeserializeSizeLeft(), static_cast<FwSizeType>(PAYLOAD));
     }
     ASSERT_TLM_ImagesStored(this->tlmHistory_ImagesStored->size() - 1, 3);
     this->requestStop();
@@ -340,8 +425,19 @@ void CameraManagerTester::CaptureTime() {
     const Fw::Time atTrailer(TimeBase::TB_WORKSTATION_TIME, 0, 2222, 333);
     this->setTestTime(atTrailer);
     this->camera.queueStream(trailerOf(frame));
-    ASSERT_TRUE(this->pump([this]() { return this->productSendHistory->size() == 1; }));
+    // The reader takes the trailer and sends its message; nothing is dispatched until the time has moved on,
+    // so a time taken when the product is built would be the later one
+    bool arrived = false;
+    for (U32 i = 0; (i < 5000) && (not arrived); i++) {
+        arrived = this->component.m_queue.getMessagesAvailable() > 0;
+        if (not arrived) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+    }
+    ASSERT_TRUE(arrived);
+    ASSERT_EQ(this->productSendHistory->size(), 0u);
     this->setTestTime(Fw::Time(TimeBase::TB_WORKSTATION_TIME, 0, 3000, 0));
+    ASSERT_TRUE(this->pump([this]() { return this->productSendHistory->size() == 1; }));
     const Fw::Buffer& product = this->productSendHistory->at(0).buffer;
     const ImageInfo info = this->infoOf(product);
     ASSERT_EQ(info.get_captureTime().get_seconds(), 2222u);
@@ -403,7 +499,8 @@ void CameraManagerTester::DiscardWrongSize() {
         {DiscardReason::LEADER_SIZE, WIDTH + 2, WIDTH, [](FrameSpec& f) { f.width = WIDTH + 2; }},
         {DiscardReason::LEADER_SIZE, HEIGHT - 1, HEIGHT, [](FrameSpec& f) { f.height = HEIGHT - 1; }},
         {DiscardReason::LEADER_SIZE, 0x01080001u, BAYER_RG8, [](FrameSpec& f) { f.pixelFormat = 0x01080001u; }},
-        {DiscardReason::BLOCK_ID, 99, 0, [](FrameSpec& f) {
+        {DiscardReason::BLOCK_ID, 99, 0,
+         [](FrameSpec& f) {
              f.trailerBlockIdSet = true;
              f.trailerBlockId = 99;
          }},

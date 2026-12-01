@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "Fw/Types/Assert.hpp"
+#include "Os/RawTime.hpp"
 #include "Os/Task.hpp"
 
 namespace Blackfly {
@@ -27,7 +28,12 @@ constexpr U32 UsbTransport::CONTROL_WRITE_MS;
 constexpr U32 UsbTransport::INFO_SIZE;
 
 UsbTransport::UsbTransport()
-    : m_calls(nullptr), m_context(nullptr), m_handle(nullptr), m_transfersAllocated(0), m_abort(false), m_streamBusy(false) {
+    : m_calls(nullptr),
+      m_context(nullptr),
+      m_handle(nullptr),
+      m_transfersAllocated(0),
+      m_abort(false),
+      m_streamBusy(false) {
     (void)std::memset(this->m_serial, 0, sizeof this->m_serial);
     (void)std::memset(this->m_info, 0, sizeof this->m_info);
     (void)std::memset(this->m_transfers, 0, sizeof this->m_transfers);
@@ -107,6 +113,7 @@ TransportStatus UsbTransport::open() {
         }
     }
     for (U32 i = 0; (i < Cfg::USB_QUEUED_TRANSFERS) && ok; i++) {
+        this->m_transfers[i].lock = &this->m_transferLock;
         ok = this->m_calls->allocTransfer(found, STREAM_IN, &this->m_transfers[i]) == UsbCode::OK;
         if (ok) {
             this->m_transfers[i].pending = false;
@@ -188,14 +195,26 @@ TransportStatus UsbTransport::controlRead(U8* buffer, U32 capacity, U32 timeoutM
         return TransportStatus::TIMEOUT;
     }
     U32 actual = 0;
+    Os::RawTime before;
+    Os::RawTime after;
+    const Os::RawTime::Status beforeStatus = before.now();
     const TransportStatus status =
         fromCode(this->m_calls->bulkTransfer(this->m_handle, CONTROL_IN, buffer, capacity, &actual, timeoutMs));
+    const Os::RawTime::Status afterStatus = after.now();
+    // The time waited is reported on every outcome: the callers' time limits count answered reads too
+    U32 elapsedUs = 0;
+    if ((beforeStatus != Os::RawTime::OP_OK) || (afterStatus != Os::RawTime::OP_OK) ||
+        (after.getDiffUsec(before, elapsedUs) != Os::RawTime::OP_OK)) {
+        // No clock: charge the whole time limit
+        elapsedUs = timeoutMs * 1000u;
+    }
+    waitedMs = FW_MIN(elapsedUs / 1000u, timeoutMs);
     if (status == TransportStatus::OK) {
         length = actual;
     } else if (status == TransportStatus::TIMEOUT) {
         waitedMs = timeoutMs;
     } else {
-        // an error or a disconnect took no accountable time
+        // an error or a disconnect: the measured time stands
     }
     return status;
 }
@@ -207,31 +226,41 @@ bool UsbTransport::aborted() {
     return abort;
 }
 
+bool UsbTransport::ended(U32 index, UsbTransferEnd& end, U32& actual) {
+    FW_ASSERT(index < Cfg::USB_QUEUED_TRANSFERS, static_cast<FwAssertArgType>(index));
+    const UsbTransfer& transfer = this->m_transfers[index];
+    this->m_transferLock.lock();
+    const bool done = not transfer.pending;
+    end = transfer.end;
+    actual = transfer.actual;
+    this->m_transferLock.unLock();
+    return done;
+}
+
 bool UsbTransport::drain() {
     bool pending = false;
+    UsbTransferEnd end = UsbTransferEnd::FAILED;
+    U32 actual = 0;
     for (U32 i = 0; i < Cfg::USB_QUEUED_TRANSFERS; i++) {
-        if (this->m_transfers[i].pending) {
+        if (not this->ended(i, end, actual)) {
+            // A transfer that ended in the meantime refuses the cancel: its data is counted by the caller
             (void)this->m_calls->cancelTransfer(&this->m_transfers[i]);
             pending = true;
         }
     }
     for (U32 slice = 0; (slice < DRAIN_SLICES) && pending; slice++) {
+        // The result is not used: the loop ends on the transfers' own state
         (void)this->m_calls->handleEvents(this->m_context, EVENT_SLICE_MS);
         pending = false;
         for (U32 i = 0; i < Cfg::USB_QUEUED_TRANSFERS; i++) {
-            pending = pending || this->m_transfers[i].pending;
+            pending = (not this->ended(i, end, actual)) || pending;
         }
     }
     return not pending;
 }
 
-TransportStatus UsbTransport::runStream(U8* buffer,
-                                        U32 transferSize,
-                                        U32 count,
-                                        U32 final1,
-                                        U32 final2,
-                                        U32 timeoutMs,
-                                        U32& length) {
+TransportStatus
+UsbTransport::runStream(U8* buffer, U32 transferSize, U32 count, U32 final1, U32 final2, U32 timeoutMs, U32& length) {
     FW_ASSERT(buffer != nullptr);
     length = 0;
     if ((this->m_handle == nullptr) || (this->m_transfersAllocated != Cfg::USB_QUEUED_TRANSFERS)) {
@@ -242,18 +271,20 @@ TransportStatus UsbTransport::runStream(U8* buffer,
     this->m_lock.unLock();
     // Transfers in order: count of transferSize, then final1 and final2 when not zero
     const U32 total = count + ((final1 > 0) ? 1u : 0u) + ((final2 > 0) ? 1u : 0u);
-    U32 submitted = 0;      // transfers handed to the library
-    U32 consumed = 0;       // transfers whose data was counted, in order
-    U32 offset = 0;         // buffer offset of the next transfer to submit
-    U32 idleMs = 0;         // time with no transfer ended
+    U32 submitted = 0;  // transfers handed to the library
+    U32 consumed = 0;   // transfers whose data was counted, in order
+    U32 offset = 0;     // buffer offset of the next transfer to submit
+    U32 idleMs = 0;     // time with no transfer ended
     TransportStatus status = TransportStatus::OK;
     bool ended = false;
     const U32 maxPasses = (total + 1) * ((timeoutMs / EVENT_SLICE_MS) + 2);
-    for (U32 pass = 0; (pass < maxPasses) && (consumed < total) && (status == TransportStatus::OK) && (not ended); pass++) {
+    for (U32 pass = 0; (pass < maxPasses) && (consumed < total) && (status == TransportStatus::OK) && (not ended);
+         pass++) {
         // Queue as many transfers as the window holds
-        for (U32 q = submitted - consumed; (q < Cfg::USB_QUEUED_TRANSFERS) && (submitted < total) &&
-                                           (status == TransportStatus::OK); q++) {
-            const U32 size = (submitted < count) ? transferSize : (((submitted == count) && (final1 > 0)) ? final1 : final2);
+        for (U32 q = submitted - consumed;
+             (q < Cfg::USB_QUEUED_TRANSFERS) && (submitted < total) && (status == TransportStatus::OK); q++) {
+            const U32 size =
+                (submitted < count) ? transferSize : (((submitted == count) && (final1 > 0)) ? final1 : final2);
             status = fromCode(this->m_calls->submitTransfer(&this->m_transfers[submitted % Cfg::USB_QUEUED_TRANSFERS],
                                                             &buffer[offset], size));
             if (status == TransportStatus::OK) {
@@ -276,17 +307,20 @@ TransportStatus UsbTransport::runStream(U8* buffer,
         // Count the transfers that ended, in order
         bool progress = false;
         for (U32 q = consumed; (q < submitted) && (status == TransportStatus::OK) && (not ended); q++) {
-            const UsbTransfer& transfer = this->m_transfers[q % Cfg::USB_QUEUED_TRANSFERS];
-            if (transfer.pending) {
+            const U32 index = q % Cfg::USB_QUEUED_TRANSFERS;
+            UsbTransferEnd end = UsbTransferEnd::FAILED;
+            U32 actual = 0;
+            if (not this->ended(index, end, actual)) {
                 break;
             }
             progress = true;
-            switch (transfer.end) {
+            const U32 asked = this->m_transfers[index].length;
+            switch (end) {
                 case UsbTransferEnd::COMPLETED:
-                    length += FW_MIN(transfer.actual, transfer.length);
+                    length += FW_MIN(actual, asked);
                     consumed++;
                     // A short transfer ends the read early
-                    ended = transfer.actual < transfer.length;
+                    ended = actual < asked;
                     break;
                 case UsbTransferEnd::TIMED_OUT:
                 case UsbTransferEnd::CANCELLED:
@@ -312,8 +346,33 @@ TransportStatus UsbTransport::runStream(U8* buffer,
     if ((status == TransportStatus::OK) && (consumed < total) && (not ended)) {
         status = TransportStatus::TIMEOUT;
     }
-    if (not this->drain()) {
+    const bool drained = this->drain();
+    // A transfer can end with data while its cancel is in flight: that data was received and is counted,
+    // in order, so a frame part is never thrown away by a wait that ran out
+    bool more = drained && ((status == TransportStatus::TIMEOUT) || (status == TransportStatus::OK)) && (not ended);
+    for (U32 q = consumed; (q < submitted) && more; q++) {
+        const U32 index = q % Cfg::USB_QUEUED_TRANSFERS;
+        UsbTransferEnd end = UsbTransferEnd::FAILED;
+        U32 actual = 0;
+        (void)this->ended(index, end, actual);  // drained: every transfer has ended
+        const U32 asked = this->m_transfers[index].length;
+        const bool data = (end == UsbTransferEnd::COMPLETED) ||
+                          (((end == UsbTransferEnd::CANCELLED) || (end == UsbTransferEnd::TIMED_OUT)) && (actual > 0));
+        more = data;
+        if (data) {
+            length += FW_MIN(actual, asked);
+            consumed++;
+            ended = actual < asked;
+            more = not ended;
+        }
+    }
+    if (not drained) {
         status = TransportStatus::ERROR;
+    } else if ((status == TransportStatus::TIMEOUT) && ((consumed >= total) || ended)) {
+        // Everything asked for arrived after all
+        status = TransportStatus::OK;
+    } else {
+        // the status stands
     }
     this->m_lock.lock();
     this->m_streamBusy = false;
