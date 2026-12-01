@@ -22,7 +22,7 @@ Counted: CameraManagerParams.cpp is generated from the parameter table; the figu
   ------------------------------------------------------------------------------
   lines: 97.0% (1903 out of 1961)
   functions: 100.0% (132 out of 132)
-  branches: 76.8% (1479 out of 1927)
+  branches: 76.6% (1480 out of 1931)
 
 ------------------------------------------------------------------------------
                            GCC Code Coverage Report

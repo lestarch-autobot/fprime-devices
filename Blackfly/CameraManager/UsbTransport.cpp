@@ -363,7 +363,7 @@ UsbTransport::runStream(U8* buffer, U32 transferSize, U32 count, U32 final1, U32
         if (data) {
             length += FW_MIN(actual, asked);
             consumed++;
-            cut = end != UsbTransferEnd::COMPLETED;
+            cut = (end != UsbTransferEnd::COMPLETED) && (actual < asked);
             ended = (not cut) && (actual < asked);
             more = (not cut) && (not ended);
         }

@@ -65,6 +65,7 @@ void CameraManagerTester::StartSlices() {
     (void)dispatchOne(this->component);
     this->invoke_to_pingIn(0, 0x55);
     U32 worstSliceMs = 0;
+    U32 worstSlowWrites = 0;
     U32 slices = 0;
     bool pingBeforeEnd = false;
     for (U32 i = 0; (i < 10000) && (this->component.m_queue.getMessagesAvailable() > 0); i++) {
@@ -72,12 +73,17 @@ void CameraManagerTester::StartSlices() {
         // The time of one message: the answer waits the stand-in reports (it does not sleep for them) and
         // the real time, which holds the slow writes
         const U32 before = this->camera.totalWaitMs;
+        const U32 writesBefore = writes;
+        const bool slow = writes < 40;  // every write of this message is slow when it also ends at or under 40
         const auto begin = std::chrono::steady_clock::now();
         (void)dispatchOne(this->component);
         const U32 realMs = static_cast<U32>(
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count());
         const U32 usedMs = (this->camera.totalWaitMs - before) + realMs;
         worstSliceMs = (usedMs > worstSliceMs) ? usedMs : worstSliceMs;
+        if (slow && (writes <= 40) && ((writes - writesBefore) > worstSlowWrites)) {
+            worstSlowWrites = writes - writesBefore;
+        }
         slices += (usedMs > 0) ? 1 : 0;
         if ((this->fromPortHistory_pingOut->size() == 1) && this->component.m_start.active) {
             pingBeforeEnd = true;
@@ -86,6 +92,9 @@ void CameraManagerTester::StartSlices() {
     this->camera.onControl = nullptr;
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     ASSERT_GT(writes, 40u);
+    // While the writes are slow a slice ends on the clock: the third write of 100 ms passes 250 ms. Counted
+    // by acknowledgement waits alone (40 ms each) a slice would hold seven
+    ASSERT_EQ(worstSlowWrites, 3u);
     // A slice ends at the first exchange that brings its waits or its time to START_SLICE_MS: the worst one
     // is just under that, then one more write and the late answer
     ASSERT_LE(worstSliceMs, Cfg::START_SLICE_MS + Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS);
@@ -386,6 +395,8 @@ void CameraManagerTester::PendingAckInBudget() {
     const GenCpControl::TraceEntry& last =
         this->component.m_control.traceEntry(this->component.m_control.traceCount() - 1);
     ASSERT_EQ(last.pendingAcks, 3);
+    // The waits of the exchange add up to just under the limit
+    ASSERT_EQ(last.waitedMs, 4 * ((Cfg::ACK_WAIT_MAX_MS / 4) - 1));
     ASSERT_EQ(last.status, ControlStatus::OK);
 }
 

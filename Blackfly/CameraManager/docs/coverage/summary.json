@@ -94,9 +94,9 @@
             "function_total": 19,
             "function_covered": 19,
             "function_percent": 100.0,
-            "branch_total": 320,
-            "branch_covered": 258,
-            "branch_percent": 80.6
+            "branch_total": 324,
+            "branch_covered": 259,
+            "branch_percent": 79.9
         }
     ],
     "line_total": 2407,
@@ -105,7 +105,7 @@
     "function_total": 134,
     "function_covered": 134,
     "function_percent": 100.0,
-    "branch_total": 2317,
-    "branch_covered": 1841,
-    "branch_percent": 79.5
+    "branch_total": 2321,
+    "branch_covered": 1842,
+    "branch_percent": 79.4
 }
