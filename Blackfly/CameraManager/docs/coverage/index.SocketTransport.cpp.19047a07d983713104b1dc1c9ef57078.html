@@ -26,7 +26,7 @@
     </tr>
     <tr>
       <th scope="row">Date:</th>
-      <td>2026-12-01 22:58:45</td>
+      <td>2026-12-01 23:00:55</td>
     </tr>
   </table>
 </div>
@@ -70,8 +70,8 @@
       <th>Call count</th>
       <th>Block coverage</th>
     </tr>
-    <tr><td><a href="#l40">Blackfly::(anonymous namespace)::napUs(unsigned int) (line 40)</a></td><td>called 967 times</td><td>83.0%</td></tr>
-    <tr><td><a href="#l34">Blackfly::(anonymous namespace)::nowUs() (line 34)</a></td><td>called 5463 times</td><td>100.0%</td></tr>
+    <tr><td><a href="#l40">Blackfly::(anonymous namespace)::napUs(unsigned int) (line 40)</a></td><td>called 978 times</td><td>83.0%</td></tr>
+    <tr><td><a href="#l34">Blackfly::(anonymous namespace)::nowUs() (line 34)</a></td><td>called 5503 times</td><td>100.0%</td></tr>
     <tr><td><a href="#l47">Blackfly::SocketTransport::SocketTransport() (line 47)</a></td><td>called 110 times</td><td>85.0%</td></tr>
     <tr><td><a href="#l167">Blackfly::SocketTransport::beginRecord() (line 167)</a></td><td>called 265 times</td><td>97.0%</td></tr>
     <tr><td><a href="#l144">Blackfly::SocketTransport::close() (line 144)</a></td><td>called 140 times</td><td>100.0%</td></tr>
@@ -82,7 +82,7 @@
     <tr><td><a href="#l159">Blackfly::SocketTransport::info() const (line 159)</a></td><td>called 1 time</td><td>100.0%</td></tr>
     <tr><td><a href="#l155">Blackfly::SocketTransport::isOpen() const (line 155)</a></td><td>called 9 times</td><td>100.0%</td></tr>
     <tr><td><a href="#l84">Blackfly::SocketTransport::open() (line 84)</a></td><td>called 20 times</td><td>91.0%</td></tr>
-    <tr><td><a href="#l223">Blackfly::SocketTransport::pump(unsigned int) (line 223)</a></td><td>called 2366 times</td><td>86.0%</td></tr>
+    <tr><td><a href="#l223">Blackfly::SocketTransport::pump(unsigned int) (line 223)</a></td><td>called 2383 times</td><td>86.0%</td></tr>
     <tr><td><a href="#l365">Blackfly::SocketTransport::sendRecord(Blackfly::SocketTransport::Channel, Blackfly::SocketTransport::Kind, unsigned char const*, unsigned int) (line 365)</a></td><td>called 216 times</td><td>88.0%</td></tr>
     <tr><td><a href="#l475">Blackfly::SocketTransport::setStreamStopping(bool) (line 475)</a></td><td>called 7 times</td><td>100.0%</td></tr>
     <tr><td><a href="#l74">Blackfly::SocketTransport::setup(char const*, unsigned char*, unsigned int) (line 74)</a></td><td>called 20 times</td><td>72.0%</td></tr>
@@ -340,28 +340,28 @@
       <td class="lineno"><a id="l34" href="#l34">34</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">5463</td>
+      <td class="linecount coveredLine">5503</td>
       <td class="src coveredLine"><span class="n">U64</span><span class="w"> </span><span class="nf">nowUs</span><span class="p">()</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l35" href="#l35">35</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">5463</td>
+      <td class="linecount coveredLine">5503</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">timespec</span><span class="w"> </span><span class="n">ts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l36" href="#l36">36</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">5463</td>
+      <td class="linecount coveredLine">5503</td>
       <td class="src coveredLine"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">clock_gettime</span><span class="p">(</span><span class="n">CLOCK_MONOTONIC</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ts</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l37" href="#l37">37</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">5463</td>
+      <td class="linecount coveredLine">5503</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">U64</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ts</span><span class="p">.</span><span class="n">tv_sec</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000000u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">U64</span><span class="o">&gt;</span><span class="p">(</span><span class="n">ts</span><span class="p">.</span><span class="n">tv_nsec</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1000u</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -382,14 +382,14 @@
       <td class="lineno"><a id="l40" href="#l40">40</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">967</td>
+      <td class="linecount coveredLine">978</td>
       <td class="src coveredLine"><span class="kt">void</span><span class="w"> </span><span class="nf">napUs</span><span class="p">(</span><span class="n">U32</span><span class="w"> </span><span class="n">microseconds</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l41" href="#l41">41</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">967</td>
+      <td class="linecount coveredLine">978</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">timespec</span><span class="w"> </span><span class="n">ts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">long</span><span class="o">&gt;</span><span class="p">(</span><span class="n">microseconds</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000</span><span class="p">};</span></td>
     </tr>
     <tr class="source-line">
@@ -398,18 +398,18 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 1 taken 967 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 978 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">967</td>
+      <td class="linecount coveredLine">978</td>
       <td class="src coveredLine"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">nanosleep</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ts</span><span class="p">,</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l43" href="#l43">43</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">967</td>
+      <td class="linecount coveredLine">978</td>
       <td class="src coveredLine"><span class="p">}</span></td>
     </tr>
     <tr class="source-line">
@@ -1103,12 +1103,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 143 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 149 times.</div>
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">143</td>
+      <td class="linecount partialCoveredLine">149</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">U32</span><span class="w"> </span><span class="n">pass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">pass</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">Cfg</span><span class="o">::</span><span class="n">SOCKET_HELLO_WAIT_MS</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">PASSES_PER_MS</span><span class="p">);</span><span class="w"> </span><span class="n">pass</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -1118,13 +1118,13 @@
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
             <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="takenBranch">&check; Branch 4 taken 143 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 149 times.</div>
             <div class="takenBranch">&check; Branch 5 taken 16 times.</div>
-            <div class="takenBranch">&check; Branch 6 taken 127 times.</div>
+            <div class="takenBranch">&check; Branch 6 taken 133 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">143</td>
+      <td class="linecount partialCoveredLine">149</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_helloSeen</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -1155,11 +1155,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 126 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 132 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">127</td>
+      <td class="linecount coveredLine">133</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">nowUs</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">U64</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Cfg</span><span class="o">::</span><span class="n">SOCKET_HELLO_WAIT_MS</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000u</span><span class="p">))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -1182,11 +1182,11 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 126 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 132 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">126</td>
+      <td class="linecount coveredLine">132</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Pump</span><span class="w"> </span><span class="n">pumped</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">pump</span><span class="p">(</span><span class="n">Cfg</span><span class="o">::</span><span class="n">SOCKET_LOCK_POLL_MS</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -1195,14 +1195,14 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 125 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 131 times.</div>
             <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
             <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
-            <div class="takenBranch">&check; Branch 3 taken 125 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 131 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">126</td>
+      <td class="linecount partialCoveredLine">132</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">pumped</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">FAILED</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">pumped</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">BLOCKED</span><span class="p">))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -1993,7 +1993,7 @@
       <td class="lineno"><a id="l223" href="#l223">223</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">2366</td>
+      <td class="linecount coveredLine">2383</td>
       <td class="src coveredLine"><span class="n">SocketTransport</span><span class="o">::</span><span class="n">Pump</span><span class="w"> </span><span class="n">SocketTransport</span><span class="o">::</span><span class="n">pump</span><span class="p">(</span><span class="n">U32</span><span class="w"> </span><span class="n">pollMs</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -2003,11 +2003,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 4 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 2365 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 2382 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2366</td>
+      <td class="linecount coveredLine">2383</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_fd</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -2031,17 +2031,17 @@
           <summary class="linebranchSummary">6/8</summary>
           <div class="linebranchContents">
             <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="takenBranch">&check; Branch 4 taken 2366 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 2359 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 2383 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 2376 times.</div>
             <div class="takenBranch">&check; Branch 6 taken 7 times.</div>
             <div class="notTakenBranch">&cross; Branch 10 not taken.</div>
-            <div class="takenBranch">&check; Branch 11 taken 2359 times.</div>
+            <div class="takenBranch">&check; Branch 11 taken 2376 times.</div>
             <div class="takenBranch">&check; Branch 12 taken 2 times.</div>
-            <div class="takenBranch">&check; Branch 13 taken 2357 times.</div>
+            <div class="takenBranch">&check; Branch 13 taken 2374 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2366</td>
+      <td class="linecount partialCoveredLine">2383</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_broken</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_disconnected</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -2071,16 +2071,16 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">5/6</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 397 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 1960 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 410 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 1964 times.</div>
             <div class="notTakenBranch">&cross; Branch 9 not taken.</div>
-            <div class="takenBranch">&check; Branch 10 taken 397 times.</div>
+            <div class="takenBranch">&check; Branch 10 taken 410 times.</div>
             <div class="takenBranch">&check; Branch 11 taken 219 times.</div>
-            <div class="takenBranch">&check; Branch 12 taken 178 times.</div>
+            <div class="takenBranch">&check; Branch 12 taken 191 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2357</td>
+      <td class="linecount partialCoveredLine">2374</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(((</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_target</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Target</span><span class="o">::</span><span class="n">CONTROL_HOLD</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_controlHeld</span><span class="p">)</span><span class="w"> </span><span class="o">||</span></td>
     </tr>
     <tr class="source-line">
@@ -2089,23 +2089,23 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">5/6</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 792 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 1387 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 795 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 1388 times.</div>
             <div class="notTakenBranch">&cross; Branch 9 not taken.</div>
-            <div class="takenBranch">&check; Branch 10 taken 792 times.</div>
-            <div class="takenBranch">&check; Branch 11 taken 763 times.</div>
-            <div class="takenBranch">&check; Branch 12 taken 29 times.</div>
+            <div class="takenBranch">&check; Branch 10 taken 795 times.</div>
+            <div class="takenBranch">&check; Branch 11 taken 764 times.</div>
+            <div class="takenBranch">&check; Branch 12 taken 31 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2179</td>
+      <td class="linecount partialCoveredLine">2183</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="p">((</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_target</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Target</span><span class="o">::</span><span class="n">STREAM_HOLD</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_streamHeld</span><span class="p">))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l233" href="#l233">233</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">941</td>
+      <td class="linecount coveredLine">955</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">BLOCKED</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2119,21 +2119,21 @@
       <td class="lineno"><a id="l235" href="#l235">235</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">1416</td>
+      <td class="linecount coveredLine">1419</td>
       <td class="src coveredLine"><span class="w">    </span><span class="n">U8</span><span class="w"> </span><span class="n">scratch</span><span class="p">[</span><span class="n">DISCARD_CHUNK</span><span class="p">];</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l236" href="#l236">236</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">1416</td>
+      <td class="linecount coveredLine">1419</td>
       <td class="src coveredLine"><span class="w">    </span><span class="n">U8</span><span class="o">*</span><span class="w"> </span><span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l237" href="#l237">237</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">1416</td>
+      <td class="linecount coveredLine">1419</td>
       <td class="src coveredLine"><span class="w">    </span><span class="n">U32</span><span class="w"> </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2142,43 +2142,43 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">5/5</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 381 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 384 times.</div>
             <div class="takenBranch">&check; Branch 5 taken 219 times.</div>
-            <div class="takenBranch">&check; Branch 6 taken 29 times.</div>
+            <div class="takenBranch">&check; Branch 6 taken 31 times.</div>
             <div class="takenBranch">&check; Branch 7 taken 16 times.</div>
-            <div class="takenBranch">&check; Branch 8 taken 771 times.</div>
+            <div class="takenBranch">&check; Branch 8 taken 769 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">1416</td>
+      <td class="linecount coveredLine">1419</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_target</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l239" href="#l239">239</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">381</td>
+      <td class="linecount coveredLine">384</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="no">Target</span><span class="o">::</span><span class="no">NONE</span><span class="p">:</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l240" href="#l240">240</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">381</td>
+      <td class="linecount coveredLine">384</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_header</span><span class="p">[</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_headerLength</span><span class="p">];</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l241" href="#l241">241</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">381</td>
+      <td class="linecount coveredLine">384</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HEADER_SIZE</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_headerLength</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l242" href="#l242">242</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">381</td>
+      <td class="linecount coveredLine">384</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">break</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2213,28 +2213,28 @@
       <td class="lineno"><a id="l247" href="#l247">247</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">29</td>
+      <td class="linecount coveredLine">31</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="no">Target</span><span class="o">::</span><span class="no">STREAM_HOLD</span><span class="p">:</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l248" href="#l248">248</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">29</td>
+      <td class="linecount coveredLine">31</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_streamHold</span><span class="p">[</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_payloadRead</span><span class="p">];</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l249" href="#l249">249</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">29</td>
+      <td class="linecount coveredLine">31</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_payloadSize</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_payloadRead</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l250" href="#l250">250</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">29</td>
+      <td class="linecount coveredLine">31</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">break</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2269,28 +2269,28 @@
       <td class="lineno"><a id="l255" href="#l255">255</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">771</td>
+      <td class="linecount coveredLine">769</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">default</span><span class="o">:</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l256" href="#l256">256</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">771</td>
+      <td class="linecount coveredLine">769</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">destination</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">scratch</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l257" href="#l257">257</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">771</td>
+      <td class="linecount coveredLine">769</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">wanted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">FW_MIN</span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_payloadSize</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_payloadRead</span><span class="p">,</span><span class="w"> </span><span class="n">DISCARD_CHUNK</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l258" href="#l258">258</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">771</td>
+      <td class="linecount coveredLine">769</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">break</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2306,19 +2306,19 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 1415 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1418 times.</div>
             <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">1416</td>
+      <td class="linecount coveredLine">1419</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">wanted</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l261" href="#l261">261</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">1415</td>
+      <td class="linecount coveredLine">1418</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">struct</span><span class="w"> </span><span class="nc">pollfd</span><span class="w"> </span><span class="n">pfd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_fd</span><span class="p">,</span><span class="w"> </span><span class="n">POLLIN</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span></td>
     </tr>
     <tr class="source-line">
@@ -2327,11 +2327,11 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 1 taken 1415 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 1418 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">1415</td>
+      <td class="linecount coveredLine">1418</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">ready</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">::</span><span class="n">poll</span><span class="p">(</span><span class="o">&amp;</span><span class="n">pfd</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="k">static_cast</span><span class="o">&lt;</span><span class="kt">int</span><span class="o">&gt;</span><span class="p">(</span><span class="n">pollMs</span><span class="p">));</span></td>
     </tr>
     <tr class="source-line">
@@ -2340,19 +2340,19 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 118 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 121 times.</div>
             <div class="takenBranch">&check; Branch 1 taken 1297 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">1415</td>
+      <td class="linecount coveredLine">1418</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ready</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l264" href="#l264">264</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">118</td>
+      <td class="linecount coveredLine">121</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">IDLE</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2904,28 +2904,28 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 2752 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2763 times.</div>
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
-            <div class="takenBranch">&check; Branch 2 taken 2487 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 2498 times.</div>
             <div class="takenBranch">&check; Branch 3 taken 265 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2752</td>
+      <td class="linecount partialCoveredLine">2763</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">U32</span><span class="w"> </span><span class="n">pass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">(</span><span class="n">pass</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">maxPasses</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="k">not</span><span class="w"> </span><span class="n">done</span><span class="p">);</span><span class="w"> </span><span class="n">pass</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l328" href="#l328">328</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">2487</td>
+      <td class="linecount coveredLine">2498</td>
       <td class="src coveredLine"><span class="w">        </span><span class="kt">bool</span><span class="w"> </span><span class="n">nap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">false</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l329" href="#l329">329</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">2487</td>
+      <td class="linecount coveredLine">2498</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_readLock</span><span class="p">.</span><span class="n">lock</span><span class="p">();</span></td>
     </tr>
     <tr class="source-line">
@@ -2934,12 +2934,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 2223 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 264 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2222 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 276 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2487</td>
+      <td class="linecount coveredLine">2498</td>
       <td class="src coveredLine"><span class="w">        </span><span class="kt">bool</span><span class="o">&amp;</span><span class="w"> </span><span class="n">held</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">channel</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">CONTROL</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_controlHeld</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_streamHeld</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2948,12 +2948,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 2223 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 264 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2222 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 276 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2487</td>
+      <td class="linecount coveredLine">2498</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">U32</span><span class="w"> </span><span class="n">heldSize</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">channel</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">CONTROL</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_controlHeldSize</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_streamHeldSize</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2962,12 +2962,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 2223 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 264 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2222 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 276 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2487</td>
+      <td class="linecount coveredLine">2498</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">U8</span><span class="o">*</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">hold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">channel</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">CONTROL</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_controlHold</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_streamHold</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -2976,16 +2976,16 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">5/6</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 264 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 2223 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 276 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 2222 times.</div>
             <div class="notTakenBranch">&cross; Branch 5 not taken.</div>
-            <div class="takenBranch">&check; Branch 6 taken 264 times.</div>
+            <div class="takenBranch">&check; Branch 6 taken 276 times.</div>
             <div class="takenBranch">&check; Branch 7 taken 2 times.</div>
-            <div class="takenBranch">&check; Branch 8 taken 262 times.</div>
+            <div class="takenBranch">&check; Branch 8 taken 274 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2487</td>
+      <td class="linecount partialCoveredLine">2498</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">channel</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">STREAM</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_streamAborted</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3002,13 +3002,13 @@
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
-            <div class="takenBranch">&check; Branch 2 taken 2485 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 2496 times.</div>
             <div class="takenBranch">&check; Branch 3 taken 236 times.</div>
-            <div class="takenBranch">&check; Branch 4 taken 2249 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 2260 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2485</td>
+      <td class="linecount partialCoveredLine">2496</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">held</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3097,11 +3097,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 1 taken 9 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 2240 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 2251 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2249</td>
+      <td class="linecount coveredLine">2260</td>
       <td class="src coveredLine"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">nowUs</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">limitUs</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3122,14 +3122,14 @@
       <td class="lineno"><a id="l348" href="#l348">348</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">2240</td>
+      <td class="linecount coveredLine">2251</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="n">U64</span><span class="w"> </span><span class="n">leftMs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">((</span><span class="n">limitUs</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">nowUs</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">))</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1000u</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1u</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l349" href="#l349">349</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">2240</td>
+      <td class="linecount coveredLine">2251</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">const</span><span class="w"> </span><span class="n">Pump</span><span class="w"> </span><span class="n">pumped</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">pump</span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">U32</span><span class="o">&gt;</span><span class="p">(</span><span class="n">FW_MIN</span><span class="p">(</span><span class="n">leftMs</span><span class="p">,</span><span class="w"> </span><span class="n">Cfg</span><span class="o">::</span><span class="n">SOCKET_LOCK_POLL_MS</span><span class="p">)));</span></td>
     </tr>
     <tr class="source-line">
@@ -3139,11 +3139,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 0 taken 18 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 2222 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 2233 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2240</td>
+      <td class="linecount coveredLine">2251</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pumped</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">FAILED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3173,14 +3173,14 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">4/4</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 1298 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 942 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 25 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1295 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 956 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 22 times.</div>
             <div class="takenBranch">&check; Branch 3 taken 1273 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">2240</td>
+      <td class="linecount coveredLine">2251</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">nap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">pumped</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">BLOCKED</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">pumped</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">Pump</span><span class="o">::</span><span class="n">IDLE</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -3194,7 +3194,7 @@
       <td class="lineno"><a id="l356" href="#l356">356</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">2487</td>
+      <td class="linecount coveredLine">2498</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_readLock</span><span class="p">.</span><span class="n">unLock</span><span class="p">();</span></td>
     </tr>
     <tr class="source-line">
@@ -3203,21 +3203,21 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 967 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 978 times.</div>
             <div class="takenBranch">&check; Branch 1 taken 1520 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 967 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 978 times.</div>
             <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">2487</td>
+      <td class="linecount partialCoveredLine">2498</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nap</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="k">not</span><span class="w"> </span><span class="n">done</span><span class="p">))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l358" href="#l358">358</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">967</td>
+      <td class="linecount coveredLine">978</td>
       <td class="src coveredLine"><span class="w">            </span><span class="n">napUs</span><span class="p">(</span><span class="n">IDLE_NAP_US</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -3413,16 +3413,16 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">5/6</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 720 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 732 times.</div>
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
-            <div class="takenBranch">&check; Branch 2 taken 508 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 520 times.</div>
             <div class="takenBranch">&check; Branch 3 taken 212 times.</div>
-            <div class="takenBranch">&check; Branch 4 taken 506 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 518 times.</div>
             <div class="takenBranch">&check; Branch 5 taken 2 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">720</td>
+      <td class="linecount partialCoveredLine">732</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">U32</span><span class="w"> </span><span class="n">pass</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">(</span><span class="n">pass</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">total</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">SEND_WAIT_MS</span><span class="p">))</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">sent</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">total</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">TransportStatus</span><span class="o">::</span><span class="n">OK</span><span class="p">);</span><span class="w"> </span><span class="n">pass</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3432,11 +3432,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 4 taken 2 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 504 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 516 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">506</td>
+      <td class="linecount coveredLine">518</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_fd</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3464,7 +3464,7 @@
       <td class="lineno"><a id="l387" href="#l387">387</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">504</td>
+      <td class="linecount coveredLine">516</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">inHeader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sent</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">HEADER_SIZE</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -3474,11 +3474,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 0 taken 214 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 290 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 302 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">504</td>
+      <td class="linecount coveredLine">516</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">U8</span><span class="o">*</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inHeader</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="o">&amp;</span><span class="n">header</span><span class="p">[</span><span class="n">sent</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="o">&amp;</span><span class="n">payload</span><span class="p">[</span><span class="n">sent</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">HEADER_SIZE</span><span class="p">];</span></td>
     </tr>
     <tr class="source-line">
@@ -3488,11 +3488,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 0 taken 214 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 290 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 302 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">504</td>
+      <td class="linecount coveredLine">516</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">U32</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">inHeader</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span><span class="n">HEADER_SIZE</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sent</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="p">(</span><span class="n">total</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sent</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -3501,11 +3501,11 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 5 taken 504 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 516 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">504</td>
+      <td class="linecount coveredLine">516</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">ssize_t</span><span class="w"> </span><span class="n">put</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">::</span><span class="n">send</span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_fd</span><span class="p">,</span><span class="w"> </span><span class="n">from</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">MSG_NOSIGNAL</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">MSG_DONTWAIT</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -3515,11 +3515,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 0 taken 422 times.</div>
-            <div class="takenBranch">&check; Branch 1 taken 82 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 94 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">504</td>
+      <td class="linecount coveredLine">516</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">put</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3535,16 +3535,16 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">4/6</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 0 taken 82 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 94 times.</div>
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
             <div class="takenBranch">&check; Branch 3 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 4 taken 81 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 93 times.</div>
             <div class="notTakenBranch">&cross; Branch 6 not taken.</div>
             <div class="takenBranch">&check; Branch 7 taken 1 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">82</td>
+      <td class="linecount partialCoveredLine">94</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">put</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">((</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EAGAIN</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EINTR</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3554,11 +3554,11 @@
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 80 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 92 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">81</td>
+      <td class="linecount coveredLine">93</td>
       <td class="src coveredLine"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">nowUs</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">(</span><span class="k">static_cast</span><span class="o">&lt;</span><span class="n">U64</span><span class="o">&gt;</span><span class="p">(</span><span class="n">SEND_WAIT_MS</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1000u</span><span class="p">))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -3579,7 +3579,7 @@
       <td class="lineno"><a id="l397" href="#l397">397</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">80</td>
+      <td class="linecount coveredLine">92</td>
       <td class="src coveredLine"><span class="w">                </span><span class="k">struct</span><span class="w"> </span><span class="nc">pollfd</span><span class="w"> </span><span class="n">pfd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_fd</span><span class="p">,</span><span class="w"> </span><span class="n">POLLOUT</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span></td>
     </tr>
     <tr class="source-line">
@@ -3588,11 +3588,11 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 1 taken 80 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 92 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">80</td>
+      <td class="linecount coveredLine">92</td>
       <td class="src coveredLine"><span class="w">                </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="o">::</span><span class="n">poll</span><span class="p">(</span><span class="o">&amp;</span><span class="n">pfd</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -3617,7 +3617,7 @@
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">82</td>
+      <td class="linecount partialCoveredLine">94</td>
       <td class="src partialCoveredLine"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">put</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">((</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">EPIPE</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ECONNRESET</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">

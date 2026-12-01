@@ -53,7 +53,7 @@ TEST(CameraManager, StartBudget) {
 
 TEST(CameraManager, StartSlices) {
     REQUIREMENT("REQ-CamMgr-049");
-    COMMENT("With each exchange answered after 40 ms and one after 1000 ms, no startStep message uses more than 1250 ms of acknowledgement waits, measured in the transport stand-in, and a ping sent during the start is answered before the start ends.");
+    COMMENT("With each exchange answered after 40 ms, one after 1000 ms, and the first 40 control writes taking 100 ms each, no startStep message uses more than 1350 ms (answer waits measured in the transport stand-in plus real time), and a ping sent during the start is answered before the start ends.");
     Blackfly::CameraManagerTester tester;
     tester.StartSlices();
 }
@@ -168,7 +168,7 @@ TEST(CameraManager, ParameterDuringCapture) {
 
 TEST(CameraManager, ReadBackChannels) {
     REQUIREMENT("REQ-CamMgr-008");
-    COMMENT("After a start, each of the 72 read-back channels equals the value worked out in the test from the register the camera stand-in holds; the registers differ row by row.");
+    COMMENT("After a start, each of the 72 read-back channels equals the table's conversion (itself tested with literal values by Conversions) of the register the camera stand-in holds; the registers differ row by row.");
     Blackfly::CameraManagerTester tester;
     tester.ReadBackChannels();
 }
@@ -276,7 +276,7 @@ TEST(CameraManager, OpenFailure) {
 
 TEST(CameraManager, FaultedUntilStart) {
     REQUIREMENT("REQ-CamMgr-021");
-    COMMENT("After each fault kind the slot stays faulted, and a new start captures.");
+    COMMENT("After a fault of each of five kinds (open, control, stream, disconnect, image timeout) the slot stays faulted, and a new start captures.");
     Blackfly::CameraManagerTester tester;
     tester.FaultedUntilStart();
 }
@@ -592,7 +592,7 @@ TEST(CameraManager, UsbPayload) {
 TEST(CameraManager, UsbStreamReset) {
     REQUIREMENT("REQ-CamMgr-001");
     REQUIREMENT("REQ-CamMgr-013");
-    COMMENT("streamReset() cancels the queued transfers and clears the halt on 0x81; the stream read in progress returns timeout.");
+    COMMENT("streamReset() ends the stream read in progress, which cancels the queued transfers and returns timeout, and clears no halt; streamRecover() clears the halt on 0x81.");
     Blackfly::CameraManagerTester tester;
     tester.UsbStreamReset();
 }
@@ -608,7 +608,7 @@ TEST(CameraManager, RandomCapture) {
 }
 
 TEST(CameraManager, CheckerFixtures) {
-    COMMENT("The checkers of CM-1 and CM-2 (cm_check.py) pass their good fixture and fail each bad one: 12 known answers.");
+    COMMENT("The checkers of CM-1 and CM-2 (cm_check.py) pass their good fixture and fail each bad one: 12 known answers. Needs python3 on the test machine.");
     Blackfly::CameraManagerTester tester;
     tester.CheckerFixtures();
 }
@@ -636,7 +636,7 @@ TEST(CameraManager, DropsHoldTimeout) {
 
 TEST(CameraManager, SocketConnectBounded) {
     REQUIREMENT("REQ-CamMgr-046");
-    COMMENT("An open to a far end that listens and accepts no connection fails after SOCKET_HELLO_WAIT_MS (1000 ms), not later than 400 ms after it.");
+    COMMENT("An open to a far end that listens and accepts no connection fails after SOCKET_HELLO_WAIT_MS (1000 ms), not later than 400 ms after it; a RESET record that cannot be sent is reported.");
     Blackfly::CameraManagerTester tester;
     tester.SocketConnectBounded();
 }
