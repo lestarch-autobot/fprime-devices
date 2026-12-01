@@ -4,15 +4,15 @@
     "files": [
         {
             "filename": "Blackfly/CameraManager/CameraManager.cpp",
-            "line_total": 1015,
-            "line_covered": 984,
+            "line_total": 1035,
+            "line_covered": 1003,
             "line_percent": 96.9,
             "function_total": 57,
             "function_covered": 57,
             "function_percent": 100.0,
-            "branch_total": 961,
-            "branch_covered": 735,
-            "branch_percent": 76.5
+            "branch_total": 1000,
+            "branch_covered": 763,
+            "branch_percent": 76.3
         },
         {
             "filename": "Blackfly/CameraManager/CameraManagerParams.cpp",
@@ -64,15 +64,15 @@
         },
         {
             "filename": "Blackfly/CameraManager/SocketTransport.cpp",
-            "line_total": 323,
-            "line_covered": 308,
-            "line_percent": 95.4,
-            "function_total": 21,
-            "function_covered": 21,
+            "line_total": 330,
+            "line_covered": 315,
+            "line_percent": 95.5,
+            "function_total": 22,
+            "function_covered": 22,
             "function_percent": 100.0,
-            "branch_total": 309,
-            "branch_covered": 233,
-            "branch_percent": 75.4
+            "branch_total": 311,
+            "branch_covered": 235,
+            "branch_percent": 75.6
         },
         {
             "filename": "Blackfly/CameraManager/StreamFraming.cpp",
@@ -88,24 +88,24 @@
         },
         {
             "filename": "Blackfly/CameraManager/UsbTransport.cpp",
-            "line_total": 284,
-            "line_covered": 277,
-            "line_percent": 97.5,
-            "function_total": 18,
-            "function_covered": 18,
+            "line_total": 296,
+            "line_covered": 289,
+            "line_percent": 97.6,
+            "function_total": 19,
+            "function_covered": 19,
             "function_percent": 100.0,
-            "branch_total": 290,
-            "branch_covered": 236,
-            "branch_percent": 81.4
+            "branch_total": 320,
+            "branch_covered": 258,
+            "branch_percent": 80.6
         }
     ],
-    "line_total": 2368,
-    "line_covered": 2305,
+    "line_total": 2407,
+    "line_covered": 2343,
     "line_percent": 97.3,
-    "function_total": 132,
-    "function_covered": 132,
+    "function_total": 134,
+    "function_covered": 134,
     "function_percent": 100.0,
-    "branch_total": 2246,
-    "branch_covered": 1789,
-    "branch_percent": 79.7
+    "branch_total": 2317,
+    "branch_covered": 1841,
+    "branch_percent": 79.5
 }

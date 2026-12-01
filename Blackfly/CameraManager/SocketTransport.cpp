@@ -92,6 +92,8 @@ TransportStatus SocketTransport::open() {
     (void)std::memset(&address, 0, sizeof address);
     address.sun_family = AF_UNIX;
     (void)std::strncpy(address.sun_path, this->m_path, sizeof address.sun_path - 1);
+    // One time limit for the connect and the HELLO record together
+    const U64 start = nowUs();
     // The connect is limited in time: a far end that listens and does not accept must not hold the thread
     struct timeval limit = {static_cast<time_t>(Cfg::SOCKET_HELLO_WAIT_MS / 1000u),
                             static_cast<suseconds_t>((Cfg::SOCKET_HELLO_WAIT_MS % 1000u) * 1000u)};
@@ -116,7 +118,6 @@ TransportStatus SocketTransport::open() {
     this->m_streamHeld = false;
     this->m_info[0] = '\0';
     // The far end names itself first: wait for its HELLO record
-    const U64 start = nowUs();
     TransportStatus status = TransportStatus::TIMEOUT;
     for (U32 pass = 0; pass < (Cfg::SOCKET_HELLO_WAIT_MS * PASSES_PER_MS); pass++) {
         if (this->m_helloSeen) {
@@ -456,7 +457,19 @@ TransportStatus SocketTransport::streamReset() {
     this->m_streamAborted = true;
     this->m_streamHeld = false;
     this->m_readLock.unLock();
-    return this->sendRecord(STREAM, RESET, nullptr, 0);
+    const TransportStatus status = this->sendRecord(STREAM, RESET, nullptr, 0);
+    if (status != TransportStatus::OK) {
+        // A RESET record not sent whole leaves the far end out of step: the connection is not used again
+        this->m_readLock.lock();
+        this->m_broken = true;
+        this->m_readLock.unLock();
+    }
+    return status;
+}
+
+TransportStatus SocketTransport::streamRecover() {
+    // The RESET record did it
+    return TransportStatus::OK;
 }
 
 void SocketTransport::setStreamStopping(bool stopping) {

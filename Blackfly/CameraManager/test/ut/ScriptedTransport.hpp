@@ -52,6 +52,7 @@ class ScriptedTransport : public CameraTransport {
                                       U32 timeoutMs,
                                       U32& length) override;
     TransportStatus streamReset() override;
+    TransportStatus streamRecover() override { return TransportStatus::OK; }
     void setStreamStopping(bool stopping) override;
     const char* info() const override;
 

@@ -2,6 +2,7 @@
 // \title  CameraManager.cpp
 // \brief  Controls one camera slot: capture start, image products, capture stop
 // ======================================================================
+#include "Os/RawTime.hpp"
 #include "Blackfly/CameraManager/CameraManager.hpp"
 
 #include <cstring>
@@ -276,13 +277,20 @@ void CameraManager::writeChannels() {
 
 bool CameraManager::waitParked() {
     bool parked = false;
-    for (U32 waited = 0; (waited <= Cfg::READER_PARK_MS) && (not parked); waited++) {
+    Os::RawTime begin;
+    bool clock = begin.now() == Os::RawTime::OP_OK;
+    for (U32 pass = 0; (pass <= Cfg::READER_PARK_MS) && (not parked); pass++) {
         this->m_readerLock.lock();
         parked = not this->m_reader.release;
         this->m_readerLock.unLock();
-        if (not parked) {
-            (void)Os::Task::delay(Fw::TimeInterval(0, 1000));
+        // The wait is counted in time, not in sleeps: a sleep of 1 ms takes longer
+        Os::RawTime now;
+        U32 elapsedUs = 0;
+        clock = clock && (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(begin, elapsedUs) == Os::RawTime::OP_OK);
+        if (parked || (not clock) || (elapsedUs >= (Cfg::READER_PARK_MS * 1000u))) {
+            break;
         }
+        (void)Os::Task::delay(Fw::TimeInterval(0, 1000));
     }
     return parked;
 }
@@ -541,10 +549,22 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
     }
     const U32 before = this->m_start.waitedMs;
     this->m_start.sliceEnd = false;
+    // A slice ends on the acknowledgement waits it counted or on the time it took, whichever comes first:
+    // the time includes control writes, which the waits do not
+    Os::RawTime begin;
+    const bool clock = begin.now() == Os::RawTime::OP_OK;
+    U32 elapsedUs = 0;
     for (U32 op = 0; (op < MAX_OPS_PER_SLICE) && this->m_start.active && (not this->m_start.sliceEnd) &&
-                     ((this->m_start.waitedMs - before) < Cfg::START_SLICE_MS);
+                     ((this->m_start.waitedMs - before) < Cfg::START_SLICE_MS) &&
+                     (elapsedUs < (Cfg::START_SLICE_MS * 1000u));
          op++) {
         this->advance();
+        Os::RawTime now;
+        if ((not clock) || (now.now() != Os::RawTime::OP_OK) ||
+            (now.getDiffUsec(begin, elapsedUs) != Os::RawTime::OP_OK)) {
+            // No clock: one operation to a slice
+            elapsedUs = Cfg::START_SLICE_MS * 1000u;
+        }
     }
     if (this->m_start.active) {
         this->startStep_internalInterfaceInvoke(sequence);
@@ -856,7 +876,12 @@ void CameraManager::stepReset() {
     } else {
         ok = this->writeRegister(static_cast<U32>(this->m_sirm) + SIRM_CONTROL, 0);
         if (ok) {
-            const TransportStatus status = this->m_transport->streamReset();
+            TransportStatus status = this->m_transport->streamReset();
+            if (status == TransportStatus::OK) {
+                // Its time is the far end's: the slice ends here
+                status = this->m_transport->streamRecover();
+                this->m_start.sliceEnd = true;
+            }
             if (status != TransportStatus::OK) {
                 const GenCpControl::Result result = {fromTransport(status), 0, 0};
                 ok = this->noteExchange(static_cast<U32>(this->m_sirm) + SIRM_CONTROL, result);

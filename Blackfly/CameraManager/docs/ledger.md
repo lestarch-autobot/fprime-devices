@@ -159,7 +159,7 @@ Built and run on the development computer against nasa/fprime @ 433db6e. The ben
 | Item | Result |
 |---|---|
 | Unit tests | 88 of 88 pass (SDD section 8), sanitizers on (address, undefined, leak); 8 full runs and 30 more runs of `RandomCapture` without a failure |
-| Coverage | lines 97.3 percent (2305 of 2368), 97.0 percent (1865 of 1922) without the generated `CameraManagerParams.cpp`; branches 79.7 percent (1789 of 2246); every unit at or above 95 percent of lines; `docs/coverage/` |
+| Coverage | lines 97.3 percent (2343 of 2407), 97.0 percent (1903 of 1961) without the generated `CameraManagerParams.cpp`; branches 79.5 percent (1841 of 2317); every unit at or above 95 percent of lines; `docs/coverage/` |
 | Not in the coverage figure | `UsbCallsLibusb.cpp` (188 lines, hand-written calls into `libusb`, 0 percent unit coverage, needs a camera: CM-1) and `RegisterTableData.cpp` (generated constant data) |
 | Static memory, one instance | 1 079 192 bytes; socket slot adds 1 048 576 at `configure`; register table 57 296 bytes shared (SDD 3.10) |
 | Processor-heavy path | pixel copy into the product buffer: 47 ms per full-size image with the scripted transport (SDD 3.10) |
@@ -174,18 +174,21 @@ Design changes made in development, proposed to the project gate:
 | P24 | `UsbTransport` and `SocketTransport` are both members of every instance; `configure` selects one. The socket holding area (1 MiB) is the component's only allocation, made in `configure` for a socket slot. | No allocation after startup; a USB3 slot pays 1 448 bytes for the unused socket object. |
 | P25 | A GenCP exchange that ends with neither an answer nor a transport error (too many acknowledgements of other requests) reports `MALFORMED`. | The SDD named the limit but not the status. |
 | P26 | Component tests CM-1 to CM-3 are one disabled test of the unit-test executable (`BenchCapture`) plus `cm_check.py`, not tests of a deployment. CM-2 needs the file of the image the camera process sent; that file is not defined yet. | They can be run on one slot without the assembled deployment. |
-| P27 | The 95 percent target is a line target. Branch coverage is 79.7 percent; the branches not taken are mostly assertion and defensive paths [I]. No branch target is set. | SDD section 8 names lines only. |
+| P27 | The 95 percent target is a line target. Branch coverage is 79.5 percent; the branches not taken are mostly assertion and defensive paths [I]. No branch target is set. | SDD section 8 names lines only. |
 | P28 | Time limits of SDD 3.6 now count every blocking call. Stop: control write 100 ms + acknowledgement 1000 ms + stream reset 100 ms + reader wait 200 ms = 1400 ms (`STOP_MAX_MS`; was 1300 ms with write and reset uncounted and a 300 ms reader wait). Start slice: 250 + 100 + 1000 = 1350 ms (was 1250). Both stay under the 1500 ms of REQ-CamMgr-043 and 049; the build fails otherwise. A socket connect is limited to 1000 ms. A stop during a start closes the transport only when the reader has parked; otherwise the next start closes it. | Code review round 1: the limits left out the write, the reset and the connect; a close with the reader running is a race. No requirement text changed. |
 | P29 | Frames dropped for lack of a buffer set the image-timeout count to zero. `ImageTimeout` means the camera delivers nothing. | Code review round 1: a full store looked like a dead camera and faulted the slot. Reading of REQ-CamMgr-018 ("receiving no image"); the project gate may rule the other way. |
 | P30 | The `READ_BACK` step fails (`ControlFailed`, `MALFORMED`, address of the feature) when width, height or pixel format was not read back. | Code review round 1: frames were checked against a geometry of zero and every image discarded. |
 | P31 | `UsbTransfer` carries a lock; the completion callback and the reader take it. A payload transfer that ends with data while its cancel is in flight is counted. | Code review round 1: unsynchronised fields; a frame part thrown away at each 100 ms poll. |
 | P32 | Test `StartSlices` answers each exchange after 40 ms, not 100 ms. | The start makes 206 exchanges; at 100 ms each it runs past the 10 s budget of REQ-CamMgr-046. Observation for the gate [I]: a camera slower than 48 ms per exchange cannot start inside the budget. |
+| P33 | New transport operation `streamRecover()`: the USB clear-halt moved out of `streamReset()` into the `RESET` step of a capture start. The USB open and this clear-halt have no time limit set by the component; CM-3 measures them. A socket open is one 1000 ms limit for connect and HELLO together. | Code review round 2: a clear-halt to a camera that stopped answering made the stop longer than `STOP_MAX_MS`. REQ-CamMgr-049 for these two USB3 calls is shown on the bench, not by unit test [I: their time is seconds at worst]. |
+| P34 | A start slice ends on 250 ms of acknowledgement waits or 250 ms by the clock, whichever comes first. | Code review round 2: control writes were not counted, so one slice could hold the thread for 64 writes. `StartSlices` now shows 1350 ms with 100 ms writes. |
 
 Code review (separate reviewer sessions, local only; records in `docs/design-record/review-code-*-round-N.md`, answers in `review-code-response-round-N.md`):
 
 | Round | Flight code: must fix / could fix | Tests: must fix / could fix |
 |---|---|---|
 | 1 | 14 / 30 | 17 / 14 |
+| 2 | 1 / 5, 3 disagreements | 2 / 4, 3 disagreements |
 
 Static-analysis findings left open (flight code, 150 of them `magic-numbers`): see the notes of rows 3.3 to 3.37 in `docs/checklist.md`. Fixed in development: direct call of an internal port handler, unused `format` results, `snprintf`, pointer parameters without assertion, a divisor without assertion.
 

@@ -65,6 +65,7 @@ class TraceTransport final : public CameraTransport {
         return TransportStatus::TIMEOUT;
     }
     TransportStatus streamReset() override { return TransportStatus::OK; }
+    TransportStatus streamRecover() override { return TransportStatus::OK; }
     void setStreamStopping(bool) override {}
     const char* info() const override { return "trace"; }
 

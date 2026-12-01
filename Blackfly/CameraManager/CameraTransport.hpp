@@ -60,6 +60,10 @@ class CameraTransport {
     //! than the one reading the stream.
     virtual TransportStatus streamReset() = 0;
 
+    //! Make the stream channel ready for a new capture, after streamReset(). Called in a capture start only:
+    //! its time is the far end's, so it is not part of a capture stop.
+    virtual TransportStatus streamRecover() = 0;
+
     //! Tell the transport that the stream is being stopped (true) or released (false)
     virtual void setStreamStopping(bool stopping) = 0;
 

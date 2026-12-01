@@ -49,6 +49,7 @@ class UsbTransport final : public CameraTransport {
                                       U32 timeoutMs,
                                       U32& length) override;
     TransportStatus streamReset() override;
+    TransportStatus streamRecover() override;
     void setStreamStopping(bool stopping) override;
     const char* info() const override;
 

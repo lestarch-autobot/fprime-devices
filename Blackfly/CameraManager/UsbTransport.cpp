@@ -350,6 +350,7 @@ UsbTransport::runStream(U8* buffer, U32 transferSize, U32 count, U32 final1, U32
     // A transfer can end with data while its cancel is in flight: that data was received and is counted,
     // in order, so a frame part is never thrown away by a wait that ran out
     bool more = drained && ((status == TransportStatus::TIMEOUT) || (status == TransportStatus::OK)) && (not ended);
+    bool cut = false;  // a transfer was cancelled with part of its data: the wait did run out
     for (U32 q = consumed; (q < submitted) && more; q++) {
         const U32 index = q % Cfg::USB_QUEUED_TRANSFERS;
         UsbTransferEnd end = UsbTransferEnd::FAILED;
@@ -362,13 +363,14 @@ UsbTransport::runStream(U8* buffer, U32 transferSize, U32 count, U32 final1, U32
         if (data) {
             length += FW_MIN(actual, asked);
             consumed++;
-            ended = actual < asked;
-            more = not ended;
+            cut = end != UsbTransferEnd::COMPLETED;
+            ended = (not cut) && (actual < asked);
+            more = (not cut) && (not ended);
         }
     }
     if (not drained) {
         status = TransportStatus::ERROR;
-    } else if ((status == TransportStatus::TIMEOUT) && ((consumed >= total) || ended)) {
+    } else if ((status == TransportStatus::TIMEOUT) && (not cut) && ((consumed >= total) || ended)) {
         // Everything asked for arrived after all
         status = TransportStatus::OK;
     } else {
@@ -403,14 +405,24 @@ TransportStatus UsbTransport::streamReset() {
     bool busy = this->m_streamBusy;
     this->m_lock.unLock();
     // The stream read cancels its transfers itself: wait for it to end
-    for (U32 waited = 0; (waited < RESET_WAIT_MS) && busy; waited++) {
+    Os::RawTime begin;
+    bool clock = begin.now() == Os::RawTime::OP_OK;
+    for (U32 pass = 0; (pass < RESET_WAIT_MS) && busy && clock; pass++) {
         (void)Os::Task::delay(Fw::TimeInterval(0, 1000));
         this->m_lock.lock();
         busy = this->m_streamBusy;
         this->m_lock.unLock();
+        Os::RawTime now;
+        U32 elapsedUs = 0;
+        clock = (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(begin, elapsedUs) == Os::RawTime::OP_OK) &&
+                (elapsedUs < (RESET_WAIT_MS * 1000u));
     }
-    if (busy) {
-        return TransportStatus::TIMEOUT;
+    return busy ? TransportStatus::TIMEOUT : TransportStatus::OK;
+}
+
+TransportStatus UsbTransport::streamRecover() {
+    if (this->m_handle == nullptr) {
+        return TransportStatus::ERROR;
     }
     return fromCode(this->m_calls->clearHalt(this->m_handle, STREAM_IN));
 }

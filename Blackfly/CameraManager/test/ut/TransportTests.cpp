@@ -534,6 +534,8 @@ void CameraManagerTester::SocketConnectBounded() {
     ASSERT_GE(usedMs, static_cast<I64>(Cfg::SOCKET_HELLO_WAIT_MS) - 50);
     ASSERT_LE(usedMs, static_cast<I64>(Cfg::SOCKET_HELLO_WAIT_MS) + 400);
     ASSERT_FALSE(socket.transport.isOpen());
+    // A RESET record that cannot be sent is reported
+    ASSERT_NE(socket.transport.streamReset(), TransportStatus::OK);
     for (const int fd : clients) {
         (void)::close(fd);
     }
@@ -1027,8 +1029,10 @@ void CameraManagerTester::UsbStreamReset() {
     UsbTransport transport;
     transport.setup("01908168", SCRIPTED_USB);
     ASSERT_EQ(transport.open(), TransportStatus::OK);
-    // With no stream read in progress the halt is cleared at once
+    // The reset clears no halt: that is a call into the device, kept out of a capture stop
     ASSERT_EQ(transport.streamReset(), TransportStatus::OK);
+    ASSERT_TRUE(usb.script.haltsCleared.empty());
+    ASSERT_EQ(transport.streamRecover(), TransportStatus::OK);
     const std::vector<U8> halts = {0x81};
     ASSERT_EQ(usb.script.haltsCleared, halts);
     // After a reset a stream read returns at once until the stream is released
@@ -1060,8 +1064,8 @@ void CameraManagerTester::UsbStreamReset() {
     ASSERT_EQ(readStatus, TransportStatus::TIMEOUT);
     ASSERT_EQ(usb.script.cancels, Cfg::USB_QUEUED_TRANSFERS);
     ASSERT_TRUE(usb.script.queue.empty());
-    ASSERT_EQ(usb.script.haltsCleared.size(), 2u);
-    ASSERT_EQ(usb.script.haltsCleared.back(), 0x81u);
+    // Still the one halt cleared by streamRecover()
+    ASSERT_EQ(usb.script.haltsCleared.size(), 1u);
     ASSERT_LE(real, static_cast<long>(UsbTransport::RESET_WAIT_MS));
     transport.close();
 }
