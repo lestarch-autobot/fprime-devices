@@ -1,0 +1,21 @@
+------------------------------------------------------------------------------
+                           GCC Code Coverage Report
+Directory: ../fprime-devices
+------------------------------------------------------------------------------
+File                                         Lines     Exec  Cover   Missing
+------------------------------------------------------------------------------
+Blackfly/CameraSimulator/CameraCore.cpp        330      323    97%   106,306-307,309-312
+Blackfly/CameraSimulator/CameraCore.hpp         13       10    76%   39,39,74
+Blackfly/CameraSimulator/ImageRenderer.cpp
+                                               302      301    99%   53
+Blackfly/CameraSimulator/ImageRenderer.hpp
+                                                 1        1   100%
+Blackfly/CameraSimulator/Main.cpp               17       16    94%   21
+Blackfly/CameraSimulator/RegisterModel.cpp
+                                               247      244    98%   152,220,251
+Blackfly/CameraSimulator/RegisterModel.hpp
+                                                 2        2   100%
+Blackfly/CameraSimulator/Simulator.cpp         466      431    92%   62,216,234,287-288,291,297,305,309,322-323,337-339,348-349,367,371-373,383,386-388,412,473-474,483,506-507,551-552,619-620,635
+------------------------------------------------------------------------------
+TOTAL                                         1378     1328    96%
+------------------------------------------------------------------------------

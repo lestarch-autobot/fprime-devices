@@ -78,6 +78,15 @@ simulator. Every other row refines one of them. `Unit Test` is a test of `### Un
 A register the reference camera does not implement (HeartbeatTimeout, DeviceSoftwareInterfaceVersion,
 the IIDC2 address) is not in Table 1.
 
+The generated register table is the one CameraManager's model is generated from: every exposed
+camera feature, 142 of them (`pathfinder/genicam/blackfly_regtable.json` of branch
+`campaign/regtable` @ bf327cd). `tools/gen_registers.py` makes `RegisterTable.cpp` from it: 437
+registers, 2456 bytes of power-up values. Power-up values are the reference camera's register
+snapshot. 33 features (the auto-exposure limits, the auto-algorithm region, saturation,
+sharpening, colour transformation, defect correction) are not in that snapshot. Such a feature
+powers up as zero (an enumeration as its first entry), has no range check, accepts every entry,
+and reads back what was written.
+
 ### Table 2 — recorded traces of the reference camera
 
 | Trace (`Blackfly/pathfinder/truth/`) | Content |
@@ -269,6 +278,8 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Rate model: the frame period is the largest of the exposure time, the read-out time (linear in `Height`, fitted to the `06-rate` traces per pixel format) and `PayloadSize` divided by `DeviceLinkThroughputLimit`. With `AcquisitionFrameRateEnable` set, the period is not shorter than the `AcquisitionFrameRate` period.
 - `TimestampLatch` copies the device clock, nanoseconds since process start, into the latch value register.
 - Reads of the device description file answer from the `--genicam-zip` file when given; otherwise they are `UNMODELLED`.
+- `AcquisitionMode` `Continuous` runs until `AcquisitionStop`. `SingleFrame` ends the acquisition after one frame, `MultiFrame` after `AcquisitionFrameCount` frames.
+- The `AcquisitionFrameRate` register holds 125000000 divided by the rate. Its limits are the reference camera's: the lowest rate is 1 frame/s. A lower rate is made with software triggers.
 - With `TriggerMode` off, frames follow the rate model. With `TriggerMode` on and `TriggerSource` `Software`, each `TriggerSoftware` write queues one frame. With any other source no frame comes: the simulator has no trigger line.
 - On client disconnect every register returns to its power-up value.
 
@@ -276,7 +287,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 
 - A frame is a 52-byte leader (`U3VL`, block ID, payload type 0x0001, timestamp, pixel format, size, offset), the payload, and a 32-byte trailer (`U3VT`, block ID, status, valid payload size, line count).
 - The payload is split as the SIRM says: `count` transfers of the programmed size, then final transfer 1, then final transfer 2. No zero-length transfer is sent.
-- The first leader leaves 180 ms plus the exposure time after `AcquisitionStart`. Later frames start one frame period apart, on the monotonic clock.
+- The first leader leaves 180 ms plus the exposure time after `AcquisitionStart`. An `AcquisitionStart` within 100 ms of the `AcquisitionStop` that ended an acquisition, with no stream disable or RESET in between, is acknowledged 60 ms later (240 ms): the reference camera's start-stop-ordering trace shows it. Later frames start one frame period apart, on the monotonic clock.
 - The block ID counts frames. It continues over stop and start while the stream stays enabled. It restarts at 0 when the stream is enabled again.
 - The queue holds block ID and timestamp only. The image is rendered when its turn to be sent comes, so nine waiting frames cost no image memory.
 - A dropped frame leaves a gap in the block IDs and adds one to `TransferQueueOverflowCount`.
@@ -316,16 +327,25 @@ Each line is written and flushed before the answer is sent.
 
 ### Resources
 
-Targets now; measured in DEVELOPMENT by `ProcessFiveHz` and `ProcessNineInstances`, which report the figures.
+Budgets are the design targets. The measured column is the optimized (`Release`) program on the
+development machine, a virtual machine reporting 2400 MHz, with the unit tests `ProcessFiveHz`
+and `ProcessNineInstances`. It is above the 1.9 GHz of Table 9, so the figures are not for
+record; they are measured again on the test setup. The limits of the flight computer (4 GB,
+four processors at 1.9 GHz) are reported against, they do not stop a run.
 
-| Resource | Budget | How measured |
-|---|---|---|
-| Memory taken at startup | 73.4 MB image buffer, under 1 MB else | resident size read from `/proc/self/status`, in the `EXIT` log line |
-| Resident memory, full-size BayerRG8 | 26 MB an instance, 234 MB for nine | same |
-| Socket send buffer | 2 MiB, set at accept | `getsockopt` in the `CLIENT CONNECTED` line |
-| Processor time per full-size frame | 10 ms: redraw under 2 ms, 24.5 MB socket write under 8 ms | process CPU time divided by frames sent, in the `EXIT` line |
-| Processor share, one instance at 5 frames/s | 5 percent of one hardware thread | same |
-| Processor share, nine instances at Table 9 load | 11 percent of one hardware thread in total | same |
+| Resource | Budget | Measured | How measured |
+|---|---|---|---|
+| Memory taken at startup, default configuration | 73.4 MB image buffer, under 1 MB else | 78.7 MB address space, of it 73.4 MB image buffer; 4.0 MB resident before a client connects. Program file 344 kB (82 kB zero-initialized data) | `VmSize`, `VmRSS` of `/proc/<pid>/status`; `size` |
+| Resident memory, full-size BayerRG8 | 26 MB an instance, 234 MB for nine | 27.9 MB an instance, 251 MB for nine: 6 percent of 4 GB | resident size read from `/proc/self/status`, in the `EXIT` log line |
+| Socket send buffer | 2 MiB, set at accept | 2 MiB | `getsockopt` in the `CLIENT CONNECTED` line |
+| Processor time per full-size frame | 10 ms: redraw under 2 ms, 24.5 MB socket write under 8 ms | 12.5 ms alone, 13.3 to 14.9 ms with nine instances: over budget | process CPU time divided by frames sent, in the `EXIT` line |
+| Processor share, one instance at 5 frames/s | 5 percent of one hardware thread | 6.3 percent: over budget | same |
+| Processor share, nine instances at Table 9 load | 11 percent of one hardware thread in total | 14.3 percent of one thread, 3.6 percent of four: over budget | same |
+
+The one processor-heavy path is sending a frame: the stamp and mascot are redrawn and
+24.5 MB are written to the socket, 12.5 ms a frame. Nothing else takes more than a millisecond.
+The budgets were estimates; the measured cost is the socket copy, which the design cannot make
+smaller. No frame was dropped or late at either load.
 
 The instances run outside the memory group of the flight software and on hardware threads the test setup names. When an instance cannot keep its schedule it says so (`LATE`), so a late simulator is not taken for a slow client.
 
@@ -392,8 +412,11 @@ talk to it over its socket.
 | AckBacklog | With the stream write blocked, four commands leave the connection open; a fifth closes it, logged `BACKLOG`. | REQ-CamSim-041 |
 | ProcessStartupFailure | An unreadable `--genicam-zip` and a refused memory request each end startup with status 2. | REQ-CamSim-031 |
 | ProcessFiveHz | One instance, full-size BayerRG8, 5 frames/s for 60 s: every block ID arrives, overflow count 0. | REQ-CamSim-039 |
-| ProcessNineInstances | Nine instances at the Table 9 load for 60 s: every block ID arrives, overflow counts 0. | REQ-CamSim-040 |
+| ProcessNineInstances | Nine instances at the Table 9 load for 60 s, each frame asked for by a software trigger at the slot's rate: every block ID arrives, overflow counts 0. | REQ-CamSim-040 |
 | ProcessSigterm | SIGTERM removes the socket and ends the process with status 0 within 1 s. | REQ-CamSim-032 |
+| AcquisitionModes | `SingleFrame` sends one frame, `MultiFrame` `AcquisitionFrameCount` frames, then the acquisition ends. | REQ-CamSim-001 |
+| QueueDrops | With nine frames waiting a further frame is dropped: a block ID gap and one more in `TransferQueueOverflowCount`. | REQ-CamSim-001 |
+| ReferenceImages | The image of each slot at 1920 by 1200 RGB8Packed has the stored checksum. | REQ-CamSim-003 |
 
 Test sizes: 800 by 256, 1920 by 1200 and 5320 by 4600; the middle size also with offsets
 (1000, 800) and both reverse flags set.
@@ -409,6 +432,15 @@ figures. They record the processor frequency limit; above 1.9 GHz the result is 
 not for record. `ProcessFrameRate` runs at full-size BayerRG8 and checks an overflow count of 0. Its highest rate is the
 `AcquisitionFrameRate` maximum read back at that size and format. A refused memory request is
 made with a process memory limit.
+
+The tests build with the address sanitizer. A sanitizer build of the program is several times
+slower, so the tests take the program under test from `CAMSIM_UT_BINARY` when it is set: an
+optimized build. Without it the highest rate of `ProcessFrameRate` is reported as not run. The
+Table 9 rates are below the 1 frame/s minimum of `AcquisitionFrameRate`, so
+`ProcessNineInstances` sends one software trigger per frame, as CameraManager must at those
+rates. A `ProcessFrameRate` run with a `LATE` line is no evidence and is repeated, three runs at
+most. `ReferenceImages` compares slot images with checksums made by `tools/make_reference.py`;
+the pictures in `test/ut/reference/` are for a person to look at.
 
 `AckBacklog`: start acquisition at full size and read nothing until no `LEADER` line appears
 for two periods. Then send read commands without reading. `StopMidFrameRestart`: read the
@@ -437,7 +469,7 @@ use these names of that deployment: commands `cameraCoordinator.SET_ENABLE_MASK`
 | Test | Procedure | Pass |
 |---|---|---|
 | WireComparison | Start one simulator. Enable its slot, start capture, wait 5 s, stop capture, dump the control trace. | Same request sequence as `start-stop.trace`. Each acknowledgement equal in status and length. Simulator log: no `REJECTED` and no `UNMODELLED` line; at least one `FRAME` line; no `LEADER` line after the `AcquisitionStop` acknowledgement. |
-| AllParameters | Start one simulator. Set every numeric camera parameter to its default plus one register increment (minus one at the maximum) and every enumerated one to its next value. Start capture, wait 5 s, stop. | Capture started. Simulator log: no `REJECTED` and no `UNMODELLED` line; at least one `FRAME` line. |
+| AllParameters | Start one simulator. Set every numeric camera parameter to its default plus one register increment (minus one at the maximum) and every enumerated one to its next value. The values are `test/int/all_parameters.json`, made by `tools/gen_all_parameters.py`; it lists the parameters whose range holds one value. Start capture, wait 5 s, stop. | Capture started. Simulator log: no `REJECTED` and no `UNMODELLED` line; the `AcquisitionStart` write is logged accepted. No frame is asked for: the values turn the trigger mode on with a line source. |
 | ImageContent | Start ten simulators, slots 0 to 9. Start capture on all, wait 5 s, stop. Take the first and last stored product of each slot. | Every pair of slots: images differ in 25 percent of pixels or more outside the stamp box. Characters read from each image equal the product's `slot`, `blockId` and `cameraTimestamp` in milliseconds, and are 64 pixels high or more. Ten simulator logs: no `REJECTED` and no `UNMODELLED` line. |
 
 Test-setup note: `start-stop.trace` is recorded once, in DEVELOPMENT, by the same deployment
@@ -445,3 +477,5 @@ with one slot on the reference camera over USB3 (Blackfly S BFS-U3-244S8C, firmw
 2103.0.628.0) and every camera parameter at its default. It is committed as test data. Without
 it `WireComparison` is not run and REQ-CamSim-002 is reported unverified; `TraceReplay`
 compares against the other Table 2 traces.
+
+Component Development Checklist: [checklist.md](checklist.md)

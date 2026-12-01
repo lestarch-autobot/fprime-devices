@@ -173,3 +173,57 @@ Totals (must fix / could fix): requirements 0 / 6, design 1 / 3 and one routed, 
 | design-needs-human-adjudication:CameraSimulator | proposal P17 | unchanged |
 
 - P22: the whole mascot is required only in images of 1920 by 1200 or larger.
+
+## DEVELOPMENT lane, desk part
+
+Gate 1 passed by the project campaign. Skills read at `system-campaign-skills` @ 5b5e110.
+Built and tested on the development machine against nasa/fprime 433db6e. Nothing ran on the
+bench. No seed was requested and nothing ran for record.
+
+### Results
+
+| Item | Result |
+|---|---|
+| Unit tests | 41 of 41 pass: the 38 of the approved list plus `ReferenceImages`, `AcquisitionModes`, `QueueDrops`. Process tests take the optimized program (`CAMSIM_UT_BINARY`) |
+| Coverage | 96 percent of lines (1328 of 1378), 75 percent of branches (1114 of 1477); target 95 percent of lines. `docs/coverage/` |
+| Static memory, default configuration | 78.7 MB address space at startup (73.4 MB image buffer); 4.0 MB resident before a client connects; program file 344 kB |
+| Resident memory, full-size BayerRG8 | 27.9 MB an instance, 251 MB for nine |
+| Processor-heavy path | sending one full-size frame: 12.5 ms on a 2400 MHz virtual processor |
+| Processor share | 6.3 percent of one thread at 5 frames/s; 14.3 percent of one thread for nine instances at the Table 9 load |
+| Integration tests | written in `test/int/`; their checks pass offline (`test_checks_offline.py`); not run: they need the `Ldc` deployment |
+
+The coverage figures are of the sanitizer build, which runs every test but the highest rate
+of `ProcessFrameRate`. The measurements are of the optimized build. The machine reports
+2400 MHz, above the 1.9 GHz of Table 9: the figures are not for record.
+
+### Design changes made in DEVELOPMENT, proposals for the project gate
+
+- P23: the Table 9 rates of nine instances (0.4 to 2.0 frames/s) are below the 1 frame/s
+  minimum of the reference camera's `AcquisitionFrameRate`. The simulator keeps the camera's
+  limit. `ProcessNineInstances` sends one software trigger per frame. CameraManager must do
+  the same, or use `ExposureTime`, to reach those rates on the real camera too. For the project.
+- P24: an `AcquisitionStart` within 100 ms of the `AcquisitionStop` that ended an acquisition
+  is acknowledged 60 ms later. Taken from the reference camera's start-stop-ordering trace;
+  `TraceReplay` fails without it. The two numbers are fitted to one trace [I].
+- P25: `AcquisitionMode` `SingleFrame` and `MultiFrame` end the acquisition by themselves.
+  The SDD did not say so; the register is in the generated table and CameraManager can set it.
+- P26: the register table is now the 142-feature one of branch `campaign/regtable` @ bf327cd,
+  which CameraManager's model is generated from. The table on `blackfly-pathfinder` has 109;
+  with it 34 CameraManager parameters would be `UNMODELLED`. 33 features have no measured
+  power-up value: they power up as zero with no range check. A register snapshot of the
+  reference camera for them is needed before `WireComparison` can cover them. For the project.
+- P27: `AllParameters` no longer asks for a `FRAME` line. Its rule (every enumeration to the
+  next entry) turns the trigger mode on with a line source, so no frame comes. It asks for an
+  accepted `AcquisitionStart` instead. Three parameters keep their default because their range
+  holds one value: `BANDWIDTH_RESERVE`, `OFFSET_X`, `OFFSET_Y`.
+- P28: the processor budgets of the Resources table are exceeded (12.5 ms a frame against 10;
+  14.3 percent against 11). The cost is the copy of 24.5 MB into the socket. No frame was late
+  or dropped. Budgets kept, measurement reported, as the human ruled.
+- P29: the tests are built with the address sanitizer, whose program is several times slower.
+  Timing tests take the optimized program from `CAMSIM_UT_BINARY`. Without it the highest rate
+  of `ProcessFrameRate` is reported as not run.
+- P30: the `EXIT` log line counts records refused at the socket (bad header, cut short) in
+  `rejected`, with the refused commands.
+- P31: the trigger source enumeration values are the table's: `Software` 31, `Line0` 0.
+- P32: the reference pictures of `ReferenceImages` were looked at by the author only. A person
+  should look at `test/ut/reference/slot-N.png` before they count as approved.
