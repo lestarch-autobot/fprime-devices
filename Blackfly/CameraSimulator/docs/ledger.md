@@ -95,3 +95,215 @@ The simulator has no commands, events or channels. No name of the system plan wa
 ## Gate
 
 Approve SDD: handed to the project campaign. DEVELOPMENT not started.
+
+## Independent review, round 1 of 3
+
+Reviewer: a separate session. Records: `design-record/review-independent-req-round-1.md`,
+`review-independent-design-round-1.md`, `review-independent-plan-round-1.md`. Totals (must fix /
+could fix): requirements 6 / 6, design 5 / 6 and one routed, test design 6 / 6. Requirements are
+now REQ-CamSim-001 to 042.
+
+| Finding key | Answer | What changed |
+|---|---|---|
+| req-set-inconsistent:REQ-CamSim-020+REQ-CamSim-021 | closed | 020 holds at full size, outside the stamp box; small sizes in the out-of-scope table |
+| req-not-verifiable:REQ-CamSim-015 | closed | 015 names leaders leaving, with no frame waiting |
+| req-set-gap:"stand-in for the cameras" | closed | new 039, 040 and Table 9 (5 frames/s; nine instances 0.4 to 2.0 frames/s) |
+| req-set-no-fault-coverage:socket/ack-backlog | closed | new 041: four unsent acknowledgements, then the connection closes |
+| req-set-no-fault-coverage:startup/os-error | closed | 031 and 025 extended |
+| req-set-no-fault-coverage:control/length | closed | Table 3 rows: length mismatch answered as recorded; over-long gives no answer (P18) |
+| req-not-verifiable:REQ-CamSim-001 | closed | 001 names control messages and the reset record; test AllParameters |
+| req-unclear:REQ-CamSim-023 | closed | whole milliseconds; Integration Test added |
+| req-set-inconsistent:REQ-CamSim-004+REQ-CamSim-022 | declined | 004 is the owned top-level text; 022 is its measurable part |
+| req-set-out-of-scope:REQ-CamSim-033 | declined | row kept; memory is stated in the Resources table |
+| req-unclear:Introduction/datasheet | declined | vendor guide is not cited in this public repository; model and firmware are named |
+| req-set-gap:"mirroring the existing hardware behavior" | closed | waiver cites the request clause |
+| design-intent-mismatch:Image/stamp-width | closed | line 2 has nine index digits: 13 characters, 780 pixels; margins stated |
+| design-intent-mismatch:Image/slot-difference | closed | 020 at full size; mascot path clear of the stamp box |
+| design-margin-erosion:Process/cpu-budget | closed | Resources table with targets and measurement; per-frame copy removed; `LATE` log line |
+| design-intent-mismatch:Socket server/output-queue | closed | queue of four acknowledgements; worst delay one record |
+| design-intent-mismatch:Stream/in-flight-frame | closed | RESET abandons the frame at the next record boundary; 042 |
+| design-margin-erosion:Process/memory | closed | one buffer; Resources table; outside the flight software's memory group |
+| design-intent-mismatch:Image/recompute-time | closed | time reaches pixels through the stamp text; `cameraTimestamp` is the source |
+| design-intent-mismatch:Socket server/second-client | closed | accepted and closed, no HELLO |
+| design-fprime-anti-pattern:Socket server/sigpipe | closed | `MSG_NOSIGNAL`; `EPIPE` is a disconnect |
+| design-scope-creep:Startup arguments/tmp | declined | default kept: CameraManager's SDD uses it; `--socket` overrides it |
+| design-intent-mismatch:External References/pins | closed | pinned to `blackfly-design` @ 2c1a25a and skills @ 5b5e110 |
+| design-needs-human-adjudication:CameraSimulator | proposal P17 | |
+| plan-by-construction:ProcessFrameRate | closed | leader arrivals on the client's clock; 1, 5 and the highest rate |
+| plan-wrong-fail:WireComparison/frame-after-stop | closed | `LEADER` log line; the rule forbids a leader after the stop acknowledgement |
+| plan-gap:throughput | closed | ProcessFiveHz, ProcessNineInstances |
+| plan-gap:in-flight-frame | closed | StopMidFrameRestart |
+| plan-deployment:test/int | closed | the `Ldc` deployment, all slots on the socket transport; command names listed (P15 revised) |
+| plan-constants:sizes | closed | three Test sizes named; reference images looked at by a person before checksums are stored |
+| plan-unverified:WireComparison/trace-absent | closed | not run and reported unverified; recording parameters stated |
+| plan-gap:REQ-CamSim-001/all-parameters | closed | integration test AllParameters |
+| plan-gap:ImageContent/slot-0 | closed | ten instances, slots 0 to 9 |
+| plan-gap:ProcessSlowClient/nine | closed | nine frames and whole frames asserted |
+| plan-constants:ProcessLogFailure | closed | `/dev/full`; missing directory and over-long path |
+| plan-no-fault-menu:test/int | declined | proposal P19 |
+
+Proposals added:
+
+- P15 (revised): the integration tests run in the `Ldc` deployment with all ten slots on the socket transport. The project builds it.
+- P17: CameraSimulator stays a process and not a component, as the SSDD rules. The design as a whole is for the gate.
+- P18: a command longer than 1024 bytes, or a read count above 1012, gets no answer. The reference camera was not measured for these.
+- P19: no planted-fault menu for the integration tests of a test-support program.
+- P20: Table 9 takes its rates from the system plan (0.4 to 2.0 frames/s on nine slots, 5 frames/s on one). The processor and memory figures in the Resources table are targets, measured and reported in DEVELOPMENT; they do not stop development.
+- P21: the stamp's index is the block ID modulo 10^9.
+
+## Independent review, round 2 of 3
+
+Records: `design-record/review-independent-{req,design,plan}-round-2.md`, against `06b434a`.
+Totals (must fix / could fix): requirements 0 / 6, design 1 / 3 and one routed, test design 2 / 4.
+
+| Finding key | Answer | What changed |
+|---|---|---|
+| design-intent-mismatch:Image/slot-difference | closed | 037 and MascotPresent hold from 1920 by 1200; `k` and box height stated; out-of-scope row corrected |
+| plan-wrong-fail:AckBacklog | closed | stream write blocked first; four commands stay open, the fifth closes |
+| plan-wrong-fail:StopMidFrameRestart/block-id | closed | the stream enable bit is cleared and set before the start |
+| req-not-verifiable:REQ-CamSim-015/window | closed | mean over 10 s |
+| req-set-inconsistent:REQ-CamSim-023+Table 7 | closed | block ID modulo 10^9 |
+| req-not-verifiable:REQ-CamSim-025 | closed | nonzero only if the file cannot be written |
+| design-intent-mismatch:Socket server/unsent-ack | closed | "unsent" defined |
+| design-intent-mismatch:Stream/late-vs-camera | closed | `LATE` is a simulator fault; the run is not valid evidence |
+| plan-constants:AllParameters | closed | rule: default plus one increment, next enumerated value |
+| plan-constants:ProcessFrameRate/duration | closed | 10 s, mean, highest rate read back |
+| plan-environment:ProcessNineInstances/1.9GHz | closed | frequency limit recorded; above 1.9 GHz not for record |
+| req-set-inconsistent:REQ-CamSim-004+REQ-CamSim-022, req-set-out-of-scope:REQ-CamSim-033, req-unclear:Introduction/datasheet, design-scope-creep:Startup arguments/tmp, plan-no-fault-menu:test/int | declined | as in round 1 |
+| design-needs-human-adjudication:CameraSimulator | proposal P17 | unchanged |
+
+- P22: the whole mascot is required only in images of 1920 by 1200 or larger.
+
+## DEVELOPMENT lane, desk part
+
+Gate 1 passed by the project campaign. Skills read at `system-campaign-skills` @ 5b5e110.
+Built and tested on the development machine against nasa/fprime 433db6e. Nothing ran on the
+bench. No seed was requested and nothing ran for record.
+
+### Results
+
+| Item | Result |
+|---|---|
+| Unit tests | 44 of 44 pass with the optimized program (`CAMSIM_UT_BINARY`): the 38 of the approved list plus `ReferenceImages`, `AcquisitionModes`, `QueueDrops`, `StopAckOrder`, `TriggerModeOnWhileAcquiring`, `ProcessLongFrame`. The sanitizer build alone: 42 pass, the 2 load tests skipped |
+| Coverage | 96 percent of lines (1341 of 1394), 75 percent of branches (1128 of 1496); target 95 percent of lines. `docs/coverage/` |
+| Static memory, default configuration | 78.7 MB address space at startup (73.4 MB image buffer); 4.0 MB resident before a client connects; program file 344 kB |
+| Resident memory, full-size BayerRG8 | 27.9 MB an instance, 251 MB for nine |
+| Processor-heavy path | sending one full-size frame: 12.5 ms on a 2400 MHz virtual processor |
+| Processor share | 6.3 percent of one thread at 5 frames/s; 14.3 percent of one thread for nine instances at the Table 9 load |
+| Integration tests | written in `test/int/`; their checks pass offline (`test_checks_offline.py`); not run: they need the `Ldc` deployment |
+
+The coverage figures are of the sanitizer build, which runs every test but the highest rate
+of `ProcessFrameRate`. The measurements are of the optimized build. The machine reports
+2400 MHz, above the 1.9 GHz of Table 9: the figures are not for record.
+
+### Design changes made in DEVELOPMENT, proposals for the project gate
+
+- P23: the Table 9 rates of nine instances (0.4 to 2.0 frames/s) are below the 1 frame/s
+  minimum of the reference camera's `AcquisitionFrameRate`. The simulator keeps the camera's
+  limit. `ProcessNineInstances` sends one software trigger per frame. CameraManager must do
+  the same, or use `ExposureTime`, to reach those rates on the real camera too. For the project.
+- P24: an `AcquisitionStart` within 100 ms of the `AcquisitionStop` that ended an acquisition
+  is acknowledged 60 ms later. Taken from the reference camera's start-stop-ordering trace;
+  `TraceReplay` fails without it. The two numbers are fitted to one trace [I].
+- P25: `AcquisitionMode` `SingleFrame` and `MultiFrame` end the acquisition by themselves.
+  The SDD did not say so; the register is in the generated table and CameraManager can set it.
+- P26: the register table is now the 142-feature one of branch `campaign/regtable` @ bf327cd,
+  which CameraManager's model is generated from. The table on `blackfly-pathfinder` has 109;
+  with it 34 CameraManager parameters would be `UNMODELLED`. 33 features have no measured
+  power-up value: they power up as zero with no range check. A register snapshot of the
+  reference camera for them is needed before `WireComparison` can cover them. For the project.
+- P27: `AllParameters` no longer asks for a `FRAME` line. Its rule (every enumeration to the
+  next entry) turns the trigger mode on with a line source, so no frame comes. It asks for an
+  accepted `AcquisitionStart` instead. Three parameters keep their default because their range
+  holds one value: `BANDWIDTH_RESERVE`, `OFFSET_X`, `OFFSET_Y`.
+- P28: the processor budgets of the Resources table are exceeded (12.5 ms a frame against 10;
+  14.3 percent against 11). The cost is the copy of 24.5 MB into the socket. No frame was late
+  or dropped. Budgets kept, measurement reported, as the human ruled.
+- P29: the tests are built with the address sanitizer, whose program is several times slower.
+  Timing tests take the optimized program from `CAMSIM_UT_BINARY`. Without it the highest rate
+  of `ProcessFrameRate` is reported as not run.
+- P30: the `EXIT` log line counts records refused at the socket (bad header, cut short) in
+  `rejected`, with the refused commands.
+- P31: the trigger source enumeration values are the table's: `Software` 31, `Line0` 0.
+- P32: the reference pictures of `ReferenceImages` were looked at by the author only. A person
+  should look at `test/ut/reference/slot-N.png` before they count as approved.
+- P33: `ProcessFiveHz` and `ProcessNineInstances` are skipped without `CAMSIM_UT_BINARY`. A
+  sanitizer run of `ProcessFiveHz` logged one `LATE` frame; a load measurement of that build is
+  no evidence. The unit-test result of record is the run with the optimized program.
+- P34: A read count of 1013 to 1024 bytes is answered with 1012 bytes, and above 1024 with
+  0x8002. The approved Table 3 said "no answer; not measured". Making the code follow that row
+  broke `TraceReplay`: the reference camera's recorded trace answers such reads. Table 3 and
+  `NoAnswerTable` now follow the trace. This answers code-review finding
+  `correctness:RegisterModel::read/read-count-above-1012-answered` by a design change, not a
+  code change.
+- P35: New exit status 4 for a failed wait on the sockets (it was 0). A write takes effect
+  before its acknowledgement is queued, so no leader follows the acknowledgement of a stop.
+  TriggerMode set during an acquisition ends the free-running frames. An output pass that
+  ends at its 64-record limit is continued without waiting for input. New unit tests
+  `StopAckOrder`, `TriggerModeOnWhileAcquiring`, `ProcessLongFrame` (44 in all).
+  The loop serves the connected client before it accepts: a client that leaves and connects
+  again at once is not refused as a second client (`BadRecord` failed once that way).
+- P36: `tools/gen_registers.py` refuses any input but the register table of
+  `campaign/regtable` @ bf327cd, by SHA-256; the checksum is in the generated file's header.
+  The JSON itself is not copied into this directory.
+
+## Code review, round 1 of 3 (separate reviewer session, local only)
+
+Reviewed commit d28f2c2 against 28425ba. Records: `design-record/review-code-*-round-1.md`.
+Totals: 12 must fix, 26 could fix, nothing catastrophic.
+
+| Finding key | Answer | What changed |
+|---|---|---|
+| correctness:CameraCore::afterWrite/trigger-mode-on-while-acquiring | closed | TriggerMode set ends the free-running frames; test `TriggerModeOnWhileAcquiring` |
+| correctness:Simulator::pump/frame-stalls-after-64-records | closed | a pass that ends at its record limit is continued without waiting; test `ProcessLongFrame` fails without the fix (stopped after 109 records) |
+| correctness:CameraCore::handleCommand/leader-after-stop-ack | closed | the write takes effect before its acknowledgement is queued |
+| correctness:RegisterModel::read/read-count-above-1012-answered | disagree, SDD changed | the recorded trace answers such reads (`TraceReplay` fails otherwise); Table 3 corrected (P34) |
+| operational:Simulator::run/poll-failure-exits-zero | closed | exit status 4 (P35) |
+| test-quality:StopEndsFrames/harness-does-not-pump-on-ack | closed | harness takes stream records right after each acknowledgement; test `StopAckOrder` |
+| test-quality:NoAnswerTable/read-count-row-not-tested | closed | counts 1012, 1013, 1024, 1025 tested against the corrected Table 3 |
+| test-quality:StreamTests/trigger-on-and-long-frame-untested | closed | the two tests above |
+| test-quality:LoadTests/five-hz-and-nine-instances-not-as-specified | closed | reader pinned to threads 0 to 3, instances pinned, mean leader interval within 2 percent checked; a failed pin ends the child with status 126 |
+| test-quality:SlotsDiffer/not-full-size-per-format | closed | all six formats at full size |
+| stale-doc:sdd/startup-probe-logged-refused | closed | SDD sentence corrected |
+| maintainability:gen_registers.py/default-input-does-not-reproduce-table | closed | input pinned by SHA-256 (P36); regeneration gives the committed table |
+
+Could-fix taken: exit-status causes in the SDD; `ReferenceImages`
+named in the SDD; `-DFPRIME_PROJECT_ROOT` in the build comment; `count_frames` ignores
+DROPPED and ABANDONED lines; the reason for the function-static objects in `Main.cpp`;
+checked `setrlimit` and `sched_setaffinity` in the test harness. The other could-fix items
+are declined for this delivery: none changes behaviour CameraManager sees. Decimal-only
+arguments are declined: `--pixel-format` takes the hexadecimal PFNC code.
+
+## Checklist rows the tool marks NO (implementation stage)
+
+The analyzer judges the code as an F Prime component. Each row was read; what stays is stated.
+
+| Row | Finding | Disposition |
+|---|---|---|
+| 2.7, 5.4 | no sequence diagram, no typed ports, no dictionary | not an F Prime component (P17); the SDD has the message sequence as text and tables |
+| 3.3 | six loops without a fixed counter | each is bounded and says so in a comment: a binary search over 437 rows, copies that advance by at least one byte, a skip of at most two transfers |
+| 3.7 | `simulator` and `options` function-static in `main` | kept: the 73 MB image buffer and the state must not be on the stack; one instance for the process |
+| 3.16 | `rgb` not checked in `inkColour` | fixed: `FW_ASSERT` added; the row is YES at f5557c7 |
+| 3.17 | functions over 10 lines without an assertion | kept: they return a status or a bool to the caller |
+| 3.27 | divisors `periodNs`, `period` | `periodNs` is `FW_MAX(.., 1)`; `period` is 96 + 16 × slot, assertion added |
+| 3.28 | indexes `m_queueHead`, `rowPhase`, `powerUpOffset` | `m_queueHead` is kept modulo the depth; `rowPhase` is 0 or 1; `powerUpOffset` comes from the generated table, whose size the constructor asserts |
+| 3.34 | numbers in the leader and trailer layout | kept: byte offsets of the USB3 Vision leader and trailer, each beside its field name |
+| 3.35, 5.1 | `snprintf` | kept: it formats the message log into a fixed buffer; a host process has no F Prime events |
+| 3.36 | `char`, `int` in `main`, `argv` and text | kept: the types the C library and `main` fix |
+| 3.37 | static analysis | the sum of the rows above |
+| 5.3 | hardware run | close-out stage; the simulator runs on the host only |
+
+## Code review, round 2 of 3 (separate reviewer session, local only)
+
+Reviewed at 4fb20f1 by the same separate session. Result: 0 must fix, 25 could fix (20 carried
+from round 1 and declined above, 5 new), nothing catastrophic. All 12 round-1 must fix are
+verified closed; the read-count design change (P34) is accepted. The review loop ends here;
+round 3 is not needed. Records: `docs/design-record/review-code-*-round-2.md`.
+
+| New could fix | Answer | What changed |
+|---|---|---|
+| stale-doc:sdd/table3-read-count-row-cites-wrong-trace | closed | Table 3 names `03-gencp-status`, the counts measured (1013, 4000), and the 1024 boundary as a design choice |
+| maintainability:test/int/__pycache__/compiled-files-committed | closed | files removed; `test/int/.gitignore` added |
+| test-quality:NoAnswerTable/read-count-cut-not-asserted | declined | `TraceReplay` compares the 1013 answer byte for byte; 1024 is not measured |
+| test-quality:ProcessNineInstances/interval-follows-test-triggers | declined | rates below 1 frame/s need software triggers (P28); CPU time per frame and `LATE` lines are the simulator's own measures |
+| operational:Simulator::run/exit-status-4-untested | declined | a `ppoll` failure cannot be caused from outside the process without a test seam; judged by reading |
