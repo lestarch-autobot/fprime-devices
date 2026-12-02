@@ -311,6 +311,48 @@ TEST(Stream, StreamReset) {
     EXPECT_EQ(h.frames[0].trailerStatus(), 0u);
 }
 
+TEST(Stream, StopAckOrder) {
+    // The socket server sends stream records right after an acknowledgement: with frames waiting
+    // and none in flight, no leader may follow the acknowledgement of the stop
+    CoreHarness h;
+    h.setSize(PIXEL_BAYER_RG8, 800, 256);
+    h.setUpStream();
+    start(h);
+    h.advance(5 * h.core.registers().framePeriodNs());
+    ASSERT_GE(h.readValue(Addr::TRANSFER_QUEUE_CURRENT_BLOCK_COUNT), 4u);
+    h.pumpOnAck = true;
+    ASSERT_EQ(h.write(Addr::ACQUISITION_STOP, 1).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.leadersAfterAck, 0u);
+    // the same when the stream enable bit is cleared
+    h.pumpOnAck = false;
+    start(h);
+    h.advance(5 * h.core.registers().framePeriodNs());
+    ASSERT_GE(h.readValue(Addr::TRANSFER_QUEUE_CURRENT_BLOCK_COUNT), 4u);
+    h.pumpOnAck = true;
+    ASSERT_EQ(h.write(SIRM_CONTROL_ADDRESS, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.leadersAfterAck, 0u);
+}
+
+TEST(Stream, TriggerModeOnWhileAcquiring) {
+    CoreHarness h;
+    h.setSize(PIXEL_BAYER_RG8, 800, 256);
+    h.setUpStream();
+    ASSERT_EQ(h.write(Addr::TRIGGER_SOURCE, TRIGGER_SOURCE_SOFTWARE).status(), STATUS_SUCCESS);
+    start(h);
+    h.advanceDraining(3 * h.core.registers().framePeriodNs() + NS_PER_MS);
+    const size_t before = h.frames.size();
+    ASSERT_GE(before, 2u);
+    // free-running frames end when TriggerMode goes on
+    ASSERT_EQ(h.write(Addr::TRIGGER_MODE, 1).status(), STATUS_SUCCESS);
+    h.drain();
+    h.advanceDraining(TWO_SECONDS_NS);
+    EXPECT_EQ(h.frames.size(), before);
+    // each software trigger gives one frame
+    EXPECT_EQ(h.write(Addr::TRIGGER_SOFTWARE, 1).status(), STATUS_SUCCESS);
+    h.advanceDraining(TWO_SECONDS_NS);
+    EXPECT_EQ(h.frames.size(), before + 1);
+}
+
 TEST(Stream, SoftwareTrigger) {
     CoreHarness h;
     h.setSize(PIXEL_BAYER_RG8, 800, 256);

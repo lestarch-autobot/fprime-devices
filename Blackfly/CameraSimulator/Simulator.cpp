@@ -204,7 +204,7 @@ ExitStatus renderToFile(const Options& options, U8* image) {
 
 Simulator::Simulator()
     : m_image(nullptr), m_file(nullptr), m_logFd(-1), m_listenFd(-1), m_clientFd(-1), m_signalFd(-1), m_logFailed(false), m_recordsRejected(0),
-      m_closeRequested(false), m_bound(false), m_startNs(0), m_inBytes(0), m_inSkipped(0), m_ackHead(0), m_ackCount(0),
+      m_closeRequested(false), m_moreOutput(false), m_bound(false), m_startNs(0), m_inBytes(0), m_inSkipped(0), m_ackHead(0), m_ackCount(0),
       m_outHead(nullptr), m_outHeadBytes(0), m_outBody(nullptr), m_outBodyBytes(0), m_outDone(0), m_outIsStream(false),
       m_outActive(false) {
     (void)::memset(&this->m_options, 0, sizeof this->m_options);
@@ -511,6 +511,7 @@ void Simulator::readClient() {
 }
 
 void Simulator::pump() {
+    this->m_moreOutput = false;
     for (U32 records = 0; (records < MAX_RECORDS_PER_PUMP) && (this->m_clientFd >= 0); records++) {
         if (!this->m_outActive) {
             // Record boundary: acknowledgements go before stream records
@@ -560,6 +561,8 @@ void Simulator::pump() {
             this->m_ackCount--;
         }
     }
+    // The pass ended at its record limit: the loop comes back without waiting
+    this->m_moreOutput = (this->m_clientFd >= 0);
 }
 
 void Simulator::logExit() {
@@ -593,6 +596,7 @@ void Simulator::logExit() {
 
 ExitStatus Simulator::run() {
     bool terminate = false;
+    bool failed = false;
     while (!terminate && !this->m_logFailed) {  // ends on SIGTERM or a log fault
         struct pollfd fds[POLL_COUNT];
         fds[POLL_LISTEN].fd = this->m_listenFd;
@@ -607,7 +611,11 @@ ExitStatus Simulator::run() {
         const U64 deadline = this->m_core.nextDeadlineNs();
         struct timespec wait;
         struct timespec* timeout = nullptr;
-        if (deadline != NO_DEADLINE) {
+        if (this->m_moreOutput) {
+            wait.tv_sec = 0;
+            wait.tv_nsec = 0;
+            timeout = &wait;
+        } else if (deadline != NO_DEADLINE) {
             const U64 now = this->nowNs();
             const U64 left = (deadline > now) ? (deadline - now) : 0;
             wait.tv_sec = static_cast<time_t>(left / NS_PER_S);
@@ -617,17 +625,22 @@ ExitStatus Simulator::run() {
         const int ready = ::ppoll(fds, POLL_COUNT, timeout, nullptr);
         if ((ready < 0) && (errno != EINTR)) {
             this->logLine("FAULT poll failed");
+            failed = true;
             break;
         }
         if ((fds[POLL_SIGNAL].revents & POLLIN) != 0) {
             terminate = true;
             continue;
         }
-        if ((fds[POLL_LISTEN].revents & POLLIN) != 0) {
-            this->acceptClient();
-        }
+        // The client first: one that left and connects again at once is not refused as a second client
         if ((this->m_clientFd >= 0) && ((fds[POLL_CLIENT].revents & (POLLIN | POLLHUP | POLLERR)) != 0)) {
             this->readClient();
+            if (this->m_closeRequested) {
+                this->closeClient("CLIENT DISCONNECTED");
+            }
+        }
+        if ((fds[POLL_LISTEN].revents & POLLIN) != 0) {
+            this->acceptClient();
         }
         this->m_core.service(this->nowNs());
         this->pump();
@@ -636,7 +649,10 @@ ExitStatus Simulator::run() {
         }
     }
     this->logExit();
-    return this->m_logFailed ? EXIT_LOG : EXIT_OK;
+    if (this->m_logFailed) {
+        return EXIT_LOG;
+    }
+    return failed ? EXIT_FAULT : EXIT_OK;
 }
 
 }  // namespace CamSim

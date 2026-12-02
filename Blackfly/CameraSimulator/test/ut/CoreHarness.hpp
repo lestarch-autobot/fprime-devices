@@ -86,6 +86,8 @@ class CoreHarness : public CoreSink {
     CameraCore core;
     std::vector<Ack> acks;
     std::vector<std::string> log;
+    bool pumpOnAck;             //!< take stream records right after each acknowledgement, as the socket server does
+    U32 leadersAfterAck;        //!< leaders taken that way
     std::vector<Frame> frames;  //!< frames taken by advanceDraining() and drain()
     U64 nowNs;
     U16 requestId;

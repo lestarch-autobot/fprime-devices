@@ -43,7 +43,8 @@ def log_faults(lines):
 
 def count_frames(lines):
     """FRAME lines of frames sent whole."""
-    return sum(1 for _, text in lines if text.startswith("FRAME ") and " LATE " not in text)
+    marks = (" LATE ", " DROPPED", " ABANDONED")
+    return sum(1 for _, text in lines if text.startswith("FRAME ") and not any(mark in text for mark in marks))
 
 
 def starts_accepted(lines):

@@ -27,7 +27,7 @@ void storeLe(U8* bytes, U64 value, U32 count) {
     }
 }
 
-CoreHarness::CoreHarness(U32 slot) : nowNs(0), requestId(0), m_image(ImageRenderer::MAX_IMAGE_BYTES) {
+CoreHarness::CoreHarness(U32 slot) : pumpOnAck(false), leadersAfterAck(0), nowNs(0), requestId(0), m_image(ImageRenderer::MAX_IMAGE_BYTES) {
     this->core.init(slot, &this->m_image[0], this);
     this->core.powerUp(0);
 }
@@ -37,6 +37,12 @@ void CoreHarness::sendAck(const U8* bytes, U32 sizeBytes) {
     ack.bytes.assign(bytes, bytes + sizeBytes);
     ack.timeNs = this->nowNs;
     this->acks.push_back(ack);
+    std::vector<U8> record;
+    for (U32 i = 0; this->pumpOnAck && (i < 100000) && this->record(record); i++) {
+        if ((record.size() == LEADER_BYTES) && (loadLe(&record[0], 4) == PREFIX_LEADER)) {
+            this->leadersAfterAck++;
+        }
+    }
 }
 
 void CoreHarness::logLine(const char* text) {

@@ -87,7 +87,7 @@ class CameraCore {
 
     void acknowledge(U16 status, U16 ackCommand, U16 requestId, const U8* payload, U32 payloadBytes, U32 lengthField);
     void logMessage(U32 sizeBytes, U16 command, U16 requestId, U64 address, U32 count, Verdict verdict, U16 status, U32 ackBytes);
-    void afterWrite(U64 address, U32 value, U16 requestId, U64 nowNs);
+    void afterWrite(U64 address, U32 value, U64 nowNs);
     void startAcquisition(U64 nowNs);
     void stopAcquisition();
     void queueFrame(U64 nowNs);

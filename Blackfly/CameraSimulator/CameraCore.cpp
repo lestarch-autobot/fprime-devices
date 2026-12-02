@@ -177,14 +177,14 @@ void CameraCore::handleCommand(const U8* bytes, U32 sizeBytes, U64 nowNs) {
         this->service(nowNs);
         return;
     }
-    this->acknowledge(status, ackCommand, requestId, result, sizeof result, sizeof result);
+    // The write takes effect before its acknowledgement leaves: no leader follows the acknowledgement of a stop
     if ((status == STATUS_SUCCESS) && (dataBytes > 0)) {
-        this->afterWrite(address, static_cast<U32>(load(data, FW_MIN(dataBytes, 4u))), requestId, nowNs);
+        this->afterWrite(address, static_cast<U32>(load(data, FW_MIN(dataBytes, 4u))), nowNs);
     }
+    this->acknowledge(status, ackCommand, requestId, result, sizeof result, sizeof result);
 }
 
-void CameraCore::afterWrite(U64 address, U32 value, U16 requestId, U64 nowNs) {
-    (void)requestId;
+void CameraCore::afterWrite(U64 address, U32 value, U64 nowNs) {
     if (address == Addr::ACQUISITION_STOP) {
         this->m_lastStopNs = this->m_acquiring ? nowNs : this->m_lastStopNs;
         this->stopAcquisition();
@@ -206,6 +206,9 @@ void CameraCore::afterWrite(U64 address, U32 value, U16 requestId, U64 nowNs) {
         if (this->m_acquiring && software) {
             this->queueFrame(nowNs);
         }
+    } else if ((address == Addr::TRIGGER_MODE) && (value != 0)) {
+        // TriggerMode went on: free-running frames end; frames already queued are still sent
+        this->m_nextFrameNs = NO_DEADLINE;
     } else if (this->m_acquiring && (this->m_registers.get(Addr::TRIGGER_MODE) == 0) && (this->m_nextFrameNs == NO_DEADLINE)) {
         // TriggerMode went off while acquiring: free-running frames resume
         this->m_nextFrameNs = nowNs + this->m_registers.framePeriodNs();

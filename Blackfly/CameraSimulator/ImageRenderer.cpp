@@ -90,6 +90,7 @@ void ImageRenderer::init(U32 slot, U8* image) {
 
 void ImageRenderer::inkColour(U32 slot, Ink ink, U8 rgb[3]) {
     FW_ASSERT(slot < SLOT_COUNT, static_cast<FwAssertArgType>(slot));
+    FW_ASSERT(rgb != nullptr);
     // Every channel of every background colour differs between slots, so two slots differ
     // in each pixel format, not only in colour.
     switch (ink) {
@@ -123,6 +124,7 @@ void ImageRenderer::inkColour(U32 slot, Ink ink, U8 rgb[3]) {
 
 ImageRenderer::Ink ImageRenderer::backgroundInk(U32 slot, U32 sensorX, U32 sensorY) {
     const U32 period = periodOf(slot);
+    FW_ASSERT(period >= 2, static_cast<FwAssertArgType>(period));
     const U32 half = period / 2;
     const U32 u = sensorX % period;
     const U32 v = sensorY % period;

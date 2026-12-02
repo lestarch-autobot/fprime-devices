@@ -112,7 +112,9 @@ and reads back what was written.
 | command received while a pending command runs | 0x8007 BUSY |
 | wrong prefix, unknown command ID, or request-acknowledge flag clear | no answer |
 | length field that disagrees with the bytes sent, or reserved field not zero | answered as the well-formed command (recorded in `03b-gencp-malformed`) |
-| command longer than 1024 bytes, or read count above 1012 bytes | no answer; not measured on the reference camera |
+| command longer than 1024 bytes | no answer; not measured on the reference camera |
+| read count of 1013 to 1024 bytes | answered with 1012 bytes; the length field names the count asked for (recorded in `03b-gencp-malformed`) |
+| read count above 1024 bytes | 0x8002 INVALID_PARAMETER |
 
 ### Table 4 — identity
 
@@ -232,7 +234,7 @@ flowchart LR
 | `--genicam-zip PATH` | optional local copy of the device description zip, served at its manifest address |
 | `--render FILE` with `--index`, `--timestamp-ns`, `--pixel-format`, `--width`, `--height`, `--offset-x`, `--offset-y`, `--reverse-x`, `--reverse-y` | write one image to `FILE` and exit; no socket |
 
-Exit status: 0 after SIGTERM or a completed `--render`; 1 for a bad argument; 2 for a socket error at startup; 3 for a log write error.
+Exit status: 0 after SIGTERM or a completed `--render`; 1 for a bad argument; 2 for a startup failure (socket, memory, an unreadable `--genicam-zip` or `--render` file); 3 for a log write error; 4 for a failed wait on the sockets (`FAULT poll failed` in the log).
 
 ### Socket protocol
 
@@ -264,7 +266,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Any other channel, kind or direction, a wrong magic, or a length above the limit is a bad header.
 - Output is written one record at a time. Acknowledgements go first: one waits at most for the rest of the stream record being written, 1 MiB. The wait is zero only while the client reads the stream.
 - An acknowledgement is unsent while its write to the socket would block; that happens only while stream data the client does not read fills the socket. Four acknowledgements can wait. A command that would need a fifth closes the connection with a `CLIENT BACKLOG` log line. A client that reads its acknowledgements never gets there: GenCP allows one command at a time.
-- A second client is accepted and closed at once, with no HELLO, and logged `REFUSED`. The startup probe of another instance appears the same way.
+- A second client is accepted and closed at once, with no HELLO, and logged `REFUSED`. The startup probe of another instance connects and closes at once: with no client connected it is logged `CLIENT CONNECTED` and `CLIENT DISCONNECTED`, with a client connected `REFUSED`. A client that disconnects and connects again at once is served: the loop handles the connected client before it accepts.
 - Writes use `MSG_NOSIGNAL`. `EPIPE` or a reset connection is a client disconnect.
 - The SIRM payload transfer size register accepts at most 1048576, the value CameraManager uses on the camera, so no record exceeds the limit.
 - At startup the simulator tries to connect to an existing socket path. If nothing answers, the file is left over from a killed instance and is replaced. If something answers, startup fails with status 2.
@@ -403,6 +405,9 @@ talk to it over its socket.
 | ProcessSecondClient | A second client is closed without HELLO; the first still gets acknowledgements and frames. | REQ-CamSim-029 |
 | BadRecord | Each bad header kind and a record cut short is logged rejected and closes the connection. | REQ-CamSim-030 |
 | StreamReset | A stream reset record ends the acquisition and no queued frame arrives. | REQ-CamSim-034 |
+| StopAckOrder | With frames waiting and none being sent, no leader follows the acknowledgement of AcquisitionStop or of a stream-enable clear, when stream records are taken right after each acknowledgement. | REQ-CamSim-001 |
+| TriggerModeOnWhileAcquiring | TriggerMode set while frames run ends the free-running frames; a software trigger then gives one frame. | REQ-CamSim-001 |
+| ProcessLongFrame | A frame of 282 payload records (8192-byte transfers) arrives whole with nothing sent meanwhile. | REQ-CamSim-001 |
 | SoftwareTrigger | Five TriggerSoftware writes give five frames; none without a write. | REQ-CamSim-035 |
 | LineTrigger | With a line trigger source, no frame arrives in 2 s and control still answers. | REQ-CamSim-036 |
 | MascotPresent | At 1920 by 1200 and 5320 by 4600, each slot's image contains its whole mascot, clear of the stamp box. | REQ-CamSim-037 |
@@ -422,7 +427,7 @@ Test sizes: 800 by 256, 1920 by 1200 and 5320 by 4600; the middle size also with
 (1000, 800) and both reverse flags set.
 
 The stamp tests read characters with a reader in the test code that holds its own copy of the
-font. `SlotsDiffer` also compares ten stored reference images, one per slot at 1920 by 1200,
+font. `ReferenceImages` compares ten stored reference images, one per slot at 1920 by 1200,
 committed as picture files with their checksums after a person has looked at each one. So a
 renderer fault is not hidden by a matching fault in the checker.
 
@@ -435,7 +440,8 @@ made with a process memory limit.
 
 The tests build with the address sanitizer. A sanitizer build of the program is several times
 slower, so the tests take the program under test from `CAMSIM_UT_BINARY` when it is set: an
-optimized build. Without it the highest rate of `ProcessFrameRate` is reported as not run. The
+optimized build. Without it the highest rate of `ProcessFrameRate` is reported as not run, and `ProcessFiveHz` and
+`ProcessNineInstances` are skipped: a load measurement of the sanitizer build is no evidence. The
 Table 9 rates are below the 1 frame/s minimum of `AcquisitionFrameRate`, so
 `ProcessNineInstances` sends one software trigger per frame, as CameraManager must at those
 rates. A `ProcessFrameRate` run with a `LATE` line is no evidence and is repeated, three runs at

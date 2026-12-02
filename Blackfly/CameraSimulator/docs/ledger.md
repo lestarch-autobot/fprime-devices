@@ -184,8 +184,8 @@ bench. No seed was requested and nothing ran for record.
 
 | Item | Result |
 |---|---|
-| Unit tests | 41 of 41 pass: the 38 of the approved list plus `ReferenceImages`, `AcquisitionModes`, `QueueDrops`. Process tests take the optimized program (`CAMSIM_UT_BINARY`) |
-| Coverage | 96 percent of lines (1328 of 1378), 75 percent of branches (1114 of 1477); target 95 percent of lines. `docs/coverage/` |
+| Unit tests | 44 of 44 pass with the optimized program (`CAMSIM_UT_BINARY`): the 38 of the approved list plus `ReferenceImages`, `AcquisitionModes`, `QueueDrops`, `StopAckOrder`, `TriggerModeOnWhileAcquiring`, `ProcessLongFrame`. The sanitizer build alone: 42 pass, the 2 load tests skipped |
+| Coverage | 96 percent of lines (1341 of 1394), 75 percent of branches (1128 of 1496); target 95 percent of lines. `docs/coverage/` |
 | Static memory, default configuration | 78.7 MB address space at startup (73.4 MB image buffer); 4.0 MB resident before a client connects; program file 344 kB |
 | Resident memory, full-size BayerRG8 | 27.9 MB an instance, 251 MB for nine |
 | Processor-heavy path | sending one full-size frame: 12.5 ms on a 2400 MHz virtual processor |
@@ -227,3 +227,68 @@ of `ProcessFrameRate`. The measurements are of the optimized build. The machine 
 - P31: the trigger source enumeration values are the table's: `Software` 31, `Line0` 0.
 - P32: the reference pictures of `ReferenceImages` were looked at by the author only. A person
   should look at `test/ut/reference/slot-N.png` before they count as approved.
+- P33: `ProcessFiveHz` and `ProcessNineInstances` are skipped without `CAMSIM_UT_BINARY`. A
+  sanitizer run of `ProcessFiveHz` logged one `LATE` frame; a load measurement of that build is
+  no evidence. The unit-test result of record is the run with the optimized program.
+- P34: A read count of 1013 to 1024 bytes is answered with 1012 bytes, and above 1024 with
+  0x8002. The approved Table 3 said "no answer; not measured". Making the code follow that row
+  broke `TraceReplay`: the reference camera's recorded trace answers such reads. Table 3 and
+  `NoAnswerTable` now follow the trace. This answers code-review finding
+  `correctness:RegisterModel::read/read-count-above-1012-answered` by a design change, not a
+  code change.
+- P35: New exit status 4 for a failed wait on the sockets (it was 0). A write takes effect
+  before its acknowledgement is queued, so no leader follows the acknowledgement of a stop.
+  TriggerMode set during an acquisition ends the free-running frames. An output pass that
+  ends at its 64-record limit is continued without waiting for input. New unit tests
+  `StopAckOrder`, `TriggerModeOnWhileAcquiring`, `ProcessLongFrame` (44 in all).
+  The loop serves the connected client before it accepts: a client that leaves and connects
+  again at once is not refused as a second client (`BadRecord` failed once that way).
+- P36: `tools/gen_registers.py` refuses any input but the register table of
+  `campaign/regtable` @ bf327cd, by SHA-256; the checksum is in the generated file's header.
+  The JSON itself is not copied into this directory.
+
+## Code review, round 1 of 3 (separate reviewer session, local only)
+
+Reviewed commit d28f2c2 against 28425ba. Records: `design-record/review-code-*-round-1.md`.
+Totals: 12 must fix, 26 could fix, nothing catastrophic.
+
+| Finding key | Answer | What changed |
+|---|---|---|
+| correctness:CameraCore::afterWrite/trigger-mode-on-while-acquiring | closed | TriggerMode set ends the free-running frames; test `TriggerModeOnWhileAcquiring` |
+| correctness:Simulator::pump/frame-stalls-after-64-records | closed | a pass that ends at its record limit is continued without waiting; test `ProcessLongFrame` fails without the fix (stopped after 109 records) |
+| correctness:CameraCore::handleCommand/leader-after-stop-ack | closed | the write takes effect before its acknowledgement is queued |
+| correctness:RegisterModel::read/read-count-above-1012-answered | disagree, SDD changed | the recorded trace answers such reads (`TraceReplay` fails otherwise); Table 3 corrected (P34) |
+| operational:Simulator::run/poll-failure-exits-zero | closed | exit status 4 (P35) |
+| test-quality:StopEndsFrames/harness-does-not-pump-on-ack | closed | harness takes stream records right after each acknowledgement; test `StopAckOrder` |
+| test-quality:NoAnswerTable/read-count-row-not-tested | closed | counts 1012, 1013, 1024, 1025 tested against the corrected Table 3 |
+| test-quality:StreamTests/trigger-on-and-long-frame-untested | closed | the two tests above |
+| test-quality:LoadTests/five-hz-and-nine-instances-not-as-specified | closed | reader pinned to threads 0 to 3, instances pinned, mean leader interval within 2 percent checked; a failed pin ends the child with status 126 |
+| test-quality:SlotsDiffer/not-full-size-per-format | closed | all six formats at full size |
+| stale-doc:sdd/startup-probe-logged-refused | closed | SDD sentence corrected |
+| maintainability:gen_registers.py/default-input-does-not-reproduce-table | closed | input pinned by SHA-256 (P36); regeneration gives the committed table |
+
+Could-fix taken: exit-status causes in the SDD; `ReferenceImages`
+named in the SDD; `-DFPRIME_PROJECT_ROOT` in the build comment; `count_frames` ignores
+DROPPED and ABANDONED lines; the reason for the function-static objects in `Main.cpp`;
+checked `setrlimit` and `sched_setaffinity` in the test harness. The other could-fix items
+are declined for this delivery: none changes behaviour CameraManager sees. Decimal-only
+arguments are declined: `--pixel-format` takes the hexadecimal PFNC code.
+
+## Checklist rows the tool marks NO (implementation stage)
+
+The analyzer judges the code as an F Prime component. Each row was read; what stays is stated.
+
+| Row | Finding | Disposition |
+|---|---|---|
+| 2.7, 5.4 | no sequence diagram, no typed ports, no dictionary | not an F Prime component (P17); the SDD has the message sequence as text and tables |
+| 3.3 | six loops without a fixed counter | each is bounded and says so in a comment: a binary search over 437 rows, copies that advance by at least one byte, a skip of at most two transfers |
+| 3.7 | `simulator` and `options` function-static in `main` | kept: the 73 MB image buffer and the state must not be on the stack; one instance for the process |
+| 3.16 | `rgb` not checked in `inkColour` | fixed: `FW_ASSERT` added |
+| 3.17 | functions over 10 lines without an assertion | kept: they return a status or a bool to the caller |
+| 3.27 | divisors `periodNs`, `period` | `periodNs` is `FW_MAX(.., 1)`; `period` is 96 + 16 × slot, assertion added |
+| 3.28 | indexes `m_queueHead`, `rowPhase`, `powerUpOffset` | `m_queueHead` is kept modulo the depth; `rowPhase` is 0 or 1; `powerUpOffset` comes from the generated table, whose size the constructor asserts |
+| 3.34 | numbers in the leader and trailer layout | kept: byte offsets of the USB3 Vision leader and trailer, each beside its field name |
+| 3.35, 5.1 | `snprintf` | kept: it formats the message log into a fixed buffer; a host process has no F Prime events |
+| 3.36 | `char`, `int` in `main`, `argv` and text | kept: the types the C library and `main` fix |
+| 3.37 | static analysis | the sum of the rows above |
+| 5.3 | hardware run | close-out stage; the simulator runs on the host only |

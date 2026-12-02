@@ -303,7 +303,7 @@ bool inside(const ImageRect& box, U32 x, U32 y) {
 TEST(Image, SlotsDiffer) {
     const U64 blockId = 7;
     const U64 timestampNs = 1234567890ull;
-    // every format at 1920 by 1200; full size in the default format
+    // every format at 1920 by 1200 and at full size
     struct Case {
         U32 pixelFormat;
         U32 width;
@@ -312,8 +312,8 @@ TEST(Image, SlotsDiffer) {
     std::vector<Case> cases;
     for (U32 f = 0; f < FORMAT_COUNT; f++) {
         cases.push_back({FORMATS[f], 1920, 1200});
+        cases.push_back({FORMATS[f], SENSOR_WIDTH_PIXELS, SENSOR_HEIGHT_PIXELS});
     }
-    cases.push_back({PIXEL_BAYER_RG8, SENSOR_WIDTH_PIXELS, SENSOR_HEIGHT_PIXELS});
     for (size_t c = 0; c < cases.size(); c++) {
         SCOPED_TRACE(testing::Message() << std::hex << cases[c].pixelFormat << std::dec << " " << cases[c].width);
         std::vector<std::vector<U32>> images;

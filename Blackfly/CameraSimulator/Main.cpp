@@ -7,7 +7,8 @@
 #include "Blackfly/CameraSimulator/Simulator.hpp"
 
 int main(int argc, char* argv[]) {
-    // Static: the simulator holds the command and acknowledgement buffers
+    // Function-static on purpose: the simulator holds the command and acknowledgement buffers, too
+    // large for the stack; nothing else can reach these objects, and they are made once
     static Blackfly::CamSim::Simulator simulator;
     static Blackfly::CamSim::Options options;
     char message[128];

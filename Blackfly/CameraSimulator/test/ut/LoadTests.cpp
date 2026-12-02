@@ -4,6 +4,7 @@
 // ======================================================================
 #include <gtest/gtest.h>
 #include <poll.h>
+#include <sched.h>
 #include <signal.h>
 #include <unistd.h>
 #include <cstdio>
@@ -23,6 +24,29 @@ namespace {
 
 const U32 FRAME_TIME_NUMERATOR = 125000000;  // AcquisitionFrameRate register = this / frames per second
 
+//! Pins the test (the reading client) to hardware threads 0 to 3 for its lifetime
+class FourThreads {
+  public:
+    FourThreads() {
+        cpu_set_t four;
+        CPU_ZERO(&four);
+        for (U32 i = 0; i < 4; i++) {
+            CPU_SET(i, &four);
+        }
+        this->m_ok = (::sched_getaffinity(0, sizeof this->m_before, &this->m_before) == 0) && (::sched_setaffinity(0, sizeof four, &four) == 0);
+    }
+    ~FourThreads() {
+        if (this->m_ok) {
+            (void)::sched_setaffinity(0, sizeof this->m_before, &this->m_before);
+        }
+    }
+    bool ok() const { return this->m_ok; }
+
+  private:
+    cpu_set_t m_before;
+    bool m_ok;
+};
+
 std::string text(U64 value) {
     char buffer[32];
     (void)::snprintf(buffer, sizeof buffer, "%llu", static_cast<unsigned long long>(value));
@@ -39,7 +63,17 @@ struct Instance {
     U32 frames;
     U32 payloadSeen;
     U32 acks;
+    U32 leaders;
+    U64 firstLeaderUs;  //!< arrival of the first leader, on the test's clock
+    U64 lastLeaderUs;
     Record record;
+    //! Mean leader interval on the test's clock, within 2 percent of the period
+    void checkInterval(U64 periodUs) const {
+        ASSERT_GT(this->leaders, 1u);
+        const double meanUs = static_cast<double>(this->lastLeaderUs - this->firstLeaderUs) / static_cast<double>(this->leaders - 1);
+        EXPECT_NEAR(meanUs, static_cast<double>(periodUs), 0.02 * static_cast<double>(periodUs));
+        std::printf("[ MEASURED ] period %llu us: %u leaders, mean spacing %.1f us\n", static_cast<unsigned long long>(periodUs), this->leaders, meanUs);
+    }
     void start(U32 slot, I32 cpu = -1) {
         this->socket = this->dir.path("sim.sock");
         this->log = this->dir.path("sim.log");
@@ -47,6 +81,9 @@ struct Instance {
         this->frames = 0;
         this->payloadSeen = 0;
         this->acks = 0;
+        this->leaders = 0;
+        this->firstLeaderUs = 0;
+        this->lastLeaderUs = 0;
         this->sim.start({"--slot", text(slot), "--socket", this->socket, "--log", this->log}, 0, cpu);
         ASSERT_TRUE(this->client.connect(this->socket));
         Record hello;
@@ -99,6 +136,9 @@ bool pump(Instance& instance, U32 payloadBytes, U32 timeoutMs) {
     } else if ((record.payload.size() == LEADER_BYTES) && (loadLe(&record.payload[0], 4) == PREFIX_LEADER)) {
         EXPECT_EQ(loadLe(&record.payload[8], 8), instance.expectedBlockId);
         instance.expectedBlockId = loadLe(&record.payload[8], 8) + 1;
+        instance.lastLeaderUs = monotonicUs();
+        instance.firstLeaderUs = (instance.leaders == 0) ? instance.lastLeaderUs : instance.firstLeaderUs;
+        instance.leaders++;
         instance.payloadSeen = 0;
     } else if ((record.payload.size() == TRAILER_BYTES) && (loadLe(&record.payload[0], 4) == PREFIX_TRAILER)) {
         EXPECT_EQ(instance.payloadSeen, payloadBytes);
@@ -121,6 +161,34 @@ double cpuMhz() {
 }
 
 }  // namespace
+
+TEST(Process, ProcessLongFrame) {
+    // A frame of more records than one output pass writes (64) arrives whole without further input
+    Instance instance;
+    instance.start(4);
+    Client& client = instance.client;
+    client.setUp(PIXEL_BAYER_RG8, 1920, 1200);
+    const U32 payload = client.readRegister(Addr::PAYLOAD_SIZE).value();
+    const U32 transferSize = 8192;
+    ASSERT_EQ(client.writeRegister(SIRM_CONTROL_ADDRESS, 0).status(), STATUS_SUCCESS);
+    ASSERT_EQ(client.writeRegister(SIRM_TRANSFER_SIZE_ADDRESS, transferSize).status(), STATUS_SUCCESS);
+    ASSERT_EQ(client.writeRegister(SIRM_TRANSFER_COUNT_ADDRESS, payload / transferSize).status(), STATUS_SUCCESS);
+    ASSERT_EQ(client.writeRegister(SIRM_FINAL1_SIZE_ADDRESS, payload % transferSize).status(), STATUS_SUCCESS);
+    ASSERT_EQ(client.writeRegister(SIRM_CONTROL_ADDRESS, 1).status(), STATUS_SUCCESS);
+    ASSERT_GT(payload / transferSize, 200u);
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_MODE, 1).status(), STATUS_SUCCESS);  // SingleFrame
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_START, 1).status(), STATUS_SUCCESS);
+    // nothing is sent while the frame is read: leader, 282 transfers, trailer
+    U32 records = 0;
+    while ((instance.frames == 0) && (records < 1000)) {  // pump() checks the payload size at the trailer
+        ASSERT_TRUE(pump(instance, payload, 3000)) << "the frame stopped after " << records << " records";
+        records++;
+    }
+    EXPECT_EQ(instance.frames, 1u);
+    EXPECT_EQ(records, 2 + (payload + transferSize - 1) / transferSize);
+    instance.sim.signal(SIGTERM);
+    EXPECT_EQ(instance.sim.wait(2000), EXIT_OK);
+}
 
 TEST(Process, ProcessFrameRate) {
     const U32 DURATION_US = 10000000;
@@ -255,9 +323,15 @@ TEST(Process, ProcessSlowClient) {
 }
 
 TEST(Process, ProcessFiveHz) {
+    // A load measurement of the sanitizer build is no evidence: it needs the optimized program
+    if (::getenv("CAMSIM_UT_BINARY") == nullptr) {
+        GTEST_SKIP() << "set CAMSIM_UT_BINARY to an optimized blackfly-camsim";
+    }
     const U32 DURATION_US = 60000000;
+    const FourThreads pinned;
+    ASSERT_TRUE(pinned.ok());
     Instance instance;
-    instance.start(1);
+    instance.start(1, 0);
     instance.client.setUp(PIXEL_BAYER_RG8, SENSOR_WIDTH_PIXELS, SENSOR_HEIGHT_PIXELS);
     const U32 payloadBytes = instance.client.readRegister(Addr::PAYLOAD_SIZE).value();
     ASSERT_EQ(payloadBytes, SENSOR_WIDTH_PIXELS * SENSOR_HEIGHT_PIXELS);
@@ -271,15 +345,23 @@ TEST(Process, ProcessFiveHz) {
         }
         ASSERT_FALSE(::testing::Test::HasFailure());
     }
-    std::printf("[ MEASURED ] cpu MHz %.0f\n", cpuMhz());
+    const double mhz = cpuMhz();
+    std::printf("[ MEASURED ] cpu MHz %.0f%s\n", mhz, (mhz > 1900.0) ? ": above 1.9 GHz, not for record" : "");
+    instance.checkInterval(200000);
     instance.finish(295);
 }
 
 TEST(Process, ProcessNineInstances) {
+    // A load measurement of the sanitizer build is no evidence: it needs the optimized program
+    if (::getenv("CAMSIM_UT_BINARY") == nullptr) {
+        GTEST_SKIP() << "set CAMSIM_UT_BINARY to an optimized blackfly-camsim";
+    }
     const U32 DURATION_US = 60000000;
     const U32 COUNT = 9;
     const U32 TRIGGER_SOURCE_SOFTWARE = 31;
     const U32 payloadBytes = SENSOR_WIDTH_PIXELS * SENSOR_HEIGHT_PIXELS;
+    const FourThreads pinned;
+    ASSERT_TRUE(pinned.ok());
     Instance instances[COUNT];
     U64 periodUs[COUNT];
     U64 nextTriggerUs[COUNT];
@@ -337,6 +419,7 @@ TEST(Process, ProcessNineInstances) {
         EXPECT_EQ(instances[i].acks, triggers[i]);
         EXPECT_GE(triggers[i], static_cast<U32>((DURATION_US - 2000000) / periodUs[i]) - 1);
         total += instances[i].frames;
+        instances[i].checkInterval(periodUs[i]);
         instances[i].finish(triggers[i]);
     }
     EXPECT_GE(total, 610u);  // 10.8 frames/s for 58 s, less one frame per slot

@@ -11,7 +11,7 @@ namespace Blackfly {
 namespace CamSim {
 
 //! Exit statuses of the process
-enum ExitStatus : I32 { EXIT_OK = 0, EXIT_BAD_ARGUMENT = 1, EXIT_STARTUP = 2, EXIT_LOG = 3 };
+enum ExitStatus : I32 { EXIT_OK = 0, EXIT_BAD_ARGUMENT = 1, EXIT_STARTUP = 2, EXIT_LOG = 3, EXIT_FAULT = 4 };
 
 static const U32 RECORD_HEADER_BYTES = 8;
 static const U16 RECORD_MAGIC = 0x4253;
@@ -79,6 +79,7 @@ class Simulator : public CoreSink {
     bool m_logFailed;
     U32 m_recordsRejected;  //!< records refused at the socket: bad header or cut short
     bool m_closeRequested;
+    bool m_moreOutput;  //!< the last output pass ended at its record limit with records left
     bool m_bound;
     U64 m_startNs;
     // Input: one record header and at most one command more than the longest valid one

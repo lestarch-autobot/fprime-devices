@@ -92,22 +92,26 @@ void Sim::start(const std::vector<std::string>& arguments, U64 memoryLimitBytes,
 #if defined(__SANITIZE_ADDRESS__)
             // a sanitizer build reserves address space of its own: its allocator refuses the request instead.
             // A program named by CAMSIM_UT_BINARY is an optimized build without the sanitizer.
-            if (::getenv("CAMSIM_UT_BINARY") != nullptr) {
-                (void)::setrlimit(RLIMIT_AS, &limit);
+            if ((::getenv("CAMSIM_UT_BINARY") != nullptr) && (::setrlimit(RLIMIT_AS, &limit) != 0)) {
+                ::_exit(126);  // a limit that is not set would let the test pass for the wrong reason
             }
             char text[96];
             (void)::snprintf(text, sizeof text, "allocator_may_return_null=1:max_allocation_size_mb=%llu",
                              static_cast<unsigned long long>(memoryLimitBytes / (1024 * 1024)));
             (void)::setenv("ASAN_OPTIONS", text, 1);
 #else
-            (void)::setrlimit(RLIMIT_AS, &limit);
+            if (::setrlimit(RLIMIT_AS, &limit) != 0) {
+                ::_exit(126);
+            }
 #endif
         }
         if (cpu >= 0) {
             cpu_set_t set;
             CPU_ZERO(&set);
             CPU_SET(cpu, &set);
-            (void)::sched_setaffinity(0, sizeof set, &set);
+            if (::sched_setaffinity(0, sizeof set, &set) != 0) {
+                ::_exit(126);  // an instance that is not pinned is no load measurement
+            }
         }
         // the program's own output is not part of the test output
         const int null = ::open("/dev/null", O_WRONLY);

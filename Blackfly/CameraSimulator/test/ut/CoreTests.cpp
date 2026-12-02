@@ -336,6 +336,17 @@ TEST(Control, NoAnswerTable) {
     silent.push_back(CoreHarness::build(COMMAND_WRITEMEM, 8, CoreHarness::writeBody(Addr::WIDTH, std::vector<U8>(4, 0)), 0));
     silent.push_back(CoreHarness::build(COMMAND_WRITEMEM, 9, CoreHarness::writeBody(Addr::WIDTH, std::vector<U8>(1020, 0))));  // 1040 bytes
     silent.push_back(std::vector<U8>(4096, 0x55));
+    // A read count above what one acknowledgement carries is answered, cut to 1012 bytes, as recorded;
+    // above the command buffer size it is refused
+    const U16 counts[4] = {1012, 1013, 1024, 1025};
+    for (U32 i = 0; i < 4; i++) {
+        ASSERT_EQ(h.send(CoreHarness::build(COMMAND_READMEM, 13, CoreHarness::readBody(Addr::WIDTH, counts[i]))), 1u) << counts[i];
+        EXPECT_LE(h.acks.back().bytes.size(), GENCP_HEADER_BYTES + 1012u) << counts[i];
+        if (counts[i] == 1025) {
+            EXPECT_EQ(h.acks.back().status(), STATUS_INVALID_PARAMETER);
+        }
+        h.acks.clear();
+    }
     for (size_t i = 0; i < silent.size(); i++) {
         const U32 rejected = h.core.verdictCount(VERDICT_REJECTED);
         EXPECT_EQ(h.send(silent[i]), 0u) << i;
