@@ -98,8 +98,10 @@ class RegisterModel {
     static U32 find(U64 address);
     //! Check one feature value against its current limits
     GenCpStatus check(const FeatureDef& feature, U32 address, U32 raw) const;
-    //! Recompute dependent limits, PayloadSize and the frame-rate registers
+    //! Recompute dependent limits, PayloadSize, the frame-rate registers and the locks that follow a mode
     void recompute();
+    //! Set or clear the locked flag of the feature whose flags register is at `flagsAddress`
+    void setLocked(U32 flagsAddress, bool locked);
 
     U8 m_store[STORE_CAPACITY];
     const U8* m_file;

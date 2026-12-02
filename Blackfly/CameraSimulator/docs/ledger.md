@@ -307,3 +307,7 @@ round 3 is not needed. Records: `docs/design-record/review-code-*-round-2.md`.
 | test-quality:NoAnswerTable/read-count-cut-not-asserted | declined | `TraceReplay` compares the 1013 answer byte for byte; 1024 is not measured |
 | test-quality:ProcessNineInstances/interval-follows-test-triggers | declined | rates below 1 frame/s need software triggers (P28); CPU time per frame and `LATE` lines are the simulator's own measures |
 | operational:Simulator::run/exit-status-4-untested | declined | a `ppoll` failure cannot be caused from outside the process without a test seam; judged by reading |
+
+## System bench (LDC stage 2)
+
+- Found on the LDC bench: `CameraManager` raised `ParameterLocked` for ExposureTime, Gain and AcquisitionFrameRate on every simulator start, because the simulator's flags registers kept their power-up locked bit. Fixed in `RegisterModel::recompute` (lock follows ExposureAuto, GainAuto, AcquisitionFrameRateEnable); unit test `Control.ModeLocks`; SDD in step. 44 unit tests pass on the bench host.

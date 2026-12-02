@@ -230,6 +230,36 @@ TEST(Control, RegisterWriteAll) {
     EXPECT_EQ(h.core.verdictCount(VERDICT_REJECTED), 0u);
 }
 
+// Found on the LDC bench: the flags registers kept their power-up value, so a client that reads the locked
+// flag before writing skipped ExposureTime, Gain and AcquisitionFrameRate for ever.
+TEST(Control, ModeLocks) {
+    // ExposureTime, Gain and AcquisitionFrameRate report locked at power-up and unlocked once ExposureAuto and GainAuto are Off and AcquisitionFrameRateEnable is on; the lock returns with the mode.
+    const U32 lock = 1u << 28;
+    const U32 exposureFlags = 0x000C1000u;
+    const U32 gainFlags = 0x00104800u;
+    const U32 rateFlags = 0x000C1100u;
+    const U32 exposureAuto = 0x000C2008u;
+    const U32 gainAuto = 0x00104008u;
+    CoreHarness h;
+    h.core.powerUp(h.nowNs);
+    EXPECT_EQ(h.readValue(exposureFlags) & lock, lock);
+    EXPECT_EQ(h.readValue(gainFlags) & lock, lock);
+    EXPECT_EQ(h.readValue(rateFlags) & lock, lock);
+    const U32 continuous = h.readValue(exposureAuto);
+    EXPECT_EQ(h.write(exposureAuto, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(exposureFlags) & lock, 0u);
+    EXPECT_EQ(h.readValue(gainFlags) & lock, lock);
+    EXPECT_EQ(h.write(gainAuto, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(gainFlags) & lock, 0u);
+    EXPECT_EQ(h.readValue(rateFlags) & lock, lock);
+    EXPECT_EQ(h.write(Addr::ACQUISITION_FRAME_RATE_ENABLE, 1).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(rateFlags) & lock, 0u);
+    EXPECT_EQ(h.write(exposureAuto, continuous).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(exposureFlags) & lock, lock);
+    EXPECT_EQ(h.write(Addr::ACQUISITION_FRAME_RATE_ENABLE, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(rateFlags) & lock, lock);
+}
+
 // Found at integration with CameraManager: a register with one address per selector entry was in the
 // table at the first entry's address only, and the read-back of BalanceRatio[Blue] was refused.
 TEST(Control, SelectorEntryRegisters) {

@@ -23,6 +23,9 @@ const U64 RAW_PER_MICROSECOND_X1000 = 37125; // RATE_NUMERATOR / 1e6, times 1000
 const U64 FRAME_TIME_NUMERATOR = 125000000;  // AcquisitionFrameRate register = this / frames per second
 const U32 LOCK_BIT = 28;                     // locked bit of a feature's flags register
 const U32 FLAGS_BLOCK_MASK = 0x1Fu;           // a feature block is 32 bytes, flags register first
+const U32 EXPOSURE_AUTO_ADDRESS = 0x000C2008u;  // ExposureAuto: 0 is Off
+const U32 GAIN_AUTO_ADDRESS = 0x00104008u;      // GainAuto: 0 is Off
+const U32 GAIN_FLAGS_ADDRESS = 0x00104800u;     // flags register of Gain
 
 U32 loadLe(const U8* bytes, U32 sizeBytes) {
     U32 value = 0;
@@ -328,6 +331,11 @@ U64 RegisterModel::framePeriodNs() const {
     return (this->m_periodRaw * 1000000000ull) / RATE_NUMERATOR;
 }
 
+void RegisterModel::setLocked(U32 flagsAddress, bool locked) {
+    const U32 word = this->get(flagsAddress);
+    this->set(flagsAddress, locked ? (word | (1u << LOCK_BIT)) : (word & ~(1u << LOCK_BIT)));
+}
+
 void RegisterModel::recompute() {
     const U32 width = this->get(Addr::WIDTH);
     const U32 height = this->get(Addr::HEIGHT);
@@ -357,6 +365,10 @@ void RegisterModel::recompute() {
         this->set(Addr::ACQUISITION_FRAME_RATE, static_cast<U32>(fastest));
     }
     this->m_periodRaw = FW_MAX(raw, static_cast<U64>(1));
+    // A feature under an automatic mode, and the frame rate while its enable is off, report locked
+    this->setLocked(Addr::EXPOSURE_TIME & ~FLAGS_BLOCK_MASK, this->get(EXPOSURE_AUTO_ADDRESS) != 0);
+    this->setLocked(GAIN_FLAGS_ADDRESS, this->get(GAIN_AUTO_ADDRESS) != 0);
+    this->setLocked(Addr::ACQUISITION_FRAME_RATE & ~FLAGS_BLOCK_MASK, this->get(Addr::ACQUISITION_FRAME_RATE_ENABLE) == 0);
     this->set(Addr::ACQUISITION_RESULTING_FRAME_RATE, static_cast<U32>(FW_MIN(this->m_periodRaw, static_cast<U64>(0xFFFFFFFFu))));
 }
 
