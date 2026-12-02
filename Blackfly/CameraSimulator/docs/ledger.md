@@ -292,3 +292,18 @@ The analyzer judges the code as an F Prime component. Each row was read; what st
 | 3.36 | `char`, `int` in `main`, `argv` and text | kept: the types the C library and `main` fix |
 | 3.37 | static analysis | the sum of the rows above |
 | 5.3 | hardware run | close-out stage; the simulator runs on the host only |
+
+## Code review, round 2 of 3 (separate reviewer session, local only)
+
+Reviewed at 4fb20f1 by the same separate session. Result: 0 must fix, 25 could fix (20 carried
+from round 1 and declined above, 5 new), nothing catastrophic. All 12 round-1 must fix are
+verified closed; the read-count design change (P34) is accepted. The review loop ends here;
+round 3 is not needed. Records: `docs/design-record/review-code-*-round-2.md`.
+
+| New could fix | Answer | What changed |
+|---|---|---|
+| stale-doc:sdd/table3-read-count-row-cites-wrong-trace | closed | Table 3 names `03-gencp-status`, the counts measured (1013, 4000), and the 1024 boundary as a design choice |
+| maintainability:test/int/__pycache__/compiled-files-committed | closed | files removed; `test/int/.gitignore` added |
+| test-quality:NoAnswerTable/read-count-cut-not-asserted | declined | `TraceReplay` compares the 1013 answer byte for byte; 1024 is not measured |
+| test-quality:ProcessNineInstances/interval-follows-test-triggers | declined | rates below 1 frame/s need software triggers (P28); CPU time per frame and `LATE` lines are the simulator's own measures |
+| operational:Simulator::run/exit-status-4-untested | declined | a `ppoll` failure cannot be caused from outside the process without a test seam; judged by reading |

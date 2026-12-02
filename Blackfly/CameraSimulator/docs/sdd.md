@@ -113,8 +113,8 @@ and reads back what was written.
 | wrong prefix, unknown command ID, or request-acknowledge flag clear | no answer |
 | length field that disagrees with the bytes sent, or reserved field not zero | answered as the well-formed command (recorded in `03b-gencp-malformed`) |
 | command longer than 1024 bytes | no answer; not measured on the reference camera |
-| read count of 1013 to 1024 bytes | answered with 1012 bytes; the length field names the count asked for (recorded in `03b-gencp-malformed`) |
-| read count above 1024 bytes | 0x8002 INVALID_PARAMETER |
+| read count of 1013 to 1024 bytes | answered with 1012 bytes; the length field names the count asked for (count 1013 recorded in `03-gencp-status`) |
+| read count above 1024 bytes | 0x8002 INVALID_PARAMETER (count 4000 recorded in `03-gencp-status`; the boundary at 1024 is this design's choice, not measured) |
 
 ### Table 4 — identity
 
