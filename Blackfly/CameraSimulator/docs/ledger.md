@@ -283,7 +283,7 @@ The analyzer judges the code as an F Prime component. Each row was read; what st
 | 2.7, 5.4 | no sequence diagram, no typed ports, no dictionary | not an F Prime component (P17); the SDD has the message sequence as text and tables |
 | 3.3 | six loops without a fixed counter | each is bounded and says so in a comment: a binary search over 437 rows, copies that advance by at least one byte, a skip of at most two transfers |
 | 3.7 | `simulator` and `options` function-static in `main` | kept: the 73 MB image buffer and the state must not be on the stack; one instance for the process |
-| 3.16 | `rgb` not checked in `inkColour` | fixed: `FW_ASSERT` added |
+| 3.16 | `rgb` not checked in `inkColour` | fixed: `FW_ASSERT` added; the row is YES at f5557c7 |
 | 3.17 | functions over 10 lines without an assertion | kept: they return a status or a bool to the caller |
 | 3.27 | divisors `periodNs`, `period` | `periodNs` is `FW_MAX(.., 1)`; `period` is 96 + 16 × slot, assertion added |
 | 3.28 | indexes `m_queueHead`, `rowPhase`, `powerUpOffset` | `m_queueHead` is kept modulo the depth; `rowPhase` is 0 or 1; `powerUpOffset` comes from the generated table, whose size the constructor asserts |
