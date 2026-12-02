@@ -230,6 +230,34 @@ TEST(Control, RegisterWriteAll) {
     EXPECT_EQ(h.core.verdictCount(VERDICT_REJECTED), 0u);
 }
 
+// Found at integration with CameraManager: a register with one address per selector entry was in the
+// table at the first entry's address only, and the read-back of BalanceRatio[Blue] was refused.
+TEST(Control, SelectorEntryRegisters) {
+    CoreHarness h;
+    // BalanceRatio: value, range, fraction bits and flags of entry Red, then of entry Blue
+    static const U32 RED = 0x00108C00u;
+    static const U32 BLUE = 0x00108C20u;
+    static const U32 OFFSETS[] = {0x00, 0x04, 0x08, 0x0C, 0x14};
+    for (U32 offset : OFFSETS) {
+        const Ack red = h.read(RED + offset, 4);
+        const Ack blue = h.read(BLUE + offset, 4);
+        ASSERT_EQ(red.status(), STATUS_SUCCESS) << offset;
+        ASSERT_EQ(blue.status(), STATUS_SUCCESS) << offset;
+        EXPECT_EQ(blue.value(), red.value()) << offset;
+    }
+    // The entry is written and range-checked on its own registers
+    const U32 minimum = h.read(BLUE + 0x08, 4).value();
+    const U32 red = h.read(RED + 0x04, 4).value();
+    ASSERT_NE(minimum, red);
+    EXPECT_EQ(h.write(BLUE + 0x04, minimum).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.read(BLUE + 0x04, 4).value(), minimum);
+    EXPECT_EQ(h.read(RED + 0x04, 4).value(), red);
+    EXPECT_NE(h.write(BLUE + 0x04, minimum - 1).status(), STATUS_SUCCESS);
+    // AasRoiWidth[Ae], a feature the reference snapshot does not hold
+    EXPECT_EQ(h.read(0x000C3C24u, 4).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.core.verdictCount(VERDICT_UNMODELLED), 0u);
+}
+
 TEST(Control, TraceReplay) {
     replay("02-bootstrap-01908168.trace");
     replay("03-gencp-status-01908168.trace");

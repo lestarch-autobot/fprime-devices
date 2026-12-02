@@ -281,6 +281,13 @@ TEST(CameraManager, FaultedUntilStart) {
     tester.FaultedUntilStart();
 }
 
+TEST(CameraManager, ManifestEntryReadWhole) {
+    REQUIREMENT("REQ-CamMgr-004");
+    COMMENT("The device description is checked by one read of the whole manifest entry, from its start.");
+    Blackfly::CameraManagerTester tester;
+    tester.ManifestEntryReadWhole();
+}
+
 TEST(CameraManager, IdentityMismatch) {
     REQUIREMENT("REQ-CamMgr-004");
     COMMENT("Each identity item that differs faults the slot and names the item.");

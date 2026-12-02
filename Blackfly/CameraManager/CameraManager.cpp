@@ -23,7 +23,10 @@ static constexpr U32 ABRM_MODEL_NAME = 0x0044u;
 static constexpr U32 ABRM_SERIAL_NUMBER = 0x0144u;
 static constexpr U32 ABRM_MANIFEST_TABLE_ADDRESS = 0x01D0u;
 static constexpr U32 ABRM_SBRM_ADDRESS = 0x01D8u;
-static constexpr U32 MANIFEST_ENTRY0_SHA1 = 8u + 0x18u;
+// Manifest entry 0 follows the 8-byte entry count; the camera answers a read of a whole entry
+static constexpr U32 MANIFEST_ENTRY0 = 8u;
+static constexpr U32 MANIFEST_ENTRY_SIZE = 64u;
+static constexpr U32 MANIFEST_ENTRY_SHA1 = 0x18u;
 static constexpr U32 SBRM_U3V_VERSION = 0x00u;
 static constexpr U32 SBRM_MAX_CMD_TRANSFER_LENGTH = 0x14u;
 static constexpr U32 SBRM_MAX_ACK_TRANSFER_LENGTH = 0x18u;
@@ -829,8 +832,11 @@ void CameraManager::stepBootstrap() {
             item = IdentityItem::LIMITS;
             break;
         case 5:
-            ok = this->readBytes(static_cast<U32>(this->m_manifest) + MANIFEST_ENTRY0_SHA1, bytes, SHA1_SIZE);
-            matches = std::memcmp(bytes, EXPECTED_SHA1, SHA1_SIZE) == 0;
+            // The entry is read whole, from its start: a read that starts inside a register is refused
+            static_assert(MANIFEST_ENTRY_SIZE <= IDENTITY_STRING_SIZE, "the manifest entry must fit the buffer");
+            static_assert(MANIFEST_ENTRY_SHA1 + SHA1_SIZE <= MANIFEST_ENTRY_SIZE, "the SHA-1 is inside the entry");
+            ok = this->readBytes(static_cast<U32>(this->m_manifest) + MANIFEST_ENTRY0, bytes, MANIFEST_ENTRY_SIZE);
+            matches = std::memcmp(&bytes[MANIFEST_ENTRY_SHA1], EXPECTED_SHA1, SHA1_SIZE) == 0;
             item = IdentityItem::DESCRIPTION;
             break;
         case 6:

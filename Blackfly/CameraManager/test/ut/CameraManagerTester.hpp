@@ -93,6 +93,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void OpenFailure();
     void FaultedUntilStart();
     void IdentityMismatch();
+    void ManifestEntryReadWhole();
     void ImageProduct();
     void ImageMetadata();
     void CaptureTime();

@@ -19,8 +19,11 @@ register_fprime_module(
         Svc_Sched
         Svc_Ping
         Os
-        usb-1.0
 )
+# libusb is a system library, not an F Prime module: a deployment requires every DEPENDS entry to be a target
+if (TARGET ${FPRIME_CURRENT_MODULE})
+    target_link_libraries(${FPRIME_CURRENT_MODULE} PUBLIC usb-1.0)
+endif()
 
 register_fprime_ut(
     AUTOCODER_INPUTS

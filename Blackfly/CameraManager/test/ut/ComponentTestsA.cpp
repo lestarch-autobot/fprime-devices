@@ -409,6 +409,21 @@ void CameraManagerTester::OpenFailure() {
     ASSERT_EQ(this->camera.controlWrites, 0u);
 }
 
+// Found at integration with the camera simulator: the SHA-1 of the device description was read from
+// inside manifest entry 0, and a camera refuses a read that does not start at a register.
+void CameraManagerTester::ManifestEntryReadWhole() {
+    ScriptedTransport::Answer refused;
+    refused.gencpStatus = 0x8003;
+    // Every address inside the entry but its start is refused, as by the simulator
+    for (U32 offset = 1; offset < 64; offset++) {
+        this->camera.answer(MANIFEST + 8 + offset, refused);
+    }
+    this->requestStart(1);
+    ASSERT_EQ(this->state(), SlotState::CAPTURING);
+    ASSERT_EVENTS_ControlFailed_SIZE(0);
+    ASSERT_EVENTS_CameraIdentityMismatch_SIZE(0);
+}
+
 void CameraManagerTester::IdentityMismatch() {
     struct Case {
         U32 address;

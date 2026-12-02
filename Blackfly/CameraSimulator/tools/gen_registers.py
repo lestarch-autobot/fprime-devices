@@ -12,6 +12,9 @@ CameraManager's model is generated from, not from the older JSON of this branch.
 The input must have the checksum below; any other input is refused, so the committed files can be
 made again and compared (git diff shows no change).
 Features the register snapshot does not hold power up as zero.
+A register with one address per selector entry (JSON `variants`: BalanceRatio[Blue], AasRoi...[Ae]) is
+in the table at every address. The snapshot holds the first entry only; the others power up with the
+values of the first and are checked against their own range registers.
 """
 import hashlib, json, os, re, struct, sys
 
@@ -42,10 +45,15 @@ def main():
         sys.exit("%s is not the register table of campaign/regtable @ bf327cd (sha256 %s)" % (source, TABLE_SHA256))
     table = json.loads(raw)
     regs = {}  # address -> [length, access, signed]
+    variant_of = {}  # address of a later selector entry -> address of the first entry
     def walk(o):
         if isinstance(o, dict):
             if "address" in o and "node" in o:
                 regs.setdefault(o["address"], [o["length"], ACC[o["access"]], o.get("sign") == "signed"])
+                for v in o.get("variants", []):
+                    regs.setdefault(v["address"], regs[o["address"]])
+                    if v["address"] != o["address"]:
+                        variant_of[v["address"]] = o["address"]
             for v in o.values():
                 walk(v)
         elif isinstance(o, list):
@@ -63,6 +71,9 @@ def main():
         if m:
             a = int(m.group(1), 16)
             values[a] = m.group(2).encode()[:regs[a][0]].ljust(regs[a][0], b"\0")
+    for a in sorted(variant_of):
+        if variant_of[a] in values:
+            values.setdefault(a, values[variant_of[a]])
     # Bootstrap bytes from the recorded trace: every successful READMEM is one or more registers.
     last = None
     for line in open(os.path.join(PF, "truth", "02-bootstrap-01908168.trace")):
@@ -91,7 +102,23 @@ def main():
     named = {}
     role = {}  # address -> feature index (value registers only)
     unmeasured = []
+    def variant(o, i):
+        # the feature with every register at the address of selector entry i
+        if isinstance(o, dict):
+            c = {k: variant(v, i) for k, v in o.items() if k != "variants"}
+            if "address" in o and len(o.get("variants", [])) > i:
+                c["address"] = o["variants"][i]["address"]
+            return c
+        return [variant(v, i) for v in o] if isinstance(o, list) else o
+    features = []
     for f in table["features"]:
+        features.append(f)
+        entries = f["value"].get("reg", {}).get("variants", [])
+        for i in range(1, len(entries)):
+            v = variant(f, i)
+            v["name"] = "%s[%s]" % (f["name"], "/".join(entries[i]["selector"].values()))
+            features.append(v)
+    for f in features:
         if "reg" not in f["value"]:
             continue  # constant or formula: no register of its own
         reg = f["value"]["reg"]
