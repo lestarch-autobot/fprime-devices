@@ -71,6 +71,7 @@
   "- The image boots on the LDC box and the marker command returns through the ground system (system plan, L0).",
   "- `bench/reference/start-stop.trace` is the control trace of the reference camera for the procedure of L2-1, recorded on the bench (ledger).",
   "- The simulator's unit tests pass at the manifest SHA.",
+  "- The reference camera of slot 0 is in its power-up configuration (power-cycled, or every value a development run changed written back and read back equal to the simulator's); L2-1 checks its image size against the simulator's.",
   "- Image, simulator and dictionary built from the manifest SHAs."
  ],
  "levels": [
@@ -339,6 +340,10 @@
     {
      "pred": "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8",
      "text": "REQ-CamSim-013, REQ-CamSim-014: CameraManager stores a product from a frame it received whole (leader, PayloadSize bytes, trailer); read from the product file, outside the simulator's own log"
+    },
+    {
+     "pred": "first stored product of slot 0 and of slot 1: one width and height",
+     "text": "the reference camera of the trace comparison is in the simulator's power-up geometry (entry gate): a camera left in another configuration is not the reference"
     },
     {
      "pred": "simulator log of slot 1: at least one FRAME line",

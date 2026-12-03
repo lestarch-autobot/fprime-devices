@@ -46,3 +46,5 @@ fth audit --run-dir runs/<id> --manifest runs/<id>/manifest.json --plan $S/plan.
 ```
 
 Known results (findings of `../../docs/ledger.md`; the checks are kept): L2-1 fails its two trace comparisons (CS-F1); L2-2 fails `event camera1.ParameterLocked count == 0` with 36 (CS-F2). L2-2 expects one image timeout and one slot fault: its values turn the trigger mode on and no trigger is given.
+
+Entry condition of L2-1: the camera of slot 0 is in its power-up configuration. It keeps written values over a restart of the flight software, and no test of this package writes one to it; L2-1 checks that its first stored picture has the simulator's width and height (ledger, N1).

@@ -53,6 +53,8 @@ def test_versions():
     assert holds(sys_checks.library_version, IDENTITY, EVENTS)
     assert not holds(sys_checks.library_version, IDENTITY, dict(EVENTS, **{"version.LibraryVersions": ["Library Versions: [fprime-devices@deadbee]"]}))
     assert not holds(sys_checks.library_version, {}, EVENTS)
+    two = dict(EVENTS, **{"version.LibraryVersions": [EVENTS["version.LibraryVersions"][0][:-1] + ", other@1234567]"]})
+    assert holds(sys_checks.library_version, IDENTITY, two)
 
 
 def test_simulator_binaries():
@@ -157,6 +159,11 @@ def test_product_checks():
         assert holds(check, PRODUCTS)
         assert not holds(check, {})
     of, stamps, high, pairs, whole = checks
+    assert holds(sys_checks.same_size(0, 1), PRODUCTS)
+    assert not holds(sys_checks.same_size(0, 1), {})
+    assert not holds(sys_checks.same_size(0, 1), {"camsim_products": PRODUCTS["camsim_products"][:2]})
+    half = dict(PRODUCTS["camsim_products"][0]["info"], width=PRODUCTS["camsim_products"][0]["info"]["width"] // 2)
+    assert not holds(sys_checks.same_size(0, 1), changed(PRODUCTS, "camsim_products", 0, info=half))
     missing = {"camsim_products": PRODUCTS["camsim_products"][:3] + PRODUCTS["camsim_products"][4:]}
     assert not holds(of, missing) and not holds(stamps, missing) and not holds(high, missing) and not holds(whole, missing)
     assert not holds(sys_checks.products_of([0]), PRODUCTS)  # a product of a slot not asked for

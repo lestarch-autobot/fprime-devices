@@ -10,6 +10,7 @@
 - The image boots on the LDC box and the marker command returns through the ground system (system plan, L0).
 - `bench/reference/start-stop.trace` is the control trace of the reference camera for the procedure of L2-1, recorded on the bench (ledger).
 - The simulator's unit tests pass at the manifest SHA.
+- The reference camera of slot 0 is in its power-up configuration (power-cycled, or every value a development run changed written back and read back equal to the simulator's); L2-1 checks its image size against the simulator's.
 - Image, simulator and dictionary built from the manifest SHAs.
 
 ## 2 Test levels

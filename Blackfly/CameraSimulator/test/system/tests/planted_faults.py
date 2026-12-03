@@ -15,6 +15,7 @@ HEIGHT = "stamp characters measured in each picture 64 pixels high or more"
 SPOKEN = "simulator log of slot 1: one MSG line or more"
 SPOKEN10 = "simulator logs of slots 0 to 9: one MSG line or more"
 WITHIN = "AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms"
+SAME = "first stored product of slot 0 and of slot 1: one width and height"
 WHOLE = "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8"
 FAULTED = "event cameraCoordinator.SlotFaulted count == 1"
 TIMEOUT = "event camera1.ImageTimeout count == 1"
@@ -22,7 +23,7 @@ PAIRS = "first pictures of every pair of slots differ in 25 percent of pixels or
 
 
 @planted_fault("simulator_not_captured", applies_to=["L2-1"],
-               fails={"L2-1": [STARTED, STOPPED, T_FILE, T_LIVE, SPOKEN, WITHIN, WHOLE, FRAME, LEADER]},
+               fails={"L2-1": [STARTED, STOPPED, T_FILE, T_LIVE, SPOKEN, WITHIN, WHOLE, SAME, FRAME, LEADER]},
                cls="stimulus", mechanism="the enable mask of the simulator's capture names slot 2 instead of slot 1, so the "
                                          "simulator of slot 1 is never started or stopped")
 def simulator_not_captured(test_id, command_name, args):

@@ -35,6 +35,7 @@
           "simulator log of slot 1: one MSG line or more",
           "AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms",
           "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8",
+          "first stored product of slot 0 and of slot 1: one width and height",
           "simulator log of slot 1: at least one FRAME line",
           "simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement"
         ]

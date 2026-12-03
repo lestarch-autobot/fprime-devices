@@ -362,3 +362,21 @@ Finding added:
 - CS-F2 restated [V]: L2-2 FAIL, `ParameterLocked` 36, 33 values written (d4). The other checks of L2-2 hold (0 refused, capture started, AcquisitionStart accepted, no frame, one image timeout, one slot fault).
 
 Runs after the changes [V], capped at 1.9 GHz, 4 GB scope: d4 (all four tests): L0-1 PASS, L2-1 FAIL (CS-F1, two trace checks), L2-2 FAIL (CS-F2, one check), L2-3 PASS; `fth audit --tests`: ok, runner == replay, no DIVERGENCE. Mutation runs n1, n2, n3: each planted fault fails its target on every declared check; `vectors/check_vectors.py`: 4 ok.
+
+### Review round 2 and the reference camera's state
+
+Verdict of round 2 on b9ae6e3 [V]: ready for the human gate; 0 must fix, 2 should fix, 3 could fix. CS-A1, CS-A2 as amended, the withdrawal of CS-A3 and CS-D9 confirmed. Replays equal the expected verdicts, no divergence.
+
+- N1 (should fix; done): in the baseline vector the reference camera stored 2660 x 2300 pictures (6118000 bytes), the simulator 5320 x 4600 (24472000 bytes). Cause [V]: development run c0 (CS-F4) sent the 69 values of L2-2 to the camera; it took the binning value before it refused the decimation, and the camera keeps values over a restart of the flight software (it is not power-cycled). Channels of camera0 against run d3: also `TriggerDelay` 172 for 55.
+  - Restored [V] by development runs c2 (`ISP_ENABLE False`, `WIDTH 5320`, `HEIGHT 4600` to camera0, then a capture: 24472000 bytes per image) and c3 (`TRIGGER_DELAY 55.0`): every channel of camera0 then equals run d3 but the sequence number. Run c1 (width and height written without a capture after them) did not change the picture size. These commands are not in the package.
+  - Plan: entry gate "the reference camera of slot 0 is in its power-up configuration"; L2-1 has the check `first stored product of slot 0 and of slot 1: one width and height` (`same_size`, known-answer tests). The planted fault of L2-1 names it.
+  - CS-D10: no test of the package writes a parameter to the camera of slot 0; a development run that does restores it and shows it with L2-1.
+  - The trace comparison did not depend on it: 188 exchanges with either geometry (d4, d5).
+- R1 (should fix; for the re-freeze): SDD Table 3, `all_parameters.json` and the stimulus of L2-2 differ in the three values of CS-A1. Not changed here: the fixture and the SDD are frozen with the image.
+- R2 (could fix; not done): 9 known-answer tests need `CAMSIM_BINARY` (the simulator program) and skip without it. On the bench with the program: all pass.
+- R3 (could fix; not done, as C1): the planted faults fail by absence.
+- R4 (could fix; done): `_bracketed` splits the bracketed list and asks for the value as a member; known-answer test with two libraries.
+
+Runs after these changes [V], capped at 1.9 GHz, 4 GB scope: d5 (all four tests): L0-1 PASS, L2-1 FAIL (CS-F1: 188 against 162 exchanges, two trace checks; the size check holds, both 5320 x 4600), L2-2 FAIL (CS-F2: `ParameterLocked` 36), L2-3 PASS; `fth audit --tests` ok, runner == replay, no DIVERGENCE. Mutation runs p1, p2, p3 and the vectors: see the next entry.
+
+Vectors [V]: baseline = d5, single-fault = p1, p2, p3; `vectors/check_vectors.py`: 4 ok (each planted fault fails its target on every declared check, the size check among those of L2-1). Known-answer tests on the bench with the simulator program of the frozen build (sha256 4f6dce50…f028): 24 pass.

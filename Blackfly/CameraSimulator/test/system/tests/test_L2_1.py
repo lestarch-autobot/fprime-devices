@@ -2,7 +2,7 @@
 import pytest
 
 from camsim_sys import (CAPTURE_S, STOP_S, bracket, frames_sent, logs_clean, no_leader_after_stop, products_whole,
-                        spoken_to, start_within, trace_equals_file, trace_equals_slot)
+                        same_size, spoken_to, start_within, trace_equals_file, trace_equals_slot)
 
 
 @pytest.mark.req("REQ-CamSim-001", "REQ-CamSim-002", "REQ-CamSim-005", "REQ-CamSim-006", "REQ-CamSim-007",
@@ -35,5 +35,6 @@ def test_L2_1(window, send, bench, check, require):
         check("AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms", start_within(1))
         check("first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8",
               products_whole(1))
+        check("first stored product of slot 0 and of slot 1: one width and height", same_size(0, 1))
         check("simulator log of slot 1: at least one FRAME line", frames_sent(1))
         check("simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement", no_leader_after_stop(1))

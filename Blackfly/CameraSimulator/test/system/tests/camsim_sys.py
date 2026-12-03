@@ -25,7 +25,9 @@ BEFORE_S = 15  # run-fsw.sh starts the simulators, then the flight software: a S
 
 
 def _bracketed(texts, value):
-    return bool(value) and any(t.endswith("[%s]" % value) for t in texts)
+    """One text names the value whole as a member of its bracketed list."""
+    lists = [t[t.rfind("[") + 1:-1].split(", ") for t in texts if t.endswith("]") and "[" in t]
+    return bool(value) and any(value in members for members in lists)
 
 
 def versions(h):
@@ -228,6 +230,14 @@ def products_of(slots):
         extra = sorted({r["slot"] for r in rows} - set(slots))
         unread = [r for r in h.evidence("camsim_products") if r.get("kind") == "unread"]
         return not missing and not extra and not unread, f"{len(have)} products read; missing {missing}; other slots {extra}; {len(unread)} files unread"
+    return fn
+
+
+def same_size(a, b):
+    """The first stored products of two slots have one width and one height: the reference camera is in the simulator's geometry."""
+    def fn(h):
+        first = {r["slot"]: (r["info"]["width"], r["info"]["height"]) for r in _products(h, [a, b]) if r["which"] == "first"}
+        return a in first and b in first and first[a] == first[b], f"(width, height) of the first product by slot {first}"
     return fn
 
 
