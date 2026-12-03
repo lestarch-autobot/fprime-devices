@@ -72,11 +72,10 @@
  "requirements": {
   "REQ-CamMgr-001": {
    "tests": [
-    "L0-1",
     "L2-1",
     "L2-3"
    ],
-   "verification": "L0-1, L2-1, L2-3 + unit test",
+   "verification": "L2-1, L2-3 + unit test",
    "note": ""
   },
   "REQ-CamMgr-002": {
@@ -109,10 +108,8 @@
    "note": ""
   },
   "REQ-CamMgr-007": {
-   "tests": [
-    "L2-6"
-   ],
-   "verification": "L2-6 + unit test",
+   "tests": [],
+   "verification": "unit test (SDD section 9)",
    "note": "One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterSetDuringCapture`."
   },
   "REQ-CamMgr-008": {
@@ -217,9 +214,9 @@
   },
   "REQ-CamMgr-023": {
    "tests": [
-    "L2-3"
+    "L7-1"
    ],
-   "verification": "L2-3 + unit test",
+   "verification": "L7-1 + unit test",
    "note": "One system test: L2-3 checks size and format of every product of the camera; byte equality is CM-2 (test/component) and the CameraSimulator plan's L2-3."
   },
   "REQ-CamMgr-024": {
@@ -375,9 +372,7 @@
    "id": "L0-1",
    "title": "Image identity and command round trip",
    "purpose": "The built image runs and exchanges commands, events and telemetry packets over TCP, each decoded with the dictionary.",
-   "covers": [
-    "REQ-CamMgr-001"
-   ],
+   "covers": [],
    "setup": "Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.",
    "procedure": [
     "MARK(800)",
@@ -542,7 +537,6 @@
    "purpose": "With its frame-rate parameter at 15, the USB3 slot stores every full-resolution BayerRG8 image for 60 s.",
    "covers": [
     "REQ-CamMgr-001",
-    "REQ-CamMgr-023",
     "REQ-CamMgr-034"
    ],
    "setup": "Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.",
@@ -583,7 +577,6 @@
    "purpose": "A camera parameter set by command is reported back by the camera after the next capture start.",
    "covers": [
     "REQ-CamMgr-006",
-    "REQ-CamMgr-007",
     "REQ-CamMgr-008"
    ],
    "setup": "Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.",
@@ -919,7 +912,8 @@
    "purpose": "A last ten-slot sequence with automatic JPEG is stored, and its RAW products are received by index, byte-identical.",
    "covers": [
     "REQ-CamMgr-012",
-    "REQ-CamMgr-022"
+    "REQ-CamMgr-022",
+    "REQ-CamMgr-023"
    ],
    "setup": "Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.",
    "procedure": [

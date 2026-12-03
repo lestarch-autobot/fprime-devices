@@ -96,6 +96,10 @@ void CameraManagerTester::BenchCapture() {
     const double cpuSeconds = processSeconds() - cpuBegin;
     const auto captureMs =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - begin).count();
+    // Stop before the image files are written: the camera goes on sending while this test writes for seconds and
+    // serves no buffer request, and those frames would count as dropped
+    bench.requestStop();
+    const int stateAfterStop = static_cast<int>(bench.state());
     for (U32 i = 0; i < bench.productSendHistory->size(); i++) {
         const Fw::Buffer product = bench.productSendHistory->at(i).buffer;
         const ImageInfo info = bench.infoOf(product);
@@ -112,9 +116,7 @@ void CameraManagerTester::BenchCapture() {
             << " (includes the test's buffer fill and dispatch loop)\n";
     figures << "images_dropped " << bench.component.m_dropped << " images_discarded " << bench.component.m_discarded
             << "\n";
-
-    bench.requestStop();
-    figures << "state_after_stop " << static_cast<int>(bench.state()) << "\n";
+    figures << "state_after_stop " << stateAfterStop << "\n";
 
     // CM-1: the control trace of this slot, ControlTrace_slot<slot>_seq1.txt in CM_OUT
     bench.sendCmd_DUMP_CONTROL_TRACE(TEST_INSTANCE_ID, 1);

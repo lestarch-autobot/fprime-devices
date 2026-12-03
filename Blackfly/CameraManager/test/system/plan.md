@@ -25,7 +25,7 @@ Packets (named channel sets for `<packet> samples >= n`): Health = cmdDisp.Comma
 ID:        L0-1
 Title:     Image identity and command round trip
 Purpose:   The built image runs and exchanges commands, events and telemetry packets over TCP, each decoded with the dictionary.
-Covers:    REQ-CamMgr-001
+Covers:    —
 Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(800); action: provenance; bracket (2 Health samples); version.VERSION(ALL); wait 12 s; bracket (2 Health samples); action: ground_packets; MARK(801).
 Window:    Marker(id=800) … Marker(id=801)
@@ -69,7 +69,7 @@ Planted faults:rate_four
 ID:        L2-3
 Title:     Full rate on the USB3 slot
 Purpose:   With its frame-rate parameter at 15, the USB3 slot stores every full-resolution BayerRG8 image for 60 s.
-Covers:    REQ-CamMgr-001, REQ-CamMgr-023, REQ-CamMgr-034
+Covers:    REQ-CamMgr-001, REQ-CamMgr-034
 Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(840); cameraCoordinator.SET_ENABLE_MASK(0x001); camera0.FRAME_RATE_PRM_SET(15.0); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); action: products; camera0.FRAME_RATE_PRM_SET(1.0); MARK(841).
 Window:    Marker(id=840) … Marker(id=841)
@@ -80,7 +80,7 @@ Planted faults:rate_fourteen
 ID:        L2-6
 Title:     Camera parameters by command
 Purpose:   A camera parameter set by command is reported back by the camera after the next capture start.
-Covers:    REQ-CamMgr-006, REQ-CamMgr-007, REQ-CamMgr-008
+Covers:    REQ-CamMgr-006, REQ-CamMgr-008
 Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(850); camera0.EXPOSURE_TIME_PRM_SET(20000.0); camera4.EXPOSURE_TIME_PRM_SET(20000.0); camera0.GAIN_PRM_SET(6.0); camera4.GAIN_PRM_SET(6.0); cameraCoordinator.SET_ENABLE_MASK(0x011); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); action: products; bracket (2 Health samples); camera4.EXPOSURE_TIME_PRM_SET(1000.0); camera0.GAIN_PRM_SET(0.0); camera0.EXPOSURE_TIME_PRM_SET(1000.0); camera4.GAIN_PRM_SET(0.0); MARK(851).
 Window:    Marker(id=850) … Marker(id=851)
@@ -146,7 +146,7 @@ Planted faults:ack_timeout_long
 ID:        L7-1
 Title:     Final state for independent check
 Purpose:   A last ten-slot sequence with automatic JPEG is stored, and its RAW products are received by index, byte-identical.
-Covers:    REQ-CamMgr-012, REQ-CamMgr-022
+Covers:    REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023
 Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(910); action: restart; MARK(911); action: provenance; jpegGenerator.AUTO_PRM_SET(True); cameraCoordinator.SET_ENABLE_MASK(0x3FF); camera0.FRAME_RATE_PRM_SET(3.0); cameraCoordinator.START_CAPTURE(); wait 20 s; cameraCoordinator.STOP_CAPTURE(); wait for jpegGenerator.Backlog == 0 (timeout 1800 s); jpegGenerator.AUTO_PRM_SET(False); camera0.FRAME_RATE_PRM_SET(1.0); action: products; imageSender.SEND_BY_INDEX(RAW, 0x3FF, $seq, 0, 1); wait for imageSender.RequestDone (timeout 600 s); action: simulator_logs; action: ground_files; action: ground_packets; action: memory_peak; MARK(912).
 Window:    R = Marker(id=910) … Marker(id=911) (reset window); W = Marker(id=911) … Marker(id=912)
@@ -157,13 +157,13 @@ Planted faults:final_one_slot_off
 ## 4 Traceability
 | REQ | Tests | Note |
 |---|---|---|
-| REQ-CamMgr-001 | L0-1, L2-1, L2-3 + unit test |  |
+| REQ-CamMgr-001 | L2-1, L2-3 + unit test |  |
 | REQ-CamMgr-002 | waived: unit test (SDD section 9) | Integration test CM-1 (test/component: the captured USB bytes parse as GenCP 1.0 and USB3 Vision 1.0); no system test reads the bus. |
 | REQ-CamMgr-003 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-004 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-005 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-006 | L2-2, L2-6, L3-1 + unit test |  |
-| REQ-CamMgr-007 | L2-6 + unit test | One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterSetDuringCapture`. |
+| REQ-CamMgr-007 | waived: unit test (SDD section 9) | One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterSetDuringCapture`. |
 | REQ-CamMgr-008 | L2-6, L3-1 + unit test |  |
 | REQ-CamMgr-009 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-010 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
@@ -179,7 +179,7 @@ Planted faults:final_one_slot_off
 | REQ-CamMgr-020 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-021 | L5-1, L5-2 + unit test |  |
 | REQ-CamMgr-022 | L0-2, L2-1, L7-1 + unit test |  |
-| REQ-CamMgr-023 | L2-3 + unit test | One system test: L2-3 checks size and format of every product of the camera; byte equality is CM-2 (test/component) and the CameraSimulator plan's L2-3. |
+| REQ-CamMgr-023 | L7-1 + unit test | One system test: L2-3 checks size and format of every product of the camera; byte equality is CM-2 (test/component) and the CameraSimulator plan's L2-3. |
 | REQ-CamMgr-024 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-025 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-026 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |

@@ -5,7 +5,7 @@ import ldc
 from ldc import bracket
 
 
-@pytest.mark.req("REQ-CamMgr-012", "REQ-CamMgr-022")
+@pytest.mark.req("REQ-CamMgr-012", "REQ-CamMgr-022", "REQ-CamMgr-023")
 def test_L7_1(window, send, bench, check, require):
     with window(910, 911):
         require("both markers present")

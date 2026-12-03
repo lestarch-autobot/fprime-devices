@@ -5,7 +5,6 @@ import ldc
 from ldc import bracket
 
 
-@pytest.mark.req("REQ-CamMgr-001")
 def test_L0_1(window, send, bench, check, require):
     with window(800, 801):
         require("STD")

@@ -314,8 +314,8 @@ TEST(Control, SelectorEntryRegisters) {
     EXPECT_EQ(h.core.verdictCount(VERDICT_UNMODELLED), 0u);
 }
 
-// CS-F1, CS-F2: a feature the first register snapshot does not hold powers up with the flags, value and limits
-// the reference camera has after a DeviceReset, not as zero (which reads as "not available")
+// CS-F1, CS-F2: a feature the first register snapshot does not hold powers up with the flags the reference
+// camera has after a DeviceReset, not as zero (which reads as "not available"); values and limits come from the same read
 TEST(Control, PowerUpFlagsOfUnsnapshottedFeatures) {
     CoreHarness h;
     struct Row {

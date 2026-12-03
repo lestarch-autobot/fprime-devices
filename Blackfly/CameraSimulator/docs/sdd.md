@@ -86,7 +86,10 @@ snapshot; a register that snapshot does not hold (the auto-exposure limits, the 
 region, saturation, sharpening, colour transformation, defect correction) has the value read from
 the reference camera after a `DeviceReset` (`tools/regsnap-power-up-01908168.txt`), so its flags
 register reports the feature available as the camera does. The range registers of such a feature
-keep their power-up values: they are not recomputed. 11 features are in neither (the commands and
+keep their power-up values: they are not recomputed. Limit (finding CS-F5, open): with the other
+values of the all-parameter list set, the camera takes `AutoExposureExposureTimeLowerLimit` and
+`AasRoiOffsetX`, `AasRoiOffsetY`, `AasRoiWidth`, `AasRoiHeight` of entry Ae; the simulator refuses the
+first (out of its power-up range) and reports the four others locked. 11 features are in neither (the commands and
 `ExposureActiveMode`, which the camera refuses to read). Such a feature
 powers up as zero (an enumeration as its first entry), has no range check, accepts every entry,
 and reads back what was written.
@@ -387,6 +390,8 @@ talk to it over its socket.
 | RegisterReadAll | Every Table 1 register is read with success and its declared length. | REQ-CamSim-006 |
 | RegisterWriteAll | Every writable Table 1 register accepts its minimum and maximum. | REQ-CamSim-006 |
 | ModeLocks | `ExposureTime`, `Gain` and `AcquisitionFrameRate` report locked at power-up, unlocked once their mode allows a write, and locked again when the mode returns. | REQ-CamSim-006 |
+| PowerUpFlagsOfUnsnapshottedFeatures | Ten features the first register snapshot does not hold read their flags register as the reference camera does after `DeviceReset`. | REQ-CamSim-006 |
+| SelectorEntryRegisters | The registers of each selector entry read the reference camera's power-up values; the two balance ratios differ. | REQ-CamSim-006 |
 | PriorityAvailability | `AutoExposureControlPriority` reports available at power-up and not available while `ExposureAuto` or `GainAuto` is Off. | REQ-CamSim-006 |
 | TraceReplay | Each Table 2 trace command gets the recorded status and length. | REQ-CamSim-007 |
 | RefusalTable | Each Table 3 status condition, and each length-field case, gives its recorded answer. | REQ-CamSim-008 |
@@ -476,7 +481,7 @@ use these names of that deployment: commands `cameraCoordinator.SET_ENABLE_MASK`
 | Test | Description | Requirements |
 |---|---|---|
 | WireComparison | One capture start to stop gives the reference camera's control trace; no message rejected. | REQ-CamSim-001, REQ-CamSim-002, REQ-CamSim-005, REQ-CamSim-006, REQ-CamSim-007, REQ-CamSim-011, REQ-CamSim-013, REQ-CamSim-014, REQ-CamSim-016, REQ-CamSim-026 |
-| AllParameters | A start with the camera parameter values the reference camera takes together, each off its default, is fully accepted. | REQ-CamSim-001, REQ-CamSim-006, REQ-CamSim-026 |
+| AllParameters | A start with the 32 camera parameter values the reference camera and the simulator take together, each off its default but the shutter mode, is fully accepted (CS-A4). | REQ-CamSim-001, REQ-CamSim-006, REQ-CamSim-026 |
 | ImageContent | Ten instances' stored images differ pairwise and show slot, index and capture time. | REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-023, REQ-CamSim-026 |
 
 | Test | Procedure | Pass |

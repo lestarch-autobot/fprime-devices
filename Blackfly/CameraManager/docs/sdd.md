@@ -644,15 +644,15 @@ Coverage target: 95 percent of lines of the component, the layers, `SocketTransp
 | CM-2 | Each socket slot's stored image equals the image sent to it. | REQ-CamMgr-001, REQ-CamMgr-023 |
 | CM-3 | Start time, resident memory per slot and processor time per image are recorded for a USB3 slot at 15 frames per second and a socket slot at 1 frame per second. | REQ-CamMgr-046 |
 | L0-2 | Products of a short capture are stored under the startup directory. | REQ-CamMgr-022 |
-| L2-1 | Ten slots capture in one sequence and stop on command within 2 s. | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043 |
+| L2-1 | Ten slots capture in one sequence and stop on command within 2 s (the 1500 ms of REQ-CamMgr-043 per slot is shown by unit test `StopBounded`; this test shows the stop of ten slots at the coordinator). | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043 |
 | L2-2 | Two slots store images at their own frame rates within 5 percent. | REQ-CamMgr-006, REQ-CamMgr-034 |
-| L2-3 | The USB3 slot stores every full-resolution image at 15 frames per second. | REQ-CamMgr-001, REQ-CamMgr-023, REQ-CamMgr-034 |
-| L2-6 | A parameter set by command is read back from the camera after the next start. | REQ-CamMgr-006, REQ-CamMgr-007, REQ-CamMgr-008 |
+| L2-3 | The USB3 slot stores every full-resolution image at 15 frames per second. | REQ-CamMgr-001, REQ-CamMgr-034 |
+| L2-6 | A parameter set by command while capture is stopped is read back from the camera after the next start (a set during a sequence, REQ-CamMgr-007: unit test `ParameterDuringCapture`). | REQ-CamMgr-006, REQ-CamMgr-008 |
 | L3-1 | A saved parameter is read back from the camera after reboot. | REQ-CamMgr-006, REQ-CamMgr-008 |
-| L3-2 | Capture begins within 30 s of startup without a command when capture-on-boot is saved. | REQ-CamMgr-012, REQ-CamMgr-046 |
+| L3-2 | Capture begins within 30 s of startup without a command when capture-on-boot is saved (REQ-CamMgr-046 in part: the start ends; its 10 s budget is shown by unit test `StartBudget` and measured by CM-3). | REQ-CamMgr-012, REQ-CamMgr-046 |
 | L3-4 | Capture starts again after the process was killed during capture. | REQ-CamMgr-012 |
 | L5-1 | A camera that disconnects and a camera that fails to start fault only their slots; the next start recovers. | REQ-CamMgr-019, REQ-CamMgr-021 |
-| L5-2 | A start not acknowledged in time and a silent stream each fault the slot. | REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021 |
-| L7-1 | A last ten-slot sequence with a full-rate burst is stored and transmitted. | REQ-CamMgr-012, REQ-CamMgr-022 |
+| L5-2 | A start not acknowledged in time (shown through `ControlFailed` of the first exchange of the start) and a silent stream each fault the slot. | REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021 |
+| L7-1 | A last ten-slot sequence with a full-rate burst is stored and transmitted; each transmitted simulator product equals the image the simulator made. | REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023 |
 
 Component Development Checklist: [checklist.md](checklist.md)
