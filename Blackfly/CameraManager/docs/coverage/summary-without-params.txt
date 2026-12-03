@@ -1,0 +1,21 @@
+------------------------------------------------------------------------------
+                           GCC Code Coverage Report
+Directory: ../..
+------------------------------------------------------------------------------
+File                                       Lines    Exec  Cover   Missing
+------------------------------------------------------------------------------
+Blackfly/CameraManager/CameraManager.cpp    1036    1004    96%   88,90,92,171-172,318,569,605,757-759,770,892-893,961,983,1006,1035-1037,1053,1065-1068,1085,1099,1104,1189-1190,1346,1367
+Blackfly/CameraManager/CameraTransport.hpp
+                                               1       1   100%
+Blackfly/CameraManager/GenCpControl.cpp      160     156    97%   29-31,205
+Blackfly/CameraManager/RegisterTable.cpp     105     105   100%
+Blackfly/CameraManager/SocketTransport.cpp
+                                             330     315    95%   89,101-102,267-268,270-271,279-280,282-283,285,287,403,407
+Blackfly/CameraManager/StreamFraming.cpp      34      34   100%
+Blackfly/CameraManager/UsbTransport.cpp      296     289    97%   76-77,83,182,209,347,425
+------------------------------------------------------------------------------
+TOTAL                                       1962    1904    97%
+------------------------------------------------------------------------------
+lines: 97.0% (1904 out of 1962)
+functions: 97.1% (132 out of 136)
+branches: 78.5% (1504 out of 1917)

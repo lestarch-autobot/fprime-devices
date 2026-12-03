@@ -26,7 +26,7 @@
     </tr>
     <tr>
       <th scope="row">Date:</th>
-      <td>2026-12-01 23:23:21</td>
+      <td>2026-12-03 10:27:29</td>
     </tr>
   </table>
 </div>
@@ -47,14 +47,14 @@
     <tr>
       <th scope="row">Functions:</th>
       <td>19</td>
-      <td>19</td>
-      <td class="coverage-high">100.0%</td>
+      <td>20</td>
+      <td class="coverage-high">95.0%</td>
     </tr>
     <tr>
       <th scope="row">Branches:</th>
       <td>259</td>
-      <td>324</td>
-      <td class="coverage-medium">79.9%</td>
+      <td>321</td>
+      <td class="coverage-medium">80.7%</td>
     </tr>
   </table>
 </div>
@@ -68,27 +68,31 @@
     <tr>
       <th>Function (Line)</th>
       <th>Call count</th>
+      <th>Line coverage</th>
+      <th>Branch coverage</th>
+      <th>Condition coverage</th>
       <th>Block coverage</th>
     </tr>
-    <tr><td><a href="#l30">Blackfly::UsbTransport::UsbTransport() (line 30)</a></td><td>called 98 times</td><td>77.0%</td></tr>
-    <tr><td><a href="#l222">Blackfly::UsbTransport::aborted() (line 222)</a></td><td>called 45 times</td><td>95.0%</td></tr>
-    <tr><td><a href="#l145">Blackfly::UsbTransport::close() (line 145)</a></td><td>called 110 times</td><td>98.0%</td></tr>
-    <tr><td><a href="#l187">Blackfly::UsbTransport::controlRead(unsigned char*, unsigned int, unsigned int, unsigned int&amp;, unsigned int&amp;) (line 187)</a></td><td>called 8 times</td><td>81.0%</td></tr>
-    <tr><td><a href="#l168">Blackfly::UsbTransport::controlWrite(unsigned char const*, unsigned int) (line 168)</a></td><td>called 6 times</td><td>84.0%</td></tr>
-    <tr><td><a href="#l240">Blackfly::UsbTransport::drain() (line 240)</a></td><td>called 14 times</td><td>96.0%</td></tr>
-    <tr><td><a href="#l229">Blackfly::UsbTransport::ended(unsigned int, Blackfly::UsbTransferEnd&amp;, unsigned int&amp;) (line 229)</a></td><td>called 1066 times</td><td>93.0%</td></tr>
-    <tr><td><a href="#l57">Blackfly::UsbTransport::fromCode(int) (line 57)</a></td><td>called 107 times</td><td>100.0%</td></tr>
-    <tr><td><a href="#l164">Blackfly::UsbTransport::info() const (line 164)</a></td><td>called 1 time</td><td>100.0%</td></tr>
-    <tr><td><a href="#l160">Blackfly::UsbTransport::isOpen() const (line 160)</a></td><td>called 6 times</td><td>100.0%</td></tr>
-    <tr><td><a href="#l71">Blackfly::UsbTransport::open() (line 71)</a></td><td>called 7 times</td><td>92.0%</td></tr>
-    <tr><td><a href="#l263">Blackfly::UsbTransport::runStream(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int&amp;) (line 263)</a></td><td>called 15 times</td><td>96.0%</td></tr>
-    <tr><td><a href="#l430">Blackfly::UsbTransport::setStreamStopping(bool) (line 430)</a></td><td>called 2 times</td><td>100.0%</td></tr>
-    <tr><td><a href="#l50">Blackfly::UsbTransport::setup(char const*, Blackfly::UsbCalls const&amp;) (line 50)</a></td><td>called 7 times</td><td>71.0%</td></tr>
-    <tr><td><a href="#l385">Blackfly::UsbTransport::streamRead(unsigned char*, unsigned int, unsigned int, unsigned int&amp;) (line 385)</a></td><td>called 8 times</td><td>100.0%</td></tr>
-    <tr><td><a href="#l389">Blackfly::UsbTransport::streamReadPayload(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int&amp;) (line 389)</a></td><td>called 7 times</td><td>100.0%</td></tr>
-    <tr><td><a href="#l423">Blackfly::UsbTransport::streamRecover() (line 423)</a></td><td>called 1 time</td><td>95.0%</td></tr>
-    <tr><td><a href="#l399">Blackfly::UsbTransport::streamReset() (line 399)</a></td><td>called 3 times</td><td>81.0%</td></tr>
-    <tr><td><a href="#l42">Blackfly::UsbTransport::~UsbTransport() (line 42)</a></td><td>called 98 times</td><td>100.0%</td></tr>
+    <tr><td><a href="#l30">Blackfly::UsbTransport::UsbTransport() (line 30)</a></td><td>called 99 times</td><td>100.0%</td><td>62.5%</td><td>-%</td><td>76.9%</td></tr>
+    <tr><td><a href="#l222">Blackfly::UsbTransport::aborted() (line 222)</a></td><td>called 45 times</td><td>100.0%</td><td>50.0%</td><td>-%</td><td>94.7%</td></tr>
+    <tr><td><a href="#l145">Blackfly::UsbTransport::close() (line 145)</a></td><td>called 111 times</td><td>100.0%</td><td>87.5%</td><td>-%</td><td>98.4%</td></tr>
+    <tr><td><a href="#l187">Blackfly::UsbTransport::controlRead(unsigned char*, unsigned int, unsigned int, unsigned int&amp;, unsigned int&amp;) (line 187)</a></td><td>called 8 times</td><td>95.8%</td><td>74.1%</td><td>-%</td><td>80.6%</td></tr>
+    <tr><td><a href="#l168">Blackfly::UsbTransport::controlWrite(unsigned char const*, unsigned int) (line 168)</a></td><td>called 6 times</td><td>92.3%</td><td>68.8%</td><td>-%</td><td>84.2%</td></tr>
+    <tr><td><a href="#l240">Blackfly::UsbTransport::drain() (line 240)</a></td><td>called 14 times</td><td>100.0%</td><td>100.0%</td><td>-%</td><td>96.2%</td></tr>
+    <tr><td><a href="#l229">Blackfly::UsbTransport::ended(unsigned int, Blackfly::UsbTransferEnd&amp;, unsigned int&amp;) (line 229)</a></td><td>called 1066 times</td><td>100.0%</td><td>50.0%</td><td>-%</td><td>93.1%</td></tr>
+    <tr><td><a href="#l57">Blackfly::UsbTransport::fromCode(int) (line 57)</a></td><td>called 107 times</td><td>100.0%</td><td>100.0%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l164">Blackfly::UsbTransport::info() const (line 164)</a></td><td>called 1 time</td><td>100.0%</td><td>-%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l160">Blackfly::UsbTransport::isOpen() const (line 160)</a></td><td>called 6 times</td><td>100.0%</td><td>-%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l71">Blackfly::UsbTransport::open() (line 71)</a></td><td>called 7 times</td><td>94.7%</td><td>81.7%</td><td>-%</td><td>92.0%</td></tr>
+    <tr><td><a href="#l263">Blackfly::UsbTransport::runStream(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int&amp;) (line 263)</a></td><td>called 15 times</td><td>98.9%</td><td>86.6%</td><td>-%</td><td>95.8%</td></tr>
+    <tr><td><a href="#l430">Blackfly::UsbTransport::setStreamStopping(bool) (line 430)</a></td><td>called 2 times</td><td>100.0%</td><td>100.0%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l50">Blackfly::UsbTransport::setup(char const*, Blackfly::UsbCalls const&amp;) (line 50)</a></td><td>called 7 times</td><td>100.0%</td><td>50.0%</td><td>-%</td><td>70.6%</td></tr>
+    <tr><td><a href="#l385">Blackfly::UsbTransport::streamRead(unsigned char*, unsigned int, unsigned int, unsigned int&amp;) (line 385)</a></td><td>called 8 times</td><td>100.0%</td><td>-%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l389">Blackfly::UsbTransport::streamReadPayload(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int&amp;) (line 389)</a></td><td>called 7 times</td><td>100.0%</td><td>-%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l423">Blackfly::UsbTransport::streamRecover() (line 423)</a></td><td>called 1 time</td><td>75.0%</td><td>50.0%</td><td>-%</td><td>94.7%</td></tr>
+    <tr><td><a href="#l399">Blackfly::UsbTransport::streamReset() (line 399)</a></td><td>called 3 times</td><td>100.0%</td><td>74.2%</td><td>-%</td><td>81.0%</td></tr>
+    <tr><td><a href="#l42">Blackfly::UsbTransport::~UsbTransport() (line 42)</a></td><td>called 99 times</td><td>100.0%</td><td>75.0%</td><td>-%</td><td>100.0%</td></tr>
+    <tr><td><a href="#l42">Blackfly::UsbTransport::~UsbTransport() (line 42)</a></td><td>not called</td><td>100.0%</td><td>-%</td><td>-%</td><td>0.0%</td></tr>
   </table>
 </details>
 
@@ -309,42 +313,42 @@
       <td class="lineno"><a id="l30" href="#l30">30</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="n">UsbTransport</span><span class="o">::</span><span class="n">UsbTransport</span><span class="p">()</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l31" href="#l31">31</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="w">    </span><span class="o">:</span><span class="w"> </span><span class="n">m_calls</span><span class="p">(</span><span class="nb">nullptr</span><span class="p">),</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l32" href="#l32">32</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="w">      </span><span class="n">m_context</span><span class="p">(</span><span class="nb">nullptr</span><span class="p">),</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l33" href="#l33">33</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="w">      </span><span class="n">m_handle</span><span class="p">(</span><span class="nb">nullptr</span><span class="p">),</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l34" href="#l34">34</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="w">      </span><span class="n">m_transfersAllocated</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l35" href="#l35">35</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="w">      </span><span class="n">m_abort</span><span class="p">(</span><span class="nb">false</span><span class="p">),</span></td>
     </tr>
     <tr class="source-line">
@@ -353,12 +357,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 10 taken 98 times.</div>
-            <div class="takenBranch">&check; Branch 16 taken 98 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 99 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 99 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">294</td>
+      <td class="linecount coveredLine">297</td>
       <td class="src coveredLine"><span class="w">      </span><span class="n">m_streamBusy</span><span class="p">(</span><span class="nb">false</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -367,12 +371,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
-            <div class="takenBranch">&check; Branch 3 taken 98 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 99 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">98</td>
+      <td class="linecount partialCoveredLine">99</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">std</span><span class="o">::</span><span class="n">memset</span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_serial</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_serial</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -381,12 +385,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
-            <div class="takenBranch">&check; Branch 3 taken 98 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 99 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">98</td>
+      <td class="linecount partialCoveredLine">99</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">std</span><span class="o">::</span><span class="n">memset</span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_info</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_info</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
@@ -395,19 +399,19 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
-            <div class="takenBranch">&check; Branch 3 taken 98 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 99 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">98</td>
+      <td class="linecount partialCoveredLine">99</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">std</span><span class="o">::</span><span class="n">memset</span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_transfers</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_transfers</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l40" href="#l40">40</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">98</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="p">}</span></td>
     </tr>
     <tr class="source-line">
@@ -421,14 +425,14 @@
       <td class="lineno"><a id="l42" href="#l42">42</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">588</td>
+      <td class="linecount coveredLine">297</td>
       <td class="src coveredLine"><span class="n">UsbTransport</span><span class="o">::~</span><span class="n">UsbTransport</span><span class="p">()</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l43" href="#l43">43</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">196</td>
+      <td class="linecount coveredLine">99</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">close</span><span class="p">();</span></td>
     </tr>
     <tr class="source-line">
@@ -437,28 +441,28 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 7 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 91 times.</div>
-            <div class="takenBranch">&check; Branch 10 taken 7 times.</div>
-            <div class="notTakenBranch">&cross; Branch 11 not taken.</div>
+            <div class="takenBranch">&check; Branch 0 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 92 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 7 times.</div>
+            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
           </div>
         </details>
       </td>
-      <td class="linecount partialCoveredLine">196</td>
+      <td class="linecount partialCoveredLine">99</td>
       <td class="src partialCoveredLine"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_calls</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_context</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">))</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l45" href="#l45">45</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">14</td>
+      <td class="linecount coveredLine">7</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_calls</span><span class="o">-&gt;</span><span class="n">exit</span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_context</span><span class="p">);</span></td>
     </tr>
     <tr class="source-line">
       <td class="lineno"><a id="l46" href="#l46">46</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">14</td>
+      <td class="linecount coveredLine">7</td>
       <td class="src coveredLine"><span class="w">        </span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_context</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">;</span></td>
     </tr>
     <tr class="source-line">
@@ -472,7 +476,7 @@
       <td class="lineno"><a id="l48" href="#l48">48</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">392</td>
+      <td class="linecount coveredLine">198</td>
       <td class="src coveredLine"><span class="p">}</span></td>
     </tr>
     <tr class="source-line">
@@ -525,10 +529,10 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/4</summary>
           <div class="linebranchContents">
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 7 times.</div>
             <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
             <div class="takenBranch">&check; Branch 3 taken 7 times.</div>
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
-            <div class="takenBranch">&check; Branch 5 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -686,12 +690,11 @@
       <td class="lineno"><a id="l72" href="#l72">72</a></td>
       <td class="linebranch">
         <details class="linebranchDetails">
-          <summary class="linebranchSummary">1/4</summary>
+          <summary class="linebranchSummary">1/3</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
-            <div class="takenBranch">&check; Branch 5 taken 7 times.</div>
-            <div class="notTakenBranch">&cross; Branch 7 not taken.</div>
-            <div class="notTakenBranch">&cross; Branch 8 not taken.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 7 times.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
           </div>
         </details>
       </td>
@@ -704,7 +707,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -717,8 +720,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 7 times.</div>
-            <div class="notTakenBranch">&cross; Branch 5 not taken.</div>
+            <div class="takenBranch">&check; Branch 0 taken 7 times.</div>
+            <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
           </div>
         </details>
       </td>
@@ -731,9 +734,9 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/3</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 8 taken 7 times.</div>
-            <div class="notTakenBranch">&cross; Branch 10 not taken.</div>
-            <div class="takenBranch">&check; Branch 11 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 7 times.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
+            <div class="takenBranch">&check; Branch 3 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -788,9 +791,9 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/3</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 11 taken 7 times.</div>
-            <div class="notTakenBranch">&cross; Branch 13 not taken.</div>
-            <div class="takenBranch">&check; Branch 14 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 7 times.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
+            <div class="takenBranch">&check; Branch 3 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -826,10 +829,10 @@
           <div class="linebranchContents">
             <div class="takenBranch">&check; Branch 0 taken 28 times.</div>
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
-            <div class="takenBranch">&check; Branch 3 taken 21 times.</div>
-            <div class="takenBranch">&check; Branch 4 taken 7 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 21 times.</div>
-            <div class="notTakenBranch">&cross; Branch 6 not taken.</div>
+            <div class="takenBranch">&check; Branch 2 taken 21 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 21 times.</div>
+            <div class="notTakenBranch">&cross; Branch 5 not taken.</div>
           </div>
         </details>
       </td>
@@ -863,9 +866,9 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/3</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 21 times.</div>
-            <div class="takenBranch">&check; Branch 9 taken 14 times.</div>
-            <div class="takenBranch">&check; Branch 10 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 21 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -882,11 +885,11 @@
             <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
             <div class="takenBranch">&check; Branch 2 taken 14 times.</div>
             <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="takenBranch">&check; Branch 11 taken 14 times.</div>
-            <div class="takenBranch">&check; Branch 13 taken 14 times.</div>
-            <div class="notTakenBranch">&cross; Branch 14 not taken.</div>
-            <div class="takenBranch">&check; Branch 15 taken 14 times.</div>
-            <div class="takenBranch">&check; Branch 16 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 6 taken 14 times.</div>
+            <div class="notTakenBranch">&cross; Branch 7 not taken.</div>
+            <div class="takenBranch">&check; Branch 8 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 9 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -913,11 +916,11 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">4/5</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 14 times.</div>
-            <div class="takenBranch">&check; Branch 9 taken 14 times.</div>
-            <div class="notTakenBranch">&cross; Branch 10 not taken.</div>
-            <div class="takenBranch">&check; Branch 11 taken 6 times.</div>
-            <div class="takenBranch">&check; Branch 12 taken 8 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 14 times.</div>
+            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
+            <div class="takenBranch">&check; Branch 4 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 8 times.</div>
           </div>
         </details>
       </td>
@@ -930,10 +933,10 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
-            <div class="takenBranch">&check; Branch 3 taken 14 times.</div>
-            <div class="takenBranch">&check; Branch 4 taken 6 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 8 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 8 times.</div>
           </div>
         </details>
       </td>
@@ -960,7 +963,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 8 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 8 times.</div>
           </div>
         </details>
       </td>
@@ -994,7 +997,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -1072,7 +1075,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 18 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 18 times.</div>
           </div>
         </details>
       </td>
@@ -1143,7 +1146,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 10 taken 36 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 36 times.</div>
           </div>
         </details>
       </td>
@@ -1226,7 +1229,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 5 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 5 times.</div>
           </div>
         </details>
       </td>
@@ -1253,8 +1256,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 3 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 3 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -1267,7 +1270,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 10 taken 3 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 3 times.</div>
           </div>
         </details>
       </td>
@@ -1294,7 +1297,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 7 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -1328,7 +1331,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 6 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1355,7 +1358,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 6 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1368,7 +1371,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1381,8 +1384,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 8 taken 4 times.</div>
-            <div class="takenBranch">&check; Branch 13 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1414,7 +1417,7 @@
       <td class="lineno"><a id="l145" href="#l145">145</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">110</td>
+      <td class="linecount coveredLine">111</td>
       <td class="src coveredLine"><span class="kt">void</span><span class="w"> </span><span class="n">UsbTransport</span><span class="o">::</span><span class="n">close</span><span class="p">()</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -1423,12 +1426,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 4 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 106 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 107 times.</div>
           </div>
         </details>
       </td>
-      <td class="linecount coveredLine">110</td>
+      <td class="linecount coveredLine">111</td>
       <td class="src coveredLine"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="k">this</span><span class="o">-&gt;</span><span class="n">m_handle</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">nullptr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span></td>
     </tr>
     <tr class="source-line">
@@ -1437,8 +1440,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
-            <div class="takenBranch">&check; Branch 5 taken 4 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1451,8 +1454,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 32 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 32 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1533,7 +1536,7 @@
       <td class="lineno"><a id="l158" href="#l158">158</a></td>
       <td class="linebranch">
       </td>
-      <td class="linecount coveredLine">110</td>
+      <td class="linecount coveredLine">111</td>
       <td class="src coveredLine"><span class="p">}</span></td>
     </tr>
     <tr class="source-line">
@@ -1610,12 +1613,11 @@
       <td class="lineno"><a id="l169" href="#l169">169</a></td>
       <td class="linebranch">
         <details class="linebranchDetails">
-          <summary class="linebranchSummary">1/4</summary>
+          <summary class="linebranchSummary">1/3</summary>
           <div class="linebranchContents">
             <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
             <div class="takenBranch">&check; Branch 1 taken 6 times.</div>
-            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
           </div>
         </details>
       </td>
@@ -1628,8 +1630,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 5 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 5 times.</div>
           </div>
         </details>
       </td>
@@ -1721,7 +1723,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 11 taken 4 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 4 times.</div>
           </div>
         </details>
       </td>
@@ -1790,12 +1792,11 @@
       <td class="lineno"><a id="l188" href="#l188">188</a></td>
       <td class="linebranch">
         <details class="linebranchDetails">
-          <summary class="linebranchSummary">1/4</summary>
+          <summary class="linebranchSummary">1/3</summary>
           <div class="linebranchContents">
             <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
             <div class="takenBranch">&check; Branch 1 taken 8 times.</div>
-            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
           </div>
         </details>
       </td>
@@ -1815,8 +1816,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 7 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 7 times.</div>
           </div>
         </details>
       </td>
@@ -1885,7 +1886,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 6 times.</div>
           </div>
         </details>
       </td>
@@ -1898,7 +1899,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 6 times.</div>
           </div>
         </details>
       </td>
@@ -1911,7 +1912,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 6 times.</div>
           </div>
         </details>
       </td>
@@ -1931,7 +1932,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 11 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 6 times.</div>
           </div>
         </details>
       </td>
@@ -1944,7 +1945,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 6 times.</div>
           </div>
         </details>
       </td>
@@ -1989,9 +1990,9 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/3</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 6 times.</div>
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
-            <div class="takenBranch">&check; Branch 5 taken 6 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 6 times.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
+            <div class="takenBranch">&check; Branch 3 taken 6 times.</div>
           </div>
         </details>
       </td>
@@ -2137,8 +2138,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="takenBranch">&check; Branch 4 taken 45 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 45 times.</div>
           </div>
         </details>
       </td>
@@ -2214,8 +2215,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 1 not taken.</div>
-            <div class="takenBranch">&check; Branch 2 taken 1066 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 1066 times.</div>
           </div>
         </details>
       </td>
@@ -2312,9 +2313,9 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/3</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 112 times.</div>
-            <div class="takenBranch">&check; Branch 6 taken 22 times.</div>
-            <div class="takenBranch">&check; Branch 7 taken 90 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 112 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 22 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 90 times.</div>
           </div>
         </details>
       </td>
@@ -2334,7 +2335,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 10 taken 22 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 22 times.</div>
           </div>
         </details>
       </td>
@@ -2391,7 +2392,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 11 taken 110 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 110 times.</div>
           </div>
         </details>
       </td>
@@ -2425,11 +2426,11 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">5/5</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 880 times.</div>
-            <div class="takenBranch">&check; Branch 6 taken 780 times.</div>
-            <div class="takenBranch">&check; Branch 7 taken 100 times.</div>
-            <div class="takenBranch">&check; Branch 8 taken 700 times.</div>
-            <div class="takenBranch">&check; Branch 9 taken 80 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 880 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 780 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 100 times.</div>
+            <div class="takenBranch">&check; Branch 4 taken 700 times.</div>
+            <div class="takenBranch">&check; Branch 5 taken 80 times.</div>
           </div>
         </details>
       </td>
@@ -2512,10 +2513,10 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/4</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 14 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 1 times.</div>
-            <div class="notTakenBranch">&cross; Branch 10 not taken.</div>
-            <div class="takenBranch">&check; Branch 11 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 14 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
+            <div class="notTakenBranch">&cross; Branch 2 not taken.</div>
+            <div class="takenBranch">&check; Branch 3 taken 14 times.</div>
           </div>
         </details>
       </td>
@@ -2803,8 +2804,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 3 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 42 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 3 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 42 times.</div>
           </div>
         </details>
       </td>
@@ -2935,9 +2936,9 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">3/3</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 66 times.</div>
-            <div class="takenBranch">&check; Branch 6 taken 35 times.</div>
-            <div class="takenBranch">&check; Branch 7 taken 31 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 66 times.</div>
+            <div class="takenBranch">&check; Branch 2 taken 35 times.</div>
+            <div class="takenBranch">&check; Branch 3 taken 31 times.</div>
           </div>
         </details>
       </td>
@@ -3001,8 +3002,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 1 taken 2 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 26 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 26 times.</div>
           </div>
         </details>
       </td>
@@ -3321,7 +3322,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 8 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 8 times.</div>
           </div>
         </details>
       </td>
@@ -3394,8 +3395,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
             <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 2 taken 1 times.</div>
           </div>
         </details>
       </td>
@@ -3700,8 +3701,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 4 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 5 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
+            <div class="takenBranch">&check; Branch 1 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -3728,7 +3729,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 6 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -3748,8 +3749,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="takenBranch">&check; Branch 4 taken 2 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -3762,7 +3763,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 6 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -3782,7 +3783,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -3795,7 +3796,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 2 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 2 times.</div>
           </div>
         </details>
       </td>
@@ -3826,8 +3827,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">2/2</summary>
           <div class="linebranchContents">
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
             <div class="takenBranch">&check; Branch 2 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 6 taken 1 times.</div>
           </div>
         </details>
       </td>
@@ -3840,7 +3841,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 6 taken 1 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
           </div>
         </details>
       </td>
@@ -3853,8 +3854,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
-            <div class="takenBranch">&check; Branch 4 taken 1 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
           </div>
         </details>
       </td>
@@ -3867,7 +3868,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 6 taken 1 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
           </div>
         </details>
       </td>
@@ -3880,7 +3881,7 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/1</summary>
           <div class="linebranchContents">
-            <div class="takenBranch">&check; Branch 2 taken 1 times.</div>
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
           </div>
         </details>
       </td>
@@ -3900,12 +3901,12 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">4/6</summary>
           <div class="linebranchContents">
+            <div class="takenBranch">&check; Branch 0 taken 1 times.</div>
             <div class="takenBranch">&check; Branch 2 taken 1 times.</div>
+            <div class="notTakenBranch">&cross; Branch 3 not taken.</div>
             <div class="takenBranch">&check; Branch 4 taken 1 times.</div>
-            <div class="notTakenBranch">&cross; Branch 5 not taken.</div>
-            <div class="takenBranch">&check; Branch 8 taken 1 times.</div>
-            <div class="takenBranch">&check; Branch 10 taken 1 times.</div>
-            <div class="notTakenBranch">&cross; Branch 11 not taken.</div>
+            <div class="takenBranch">&check; Branch 6 taken 1 times.</div>
+            <div class="notTakenBranch">&cross; Branch 7 not taken.</div>
           </div>
         </details>
       </td>
@@ -3974,8 +3975,8 @@
         <details class="linebranchDetails">
           <summary class="linebranchSummary">1/2</summary>
           <div class="linebranchContents">
-            <div class="notTakenBranch">&cross; Branch 4 not taken.</div>
-            <div class="takenBranch">&check; Branch 5 taken 1 times.</div>
+            <div class="notTakenBranch">&cross; Branch 0 not taken.</div>
+            <div class="takenBranch">&check; Branch 1 taken 1 times.</div>
           </div>
         </details>
       </td>
