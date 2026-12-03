@@ -35,7 +35,8 @@
  "reboot_min_backstep_s": 5,
  "event_reorder_s": 0.01,
  "image_version": {
-  "policy": "required"
+  "policy": "required",
+  "harness_in_image": false
  },
  "coverage": {
   "ut": {

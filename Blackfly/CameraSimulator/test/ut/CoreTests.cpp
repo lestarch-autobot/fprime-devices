@@ -260,6 +260,26 @@ TEST(Control, ModeLocks) {
     EXPECT_EQ(h.readValue(rateFlags) & lock, lock);
 }
 
+// CS-F1: on the reference camera AutoExposureControlPriority is available (flags bit 30) only while ExposureAuto and
+// GainAuto are both not Off: 0xC8000005 at power-up, 0x88000005 with either Off (measured on 01908168)
+TEST(Control, PriorityAvailability) {
+    const U32 flags = 0x000C2860u;
+    const U32 exposureAuto = 0x000C2008u;
+    const U32 gainAuto = 0x00104008u;
+    CoreHarness h;
+    h.core.powerUp(h.nowNs);
+    const U32 continuous = h.readValue(exposureAuto);
+    EXPECT_EQ(h.readValue(flags), 0xC8000005u);
+    EXPECT_EQ(h.write(exposureAuto, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(flags), 0x88000005u);
+    EXPECT_EQ(h.write(exposureAuto, continuous).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(flags), 0xC8000005u);
+    EXPECT_EQ(h.write(gainAuto, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(flags), 0x88000005u);
+    EXPECT_EQ(h.write(exposureAuto, 0).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.readValue(flags), 0x88000005u);
+}
+
 // Found at integration with CameraManager: a register with one address per selector entry was in the
 // table at the first entry's address only, and the read-back of BalanceRatio[Blue] was refused.
 TEST(Control, SelectorEntryRegisters) {

@@ -22,7 +22,7 @@ TOP = {'deployment': "Ldc, the project's system deployment, on the LDC box; no h
  'helpers': [],
  'reboot_min_backstep_s': 5,
  'event_reorder_s': 0.01,
- 'image_version': {'policy': 'required'}}
+ 'image_version': {'policy': 'required', 'harness_in_image': False}}
 
 TESTS = [{'id': 'L0-1',
   'title': 'Image identity and command round trip',

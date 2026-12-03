@@ -281,7 +281,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Plain registers are acknowledged at once. `AcquisitionStart` sends one pending acknowledgement (0x0805, 200 ms) and the success acknowledgement 180 ms after the command. A command that arrives in between gets BUSY.
 - Every feature is a block of 4-byte little-endian registers: flags, value, minimum, maximum, increment, fraction bits. A write is checked against the block's current limits. The camera never clamps, and neither does the simulator.
 - Dependent limits are recomputed after each accepted write: offset maxima from width and height; `PayloadSize` from size and pixel format; `AcquisitionResultingFrameRate` from the rate model.
-- Locks that follow a mode are recomputed with them: the flags register reports `ExposureTime` locked while `ExposureAuto` is not Off, `Gain` locked while `GainAuto` is not Off, and `AcquisitionFrameRate` locked while `AcquisitionFrameRateEnable` is off (the power-up state locks all three).
+- Locks that follow a mode are recomputed with them: the flags register reports `ExposureTime` locked while `ExposureAuto` is not Off, `Gain` locked while `GainAuto` is not Off, and `AcquisitionFrameRate` locked while `AcquisitionFrameRateEnable` is off (the power-up state locks all three). `AutoExposureControlPriority` reports available only while `ExposureAuto` and `GainAuto` are both not Off, as the reference camera does.
 - Rate model: the frame period is the largest of the exposure time, the read-out time (linear in `Height`, fitted to the `06-rate` traces per pixel format) and `PayloadSize` divided by `DeviceLinkThroughputLimit`. With `AcquisitionFrameRateEnable` set, the period is not shorter than the `AcquisitionFrameRate` period.
 - `TimestampLatch` copies the device clock, nanoseconds since process start, into the latch value register.
 - Reads of the device description file answer from the `--genicam-zip` file when given; otherwise they are `UNMODELLED`.
@@ -387,6 +387,7 @@ talk to it over its socket.
 | RegisterReadAll | Every Table 1 register is read with success and its declared length. | REQ-CamSim-006 |
 | RegisterWriteAll | Every writable Table 1 register accepts its minimum and maximum. | REQ-CamSim-006 |
 | ModeLocks | `ExposureTime`, `Gain` and `AcquisitionFrameRate` report locked at power-up, unlocked once their mode allows a write, and locked again when the mode returns. | REQ-CamSim-006 |
+| PriorityAvailability | `AutoExposureControlPriority` reports available at power-up and not available while `ExposureAuto` or `GainAuto` is Off. | REQ-CamSim-006 |
 | TraceReplay | Each Table 2 trace command gets the recorded status and length. | REQ-CamSim-007 |
 | RefusalTable | Each Table 3 status condition, and each length-field case, gives its recorded answer. | REQ-CamSim-008 |
 | RefusalLeavesState | After each refused write, all register values equal those before it. | REQ-CamSim-009 |

@@ -19,8 +19,8 @@ def bracket(bench):
 
 
 START_MS_MAX = 250
-# blackfly-camsim built at the frozen SHA (project 5fc2c8a, fprime-devices 9706f37); the manifest pins this file
-SIMULATOR_SHA256 = "4f6dce50d1bd8d01a3890690c8d68372082d68b59b77c9533c7f7e5d3dcaf028"
+# blackfly-camsim built on the bench from this commit of fprime-devices (CS-F1 fixes of the CameraManager lane); the manifest pins this file
+SIMULATOR_SHA256 = "cca20fb800dbd0bd566607234f9c954f007638bef4297d350b375c0565f24331"
 BEFORE_S = 15  # run-fsw.sh starts the simulators, then the flight software: a START line is at most this much older
 
 

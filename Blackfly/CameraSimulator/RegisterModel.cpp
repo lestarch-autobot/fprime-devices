@@ -26,6 +26,8 @@ const U32 FLAGS_BLOCK_MASK = 0x1Fu;           // a feature block is 32 bytes, fl
 const U32 EXPOSURE_AUTO_ADDRESS = 0x000C2008u;  // ExposureAuto: 0 is Off
 const U32 GAIN_AUTO_ADDRESS = 0x00104008u;      // GainAuto: 0 is Off
 const U32 GAIN_FLAGS_ADDRESS = 0x00104800u;     // flags register of Gain
+const U32 PRIORITY_FLAGS_ADDRESS = 0x000C2860u; // flags register of AutoExposureControlPriority
+const U32 AVAILABLE_BIT = 30;                // available bit of a feature's flags register
 
 U32 loadLe(const U8* bytes, U32 sizeBytes) {
     U32 value = 0;
@@ -369,6 +371,11 @@ void RegisterModel::recompute() {
     this->setLocked(Addr::EXPOSURE_TIME & ~FLAGS_BLOCK_MASK, this->get(EXPOSURE_AUTO_ADDRESS) != 0);
     this->setLocked(GAIN_FLAGS_ADDRESS, this->get(GAIN_AUTO_ADDRESS) != 0);
     this->setLocked(Addr::ACQUISITION_FRAME_RATE & ~FLAGS_BLOCK_MASK, this->get(Addr::ACQUISITION_FRAME_RATE_ENABLE) == 0);
+    // AutoExposureControlPriority is available only while exposure and gain are both automatic
+    const bool priority = (this->get(EXPOSURE_AUTO_ADDRESS) != 0) && (this->get(GAIN_AUTO_ADDRESS) != 0);
+    const U32 priorityFlags = this->get(PRIORITY_FLAGS_ADDRESS);
+    this->set(PRIORITY_FLAGS_ADDRESS,
+              priority ? (priorityFlags | (1u << AVAILABLE_BIT)) : (priorityFlags & ~(1u << AVAILABLE_BIT)));
     this->set(Addr::ACQUISITION_RESULTING_FRAME_RATE, static_cast<U32>(FW_MIN(this->m_periodRaw, static_cast<U64>(0xFFFFFFFFu))));
 }
 
