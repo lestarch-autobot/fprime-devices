@@ -10,12 +10,12 @@ integration tests of the SDD) run against the assembled Ldc deployment with the 
 |---|---|
 | `plan.json`, `plan.md`, `gen_plan.py` | the plan: 4 tests (L0-1 identity, L2-1 WireComparison, L2-2 AllParameters, L2-3 ImageContent), 3 planted faults |
 | `faults-menu.json` | the menu the draw takes from (`fth planted-faults-menu --max-count 1`: three tests carry a fault) |
-| `bench.json` | the project's bench adapter with the actions of this plan: `restart`, `restart_ten_simulators`, `provenance`, `ground_time`, `control_traces`, `camsim_logs`, `camsim_products` |
-| `bench/camsim_bench.py` | the four actions of this package; it calls the project's `ldc_bench.py` and bench scripts of the unit under test by path |
+| `bench.json` | the project's bench adapter with the actions of this plan: `restart`, `restart_ten_simulators`, `provenance`, `ground_time`, `control_traces`, `camsim_logs`, `camsim_provenance`, `camsim_products` |
+| `bench/camsim_bench.py` | the five actions of this package; it calls the project's `ldc_bench.py` and bench scripts of the unit under test by path |
 | `bench/camsim_checks.py` | reading of simulator logs, control traces and stored products (the file checks of the former `test/int`) |
 | `bench/reference/start-stop.trace` | CameraManager's control trace of one capture start to stop on the reference camera (USB, serial 01908168), 188 exchanges |
-| `tests/` | `test_L*.py` (stimulus and checks), `camsim_sys.py` (named checks over evidence rows), `planted_faults.py` |
-| `kat/` | known-answer tests of the helpers: `python3 -m pytest kat -q` (`CAMSIM_BINARY=<blackfly-camsim>` for the picture tests) |
+| `tests/` | `test_L*.py` (stimulus and checks), `camsim_sys.py` (named checks over evidence rows; `SIMULATOR_SHA256` pins the simulator file built at the frozen SHA), `planted_faults.py` |
+| `kat/` | known-answer tests of the helpers: `python3 -m pytest kat -q` (`CAMSIM_BINARY=<blackfly-camsim>` adds the tests that render with the simulator; set it for the run that counts); `test_camsim_sys.py` tries every named check with passing and failing rows |
 | `vectors/` | the baseline and one recorded mutation vector per planted fault; `python3 vectors/check_vectors.py` |
 | `../int/all_parameters.json` | the 69 values of L2-2 (three amended, CS-A1 of the ledger; `kat/test_all_parameters.py` holds test and file equal) |
 
@@ -45,4 +45,4 @@ fth run --run-dir runs/<id> --manifest runs/<id>/manifest.json --plan $S/plan.js
 fth audit --run-dir runs/<id> --manifest runs/<id>/manifest.json --plan $S/plan.json --bench $S/bench.json --tests $S/tests --unsealed
 ```
 
-Known result: L2-1 fails its two trace comparisons (finding CS-F1 of `../../docs/ledger.md`); the checks are kept.
+Known results (findings of `../../docs/ledger.md`; the checks are kept): L2-1 fails its two trace comparisons (CS-F1); L2-2 fails `event camera1.ParameterLocked count == 0` with 36 (CS-F2). L2-2 expects one image timeout and one slot fault: its values turn the trigger mode on and no trigger is given.

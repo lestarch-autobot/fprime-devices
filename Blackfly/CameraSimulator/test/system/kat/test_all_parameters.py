@@ -12,7 +12,7 @@ def test_sends_equal_json():
         want = [(name, value) for name, value in json.load(handle)["parameters"]]
     text = (SYSTEM / "tests" / "test_L2_2.py").read_text(encoding="ascii")
     sent = [(name, ast.literal_eval(value)) for name, value in re.findall(r'send\("camera1\.(\w+)_PRM_SET", \[(.+?)\]\)', text)]
-    # CS-A1: two entries of the file are refused by the simulator by design (SDD Table 3 and Limits: a format not
+    # CS-A1: three entries of the file are refused by the simulator by design (SDD Table 3 and Limits: a format not
     # rendered, a test pattern and a shutter mode not available at power-up); the test sends the next entry the simulator accepts
     for name, refused, sent_instead in (("PIXEL_FORMAT", "BayerGB8", "Mono8"),
                                         ("TEST_PATTERN", "Increment", "SensorTestPattern"),

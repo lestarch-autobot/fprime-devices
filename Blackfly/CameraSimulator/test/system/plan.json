@@ -25,8 +25,18 @@
  "abs": {
   "ABS": [
    "event health.HLTH_PING_LATE count == 0",
+   "event camera1.ControlTraceDumpFailed count == 0",
+   "event camera0.ControlTraceDumpFailed count == 0",
+   "event camera0.ControlFailed count == 0",
    "event camera1.ControlFailed count == 0",
-   "event camera1.ControlTraceDumpFailed count == 0"
+   "event camera2.ControlFailed count == 0",
+   "event camera3.ControlFailed count == 0",
+   "event camera4.ControlFailed count == 0",
+   "event camera5.ControlFailed count == 0",
+   "event camera6.ControlFailed count == 0",
+   "event camera7.ControlFailed count == 0",
+   "event camera8.ControlFailed count == 0",
+   "event camera9.ControlFailed count == 0"
   ]
  },
  "helpers_module": "tests/planted_faults.py",
@@ -211,6 +221,7 @@
     "action: provenance",
     "version.VERSION(ALL)",
     "wait: 1 Health sample",
+    "action: camsim_provenance",
     "action: camsim_logs",
     "MARK(701)"
    ],
@@ -231,8 +242,16 @@
      "text": "plan entry L0-1; the describe strings are read by the bench from the checkout the image was built from"
     },
     {
-     "pred": "simulator logs of slots 1 to 9 begin with their START line",
-     "text": "the bench configuration: nine simulator processes stand in for the cameras of slots 1 to 9; the START line is the first line each writes"
+     "pred": "LibraryVersions event == describe string of the fprime-devices checkout",
+     "text": "the simulator and CameraManager are built from one fprime-devices checkout; the bench reads its describe string"
+    },
+    {
+     "pred": "simulator program of slots 1 to 9 == simulator file of uut == SIMULATOR_SHA256 of tests/camsim_sys.py",
+     "text": "UUT identity: the sha256 of the program file of each running simulator process and of the simulator file of the checkout against SIMULATOR_SHA256 of tests/camsim_sys.py (the simulator built at the frozen SHA; the manifest pins the file)"
+    },
+    {
+     "pred": "simulator logs of slots 1 to 9 begin with the START line of this restart",
+     "text": "the bench configuration: nine simulator processes stand in for the cameras of slots 1 to 9; the START line is the first line each writes and holds its wall clock time, which is not older than 15 s before the start of the flight software; the process is running"
     },
     {
      "pred": "simulator logs of slots 1 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
@@ -240,7 +259,7 @@
     }
    ],
    "knobs": [],
-   "evidence": "Version events equal the manifest describe strings; each simulator log begins with START and holds no problem line (the flight software opens a camera at capture start, so no message is asked for here)."
+   "evidence": "Version events equal the describe strings of the checkouts; the program file of each simulator process has the pinned sha256; each simulator log begins with the START line of this restart and holds no problem line (the flight software opens a camera at capture start, so no message is asked for here)."
   },
   {
    "id": "L2-1",
@@ -277,6 +296,7 @@
     "wait: 1 Health sample",
     "action: control_traces",
     "action: camsim_logs",
+    "action: camsim_products",
     "MARK(711)"
    ],
    "windows": [
@@ -292,7 +312,8 @@
     "event camera1.CaptureStarted count == 1",
     "event camera1.CaptureStopped count == 1",
     "event camera1.ControlTraceDumped count == 1",
-    "event camera0.ControlTraceDumped count == 1"
+    "event camera0.ControlTraceDumped count == 1",
+    "event camera1.ImageTimeout count == 0"
    ],
    "rationale": [
     {
@@ -308,6 +329,18 @@
      "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
     },
     {
+     "pred": "simulator log of slot 1: one MSG line or more",
+     "text": "the flight software spoke to the simulator of the test: without a message the log check above is empty"
+    },
+    {
+     "pred": "AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms",
+     "text": "REQ-CamSim-011; the waited time and pending count CameraManager wrote for the write to AcquisitionStart"
+    },
+    {
+     "pred": "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8",
+     "text": "REQ-CamSim-013, REQ-CamSim-014: CameraManager stores a product from a frame it received whole (leader, PayloadSize bytes, trailer); read from the product file, outside the simulator's own log"
+    },
+    {
      "pred": "simulator log of slot 1: at least one FRAME line",
      "text": "SDD pass criterion of WireComparison (REQ-CamSim-013, REQ-CamSim-014: a FRAME line is written for a frame sent whole, leader, PayloadSize bytes, trailer)"
     },
@@ -319,7 +352,7 @@
    "knobs": [
     "simulator_not_captured"
    ],
-   "evidence": "Control trace file of slot 1 (simulator) against bench/reference/start-stop.trace and against the trace file of slot 0 (the reference camera, same boot, same commands); simulator log of slot 1."
+   "evidence": "Control trace file of slot 1 (simulator) against bench/reference/start-stop.trace and against the trace file of slot 0 (the reference camera, same boot, same commands); simulator log of slot 1; first and last stored product of slot 1."
   },
   {
    "id": "L2-2",
@@ -405,7 +438,7 @@
     "camera1.FRAME_RATE_PRM_SET(1.7566358641270545)",
     "cameraCoordinator.SET_ENABLE_MASK(0x002)",
     "cameraCoordinator.START_CAPTURE()",
-    "wait 5 s",
+    "wait 8 s",
     "cameraCoordinator.STOP_CAPTURE()",
     "wait 3 s",
     "wait: 1 Health sample",
@@ -422,12 +455,23 @@
    ],
    "metrics": [
     "event camera1.ParameterRefused count == 0",
-    "event camera1.CaptureStarted count == 1"
+    "event camera1.ParameterLocked count == 0",
+    "event camera1.CaptureStarted count == 1",
+    "event camera1.ImageTimeout count == 1",
+    "event cameraCoordinator.SlotFaulted count == 1"
    ],
    "rationale": [
     {
      "pred": "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
      "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
+    },
+    {
+     "pred": "simulator log of slot 1: one MSG line or more",
+     "text": "the flight software spoke to the simulator of the test: without a message the log check above is empty"
+    },
+    {
+     "pred": "simulator log of slot 1: no FRAME and no LEADER line",
+     "text": "the values turn the trigger mode on with a line source and no trigger is given: REQ-CamSim-006 for TriggerMode, a simulator that ignores it sends frames"
     },
     {
      "pred": "simulator log of slot 1: AcquisitionStart write answered with success",
@@ -437,7 +481,7 @@
    "knobs": [
     "parameters_not_started"
    ],
-   "evidence": "Simulator log of slot 1: every message accepted, AcquisitionStart answered with success. No frame is asked for: the values turn the trigger mode on with a line source."
+   "evidence": "Events: no value refused, none left unwritten (locked or unavailable), capture started. Simulator log of slot 1: every message accepted, AcquisitionStart answered with success, no frame begun. Expected fault: the values turn the trigger mode on with a line source and the test gives no trigger, so no frame is sent and the flight software reports one image timeout and one slot fault within the wait of 8 s."
   },
   {
    "id": "L2-3",
@@ -480,8 +524,8 @@
    ],
    "rationale": [
     {
-     "pred": "simulator logs of slots 0 to 9 begin with their START line",
-     "text": "the test's configuration: ten simulator processes, so every product of the test is a simulator's"
+     "pred": "simulator logs of slots 0 to 9 begin with the START line of this restart",
+     "text": "the test's configuration: ten simulator processes started by this test, so every product of the test is a simulator's"
     },
     {
      "pred": "first and last stored product of each of slots 0 to 9 read",
@@ -492,8 +536,8 @@
      "text": "REQ-CamSim-021, REQ-CamSim-023; exact, the stamp is decimal digits"
     },
     {
-     "pred": "stamp characters 64 pixels high or more",
-     "text": "REQ-CamSim-004"
+     "pred": "stamp characters measured in each picture 64 pixels high or more",
+     "text": "REQ-CamSim-004; the height is the run of rows of the first text line that hold a light pixel, measured in the stored picture"
     },
     {
      "pred": "first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box",
@@ -502,6 +546,10 @@
     {
      "pred": "simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
      "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
+    },
+    {
+     "pred": "simulator logs of slots 0 to 9: one MSG line or more",
+     "text": "the flight software spoke to each of the ten simulators"
     }
    ],
    "knobs": [

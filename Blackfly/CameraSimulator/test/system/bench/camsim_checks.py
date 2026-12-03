@@ -18,14 +18,25 @@ WRITEMEM = 0x0802
 
 
 def read_log(path):
-    """Lines of a simulator log, each as (microseconds, text)."""
+    """Lines of a simulator log, each as (microseconds, text); a line without a time is kept as (None, line)."""
     lines = []
     with open(path, "r", encoding="ascii", errors="replace") as handle:
         for line in handle:
-            head, _, text = line.rstrip("\n").partition(" ")
+            line = line.rstrip("\n")
+            head, _, text = line.partition(" ")
             if head.isdigit():
                 lines.append((int(head), text))
+            elif line.strip():
+                lines.append((None, line))
     return lines
+
+
+def start_wall(lines):
+    """Wall clock time (Unix seconds) of the START line that begins the lines; None without one."""
+    if not lines or not lines[0][1].startswith("START "):
+        return None
+    match = re.search(r" wall (\d+(?:\.\d+)?)$", lines[0][1])
+    return float(match.group(1)) if match else None
 
 
 def last_start(lines):
@@ -44,8 +55,10 @@ def last_start(lines):
 def log_faults(lines):
     """Problems of a simulator log as evidence: rejected or unmodelled messages, lateness."""
     problems = []
-    for _, text in lines:
-        if " REJECTED " in text or " UNMODELLED " in text:
+    for at, text in lines:
+        if at is None:
+            problems.append("FAULT line without a time: " + text)  # not the simulator's log format
+        elif " REJECTED " in text or " UNMODELLED " in text:
             problems.append(text)
         elif text.startswith("FRAME ") and " LATE " in text:
             problems.append(text)  # the simulator was late: the run is no evidence
@@ -58,6 +71,11 @@ def count_frames(lines):
     """FRAME lines of frames sent whole."""
     marks = (" LATE ", " DROPPED", " ABANDONED")
     return sum(1 for _, text in lines if text.startswith("FRAME ") and not any(mark in text for mark in marks))
+
+
+def count_leaders(lines):
+    """LEADER lines: frames begun, sent whole or not."""
+    return sum(1 for _, text in lines if text.startswith("LEADER "))
 
 
 def starts_accepted(lines):
@@ -109,21 +127,20 @@ def parse_trace(text):
     return exchanges
 
 
+START_LINE = re.compile(r"command 0x0802 address 0x000C0004 length \d+ status (\d+) gencp (0x[0-9A-Fa-f]+) waited (\d+) "
+                        r"pending (\d+)\s*$", re.IGNORECASE)
+
+
+def acquisition_starts(text):
+    """AcquisitionStart writes of a control trace: list of [status, GenCP status, waited ms, pending count]."""
+    found = (START_LINE.search(line) for line in text.splitlines())
+    return [[int(m.group(1)), int(m.group(2), 16), int(m.group(3)), int(m.group(4))] for m in found if m]
+
+
 def read_reference_trace(path):
     """Exchanges of a control trace file (parse_trace)."""
     with open(path, "r", encoding="ascii") as handle:
         return parse_trace(handle.read())
-
-
-def compare_traces(reference, measured):
-    """Differences of two exchange lists; empty when every exchange agrees in every kept field."""
-    differences = []
-    if len(reference) != len(measured):
-        differences.append("exchanges: reference %d, simulator %d" % (len(reference), len(measured)))
-    for index, (want, got) in enumerate(zip(reference, measured)):
-        if list(want) != list(got):
-            differences.append("exchange %d: reference %s, simulator %s" % (index, list(want), list(got)))
-    return differences
 
 
 # --- image products ----------------------------------------------------------------------------
@@ -226,10 +243,12 @@ def stamp_box(width):
 
 
 def read_stamp(levels, width, height):
-    """The three stamp lines read from the picture, and the character height in pixels.
+    """The three stamp lines read from the picture, and the character height measured in it.
 
     Every dot of a character cell is sampled at its centre: light is a set dot. A cell that
-    matches no character reads as '?'.
+    matches no character reads as '?'. The height is that of the first line of text: the rows
+    from the first row of the stamp box holding a light pixel to the last row before a row of
+    the box without one (0 for a box without a light pixel).
     """
     dot = stamp_dot(width)
     lines = []
@@ -248,14 +267,20 @@ def read_stamp(levels, width, height):
             matches = [name for name, shape in FONT.items() if shape == tuple(rows)]
             text += matches[0] if matches else "?"
         lines.append(text.rstrip())
-    return lines, 7 * dot
+    return lines, character_height(levels, width, height)
 
 
-def expected_stamp(slot, block_id, camera_timestamp_ns):
-    """Stamp lines for a product's slot, block ID and camera timestamp (SDD, Table 7)."""
-    milliseconds = camera_timestamp_ns // 1000000
-    return ["SLOT %d" % slot, "IDX %09d" % (block_id % 1000000000),
-            "T %07d.%03d" % ((milliseconds // 1000) % 10000000, milliseconds % 1000)]
+def character_height(levels, width, height):
+    """Rows of the first run of rows of the stamp box that hold a light pixel."""
+    box_width, box_height = stamp_box(width)
+    lit = [max(levels[y * width:y * width + min(box_width, width)], default=0) >= 128 for y in range(min(box_height, height))]
+    if True not in lit:
+        return 0
+    top = lit.index(True)
+    run = 0
+    while top + run < len(lit) and lit[top + run]:
+        run += 1
+    return run
 
 
 def fraction_different(levels_a, levels_b, width, height):

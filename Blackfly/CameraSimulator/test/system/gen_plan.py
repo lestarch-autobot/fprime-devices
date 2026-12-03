@@ -12,21 +12,29 @@ LOG = "SDD pass criterion of the test: simulator log without a REJECTED or UNMOD
 ONE = "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line"
 CHECKS = {  # named checks the test functions declare, with the source of each
  "L0-1": [("version events == manifest describe strings", "plan entry L0-1; the describe strings are read by the bench from the checkout the image was built from"),
-          ("simulator logs of slots 1 to 9 begin with their START line", "the bench configuration: nine simulator processes stand in for the cameras of slots 1 to 9; the START line is the first line each writes"),
+          ("LibraryVersions event == describe string of the fprime-devices checkout", "the simulator and CameraManager are built from one fprime-devices checkout; the bench reads its describe string"),
+          ("simulator program of slots 1 to 9 == simulator file of uut == SIMULATOR_SHA256 of tests/camsim_sys.py", "UUT identity: the sha256 of the program file of each running simulator process and of the simulator file of the checkout against SIMULATOR_SHA256 of tests/camsim_sys.py (the simulator built at the frozen SHA; the manifest pins the file)"),
+          ("simulator logs of slots 1 to 9 begin with the START line of this restart", "the bench configuration: nine simulator processes stand in for the cameras of slots 1 to 9; the START line is the first line each writes and holds its wall clock time, which is not older than 15 s before the start of the flight software; the process is running"),
           ("simulator logs of slots 1 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line", "REQ-CamSim-001 for the messages of CameraManager's start-up (bootstrap reads and configuration); " + LOG)],
  "L2-1": [("control trace of slot 1 == start-stop.trace of the reference camera", "REQ-CamSim-002, REQ-CamSim-007: SDD pass criterion `same request sequence as start-stop.trace, each acknowledgement equal in status and length`; exact, every field is an integer of the trace file"),
           ("control trace of slot 1 == control trace of the camera of slot 0 in this test", "REQ-CamSim-002: the camera of slot 0 is the reference camera, driven by the same image in the same boot; exact"),
           (ONE, LOG),
+          ("simulator log of slot 1: one MSG line or more", "the flight software spoke to the simulator of the test: without a message the log check above is empty"),
+          ("AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms", "REQ-CamSim-011; the waited time and pending count CameraManager wrote for the write to AcquisitionStart"),
+          ("first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8", "REQ-CamSim-013, REQ-CamSim-014: CameraManager stores a product from a frame it received whole (leader, PayloadSize bytes, trailer); read from the product file, outside the simulator's own log"),
           ("simulator log of slot 1: at least one FRAME line", "SDD pass criterion of WireComparison (REQ-CamSim-013, REQ-CamSim-014: a FRAME line is written for a frame sent whole, leader, PayloadSize bytes, trailer)"),
           ("simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement", "REQ-CamSim-016; SDD pass criterion of WireComparison")],
  "L2-2": [(ONE, LOG),
+          ("simulator log of slot 1: one MSG line or more", "the flight software spoke to the simulator of the test: without a message the log check above is empty"),
+          ("simulator log of slot 1: no FRAME and no LEADER line", "the values turn the trigger mode on with a line source and no trigger is given: REQ-CamSim-006 for TriggerMode, a simulator that ignores it sends frames"),
           ("simulator log of slot 1: AcquisitionStart write answered with success", "SDD pass criterion of AllParameters: the AcquisitionStart write is logged accepted")],
- "L2-3": [("simulator logs of slots 0 to 9 begin with their START line", "the test's configuration: ten simulator processes, so every product of the test is a simulator's"),
+ "L2-3": [("simulator logs of slots 0 to 9 begin with the START line of this restart", "the test's configuration: ten simulator processes started by this test, so every product of the test is a simulator's"),
           ("first and last stored product of each of slots 0 to 9 read", "SDD procedure of ImageContent: the first and last stored product of each slot"),
           ("stamp read from each picture == product slot, block ID and camera timestamp in ms", "REQ-CamSim-021, REQ-CamSim-023; exact, the stamp is decimal digits"),
-          ("stamp characters 64 pixels high or more", "REQ-CamSim-004"),
+          ("stamp characters measured in each picture 64 pixels high or more", "REQ-CamSim-004; the height is the run of rows of the first text line that hold a light pixel, measured in the stored picture"),
           ("first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box", "REQ-CamSim-020"),
-          ("simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line", LOG)],
+          ("simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line", LOG),
+          ("simulator logs of slots 0 to 9: one MSG line or more", "the flight software spoke to each of the ten simulators")],
 }
 
 
@@ -51,26 +59,29 @@ CAPTURE = [CC + ".SET_ENABLE_MASK(%s)", CC + ".START_CAPTURE()", "wait 5 s", CC 
 HEALTH = "wait: 1 Health sample"
 tests = [
  T("L0-1", "Image identity and simulator start", "The built image answers with its version strings while nine simulator processes stand in for the cameras of slots 1 to 9.",
-   [1, 26], ["action: restart", "action: provenance", "version.VERSION(ALL)", HEALTH, "action: camsim_logs"],
+   [1, 26], ["action: restart", "action: provenance", "version.VERSION(ALL)", HEALTH, "action: camsim_provenance", "action: camsim_logs"],
    metrics=["event cameraCoordinator.SlotFaulted count == 0"],
-   evidence="Version events equal the manifest describe strings; each simulator log begins with START and holds no problem line (the flight software opens a camera at capture start, so no message is asked for here)."),
+   evidence="Version events equal the describe strings of the checkouts; the program file of each simulator process has the pinned sha256; each simulator log begins with the START line of this restart and holds no problem line (the flight software opens a camera at capture start, so no message is asked for here)."),
  T("L2-1", "WireComparison", "One capture start to stop on a simulator gives the reference camera's control trace; no message rejected.",
    [1, 2, 5, 6, 7, 11, 13, 14, 16, 26],
    ["action: restart"] + [c % "0x002" if "%s" in c else c for c in CAPTURE] + ["camera1.DUMP_CONTROL_TRACE()"]
-   + [c % "0x001" if "%s" in c else c for c in CAPTURE] + ["camera0.DUMP_CONTROL_TRACE()", HEALTH, "action: control_traces", "action: camsim_logs"],
+   + [c % "0x001" if "%s" in c else c for c in CAPTURE] + ["camera0.DUMP_CONTROL_TRACE()", HEALTH, "action: control_traces", "action: camsim_logs", "action: camsim_products"],
    knobs=["simulator_not_captured"],
    metrics=["event cameraCoordinator.SlotFaulted count == 0", "event camera1.CaptureStarted count == 1", "event camera1.CaptureStopped count == 1",
-            "event camera1.ControlTraceDumped count == 1", "event camera0.ControlTraceDumped count == 1"],
-   evidence="Control trace file of slot 1 (simulator) against bench/reference/start-stop.trace and against the trace file of slot 0 (the reference camera, same boot, same commands); simulator log of slot 1."),
+            "event camera1.ControlTraceDumped count == 1", "event camera0.ControlTraceDumped count == 1",
+            "event camera1.ImageTimeout count == 0"],
+   evidence="Control trace file of slot 1 (simulator) against bench/reference/start-stop.trace and against the trace file of slot 0 (the reference camera, same boot, same commands); simulator log of slot 1; first and last stored product of slot 1."),
  T("L2-2", "AllParameters", "A start with every camera parameter set off its default is fully accepted.",
    [1, 6, 26],
    ["action: restart"] + ["camera1.%s_PRM_SET(%s)" % (name, value) for name, value in PARAMETERS]
-   + [c % "0x002" if "%s" in c else c for c in CAPTURE] + [HEALTH, "action: camsim_logs"],
+   + [c % "0x002" if "%s" in c else c.replace("wait 5 s", "wait 8 s") for c in CAPTURE] + [HEALTH, "action: camsim_logs"],
    knobs=["parameters_not_started"],
-   # no SlotFaulted check here: with the trigger mode on no frame comes, and the image timeout of the flight software
-   # (5000 ms) faults the slot, as it shall
-   metrics=["event camera1.ParameterRefused count == 0", "event camera1.CaptureStarted count == 1"],
-   evidence="Simulator log of slot 1: every message accepted, AcquisitionStart answered with success. No frame is asked for: the values turn the trigger mode on with a line source."),
+   # CS-A2: with the trigger mode on and no trigger no frame comes, so the image timeout of the flight software
+   # (5000 ms) faults the slot once, as it shall. ParameterLocked: a value CameraManager does not write is not set.
+   metrics=["event camera1.ParameterRefused count == 0", "event camera1.ParameterLocked count == 0",
+            "event camera1.CaptureStarted count == 1", "event camera1.ImageTimeout count == 1",
+            "event cameraCoordinator.SlotFaulted count == 1"],
+   evidence="Events: no value refused, none left unwritten (locked or unavailable), capture started. Simulator log of slot 1: every message accepted, AcquisitionStart answered with success, no frame begun. Expected fault: the values turn the trigger mode on with a line source and the test gives no trigger, so no frame is sent and the flight software reports one image timeout and one slot fault within the wait of 8 s."),
  T("L2-3", "ImageContent", "Ten instances' stored images differ pairwise and show slot, index and capture time.",
    [1, 3, 4, 20, 21, 23, 26],
    ["action: restart_ten_simulators"] + [c % "0x3FF" if "%s" in c else c for c in CAPTURE] + [HEALTH, "action: camsim_products", "action: camsim_logs"],
@@ -103,8 +114,9 @@ plan = dict(
  packets={"Health": ["cmdDisp.CommandsDispatched"]},
  std_complete=["both markers present", "commands_sent == count(event cmdDisp.OpCodeDispatched)", "Health samples >= 1",
                "event comQueue.QueueOverflow count == 0"],
- abs={"ABS": ["event health.HLTH_PING_LATE count == 0", "event camera1.ControlFailed count == 0",
-              "event camera1.ControlTraceDumpFailed count == 0"]},
+ abs={"ABS": ["event health.HLTH_PING_LATE count == 0", "event camera1.ControlTraceDumpFailed count == 0",
+              "event camera0.ControlTraceDumpFailed count == 0"]
+             + ["event camera%d.ControlFailed count == 0" % n for n in range(10)]},
  helpers_module="tests/planted_faults.py", helpers=[],
  reboot_min_backstep_s=5, event_reorder_s=0.01, image_version={"policy": "required", "harness_in_image": False},
  coverage={"ut": {"lines_min": 90}, "system": {"lines_min": 60},

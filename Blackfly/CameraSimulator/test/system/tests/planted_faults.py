@@ -11,14 +11,18 @@ STARTED = "event camera1.CaptureStarted count == 1"
 STOPPED = "event camera1.CaptureStopped count == 1"
 PRODUCTS = "first and last stored product of each of slots 0 to 9 read"
 STAMPS = "stamp read from each picture == product slot, block ID and camera timestamp in ms"
-HEIGHT = "stamp characters 64 pixels high or more"
-CLEAN = "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line"  # also: one message or more
-CLEAN10 = "simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line"
+HEIGHT = "stamp characters measured in each picture 64 pixels high or more"
+SPOKEN = "simulator log of slot 1: one MSG line or more"
+SPOKEN10 = "simulator logs of slots 0 to 9: one MSG line or more"
+WITHIN = "AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms"
+WHOLE = "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8"
+FAULTED = "event cameraCoordinator.SlotFaulted count == 1"
+TIMEOUT = "event camera1.ImageTimeout count == 1"
 PAIRS = "first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box"
 
 
 @planted_fault("simulator_not_captured", applies_to=["L2-1"],
-               fails={"L2-1": [STARTED, STOPPED, T_FILE, T_LIVE, CLEAN, FRAME, LEADER]},
+               fails={"L2-1": [STARTED, STOPPED, T_FILE, T_LIVE, SPOKEN, WITHIN, WHOLE, FRAME, LEADER]},
                cls="stimulus", mechanism="the enable mask of the simulator's capture names slot 2 instead of slot 1, so the "
                                          "simulator of slot 1 is never started or stopped")
 def simulator_not_captured(test_id, command_name, args):
@@ -27,7 +31,7 @@ def simulator_not_captured(test_id, command_name, args):
     return None
 
 
-@planted_fault("parameters_not_started", applies_to=["L2-2"], fails={"L2-2": [STARTED, CLEAN, START]},
+@planted_fault("parameters_not_started", applies_to=["L2-2"], fails={"L2-2": [STARTED, FAULTED, TIMEOUT, SPOKEN, START]},
                cls="stimulus", mechanism="the enable mask names slot 2 instead of slot 1, so the simulator holding the "
                                          "changed parameters gets no AcquisitionStart")
 def parameters_not_started(test_id, command_name, args):
@@ -36,7 +40,7 @@ def parameters_not_started(test_id, command_name, args):
     return None
 
 
-@planted_fault("slot_nine_disabled", applies_to=["L2-3"], fails={"L2-3": [PRODUCTS, STAMPS, HEIGHT, PAIRS, CLEAN10]},
+@planted_fault("slot_nine_disabled", applies_to=["L2-3"], fails={"L2-3": [PRODUCTS, STAMPS, HEIGHT, PAIRS, SPOKEN10]},
                cls="uut-state", kind="insert",
                mechanism="slot 9 disabled after the mask command, so the simulator of slot 9 is not started and stores no product")
 def slot_nine_disabled(test_id, command_name, args):

@@ -9,7 +9,9 @@ are, so the project's `restart` and stop work after any action here. Nothing is 
                            simulators, slots 0-9, and no camera (run-fsw.sh -n 10)
   control_traces           the control trace files this boot of the flight software wrote, one row each
   camsim_logs              the log of every simulator of this boot, one row each
-  camsim_products          first and last stored product of each slot of the newest capture sequence of this boot:
+  camsim_provenance        the program file of every running simulator (/proc/<pid>/exe) and its sha256, the sha256
+                           of the simulator file of uut/, and `git describe` of uut/lib/fprime-devices
+  camsim_products          first and last stored product of each slot, of the slot's newest capture sequence of this boot:
                            header fields, the stamp read from the picture, and for each pair of slots the share of
                            pixels in which their first pictures differ outside the stamp box
 """
@@ -33,7 +35,7 @@ def evidence(data):
 
 
 def act_restart_ten_simulators(lb, logs, state):
-    peak = lb.stop_fsw(state)
+    peak = lb.stop_fsw(state)  # None: stop-fsw.sh printed no memory peak (nothing was running, or it failed)
     state.setdefault("peaks", []).append(peak)
     state.pop("kill_paths", None)
     time.sleep(1)
@@ -58,7 +60,9 @@ def act_control_traces(lb, logs, state):
         slot, sequence = (int(n) for n in path.stem.replace("ControlTrace_slot", "").split("_seq"))
         row = {"kind": "trace", "slot": slot, "sequence": sequence, "file": path.name, "mtime": path.stat().st_mtime}
         try:
-            row["exchanges"] = checks.parse_trace(path.read_text(encoding="ascii"))
+            text = path.read_text(encoding="ascii")
+            row["exchanges"] = checks.parse_trace(text)
+            row["starts"] = checks.acquisition_starts(text)
         except (ValueError, UnicodeDecodeError) as exc:
             row["error"] = str(exc)
         evidence(row)
@@ -71,6 +75,26 @@ def act_control_traces(lb, logs, state):
     evidence({"kind": "summary", "time": time.time(), "fsw_start_unix": since})
 
 
+def act_camsim_provenance(lb, logs, state):
+    image = lb.ROOT / "build-fprime-automatic-native/bin/Linux/blackfly-camsim"
+    for slot, pid in zip(simulator_slots(state), state["fsw"]["simulators"]):
+        row = {"kind": "simulator", "slot": slot, "pid": pid}
+        try:
+            exe = Path(f"/proc/{pid}/exe").resolve(strict=True)
+            row.update({"exe": str(exe), "sha256": lb.sha256(exe)})
+        except OSError as exc:
+            row["error"] = str(exc)
+        evidence(row)
+    out = subprocess.run(["git", "-C", str(lb.ROOT / "lib/fprime-devices"), "describe", "--tags", "--always"],
+                         capture_output=True, text=True)
+    row = {"kind": "image", "path": str(image), "describe": out.stdout.strip() or None}
+    try:
+        row["sha256"] = lb.sha256(image)
+    except OSError as exc:
+        row["error"] = str(exc)
+    evidence(row)
+
+
 def simulator_slots(state):
     count = len(state["fsw"]["simulators"])
     return list(range(10 - count, 10))
@@ -78,7 +102,7 @@ def simulator_slots(state):
 
 def log_row(slot, pid, path):
     """What the checks need of one simulator log (camsim_checks): counts, and the first lines of each kind of problem."""
-    row = {"kind": "log", "slot": slot, "pid": pid, "present": path.is_file()}
+    row = {"kind": "log", "slot": slot, "pid": pid, "present": path.is_file(), "alive": Path(f"/proc/{pid}").exists()}
     if not row["present"]:
         return row
     lines = checks.last_start(checks.read_log(str(path)))  # this boot's simulator only
@@ -87,7 +111,8 @@ def log_row(slot, pid, path):
     row.update({"line_count": len(lines), "first_line": lines[0][1] if lines else None,
                 "messages": sum(1 for _, text in lines if text.startswith("MSG ")),
                 "problem_count": len(problems), "problems": problems[:ROW_LINES_MAX],
-                "frames": checks.count_frames(lines), "starts_accepted": checks.starts_accepted(lines),
+                "frames": checks.count_frames(lines), "leaders": checks.count_leaders(lines),
+                "wall": checks.start_wall(lines), "starts_accepted": checks.starts_accepted(lines),
                 "stop_seen": late is not None, "leaders_after_stop": None if late is None else len(late)})
     return row
 
@@ -119,15 +144,16 @@ def act_camsim_products(lb, logs, state):
             if path.stat().st_mtime < since:
                 continue
             row = lb.parse_product(path)
-        except OSError:
+        except OSError as exc:
+            evidence({"kind": "unread", "path": str(path), "error": str(exc)})
             continue
         if row is not None and row["form"] == "RAW":
             rows.append((row["sequence"], row["slot"], row["index"], path))
-    newest = max((r[0] for r in rows), default=None)
-    rows = [r for r in rows if r[0] == newest]
     first = {}
+    newest = None
     for slot in sorted({r[1] for r in rows}):
-        ordered = sorted(r for r in rows if r[1] == slot)
+        newest = max(r[0] for r in rows if r[1] == slot)  # the slot's newest capture
+        ordered = sorted(r for r in rows if r[1] == slot and r[0] == newest)
         for which, (_, _, index, path) in (("first", ordered[0]), ("last", ordered[-1])):
             out = {"kind": "product", "which": which, "slot": slot, "sequence": newest, "index": index, "path": str(path),
                    "count": len(ordered)}
@@ -151,7 +177,7 @@ def act_camsim_products(lb, logs, state):
 
 
 ACTIONS = {"restart_ten_simulators": act_restart_ten_simulators, "control_traces": act_control_traces,
-           "camsim_logs": act_camsim_logs, "camsim_products": act_camsim_products}
+           "camsim_logs": act_camsim_logs, "camsim_provenance": act_camsim_provenance, "camsim_products": act_camsim_products}
 
 
 def main(argv):

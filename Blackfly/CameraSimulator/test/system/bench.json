@@ -15,6 +15,7 @@
  "timeouts": {
   "camsim_logs_s": 60,
   "camsim_products_s": 600,
+  "camsim_provenance_s": 60,
   "command_s": 30,
   "control_traces_s": 60,
   "gds_start_s": 35,
@@ -27,6 +28,7 @@
   "settle_s": 5
  },
  "actions": {
+  "camsim_provenance": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py camsim_provenance {logs}",
   "camsim_logs": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py camsim_logs {logs}",
   "camsim_products": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py camsim_products {logs}",
   "control_traces": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py control_traces {logs}",

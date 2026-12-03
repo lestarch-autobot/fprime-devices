@@ -2,10 +2,12 @@
 
 Needs the assembled Ldc deployment and the bench actions of ../bench.json. Every named check reads rows of the
 record: events of the window and the evidence rows the bench actions printed (control traces, simulator logs,
-stored products). The file checks are those of camsim_checks.py.
+stored products). The file checks are those of ../bench/camsim_checks.py; ../kat/test_camsim_sys.py tries each
+check here with a passing and a failing row set.
 """
 SAMPLE = "cmdDisp.CommandsDispatched"
 CAPTURE_S = 5
+TIMEOUT_S = 8  # longer than the flight software's image timeout of 5000 ms
 STOP_S = 3
 DIFFERENT_MIN = 0.25
 CHARACTER_MIN = 64
@@ -16,17 +18,50 @@ def bracket(bench):
     bench.wait_samples(SAMPLE, 1, 30)
 
 
+START_MS_MAX = 250
+# blackfly-camsim built at the frozen SHA (project 5fc2c8a, fprime-devices 9706f37); the manifest pins this file
+SIMULATOR_SHA256 = "4f6dce50d1bd8d01a3890690c8d68372082d68b59b77c9533c7f7e5d3dcaf028"
+BEFORE_S = 15  # run-fsw.sh starts the simulators, then the flight software: a START line is at most this much older
+
+
+def _bracketed(texts, value):
+    return bool(value) and any(t.endswith("[%s]" % value) for t in texts)
+
+
 def versions(h):
-    """Version events of the window hold the describe strings of the checkout the image was built from."""
+    """Project and framework version events hold the describe strings of the checkout the image was built from."""
     rows = h.evidence("provenance")
     if not rows or not rows[-1].get("describe"):
         return False, "no describe strings in the provenance row"
     want = rows[-1]["describe"]
     project = [e.text for e in h.window.events("version.ProjectVersion")]
     framework = [e.text for e in h.window.events("version.FrameworkVersion")]
-    holds = bool(want.get("project")) and bool(want.get("framework")) and \
-        any(want["project"] in t for t in project) and any(want["framework"] in t for t in framework)
+    holds = _bracketed(project, want.get("project")) and _bracketed(framework, want.get("framework"))
     return holds, f"project {project} for {want.get('project')}; framework {framework} for {want.get('framework')}"
+
+
+def _image(h):
+    rows = [r for r in h.evidence("camsim_provenance") if r.get("kind") == "image"]
+    return rows[-1] if rows else {}
+
+
+def library_version(h):
+    """The library version event names the describe string of the fprime-devices checkout of the image."""
+    want = _image(h).get("describe")
+    texts = [e.text for e in h.window.events("version.LibraryVersions")]
+    return _bracketed(texts, "fprime-devices@%s" % want if want else None), f"library {texts} for fprime-devices@{want}"
+
+
+def simulator_binaries(slots):
+    """Every running simulator's program file and the simulator file of uut/ have the sha256 the package pins."""
+    def fn(h):
+        want = SIMULATOR_SHA256
+        if _image(h).get("sha256") != want:
+            return False, f"simulator file of uut {_image(h).get('sha256')}, pinned {want}"
+        rows = {r["slot"]: r for r in h.evidence("camsim_provenance") if r.get("kind") == "simulator"}
+        bad = [s for s in slots if s not in rows or not want or rows[s].get("sha256") != want]
+        return not bad, f"pinned simulator file sha256 {want}; slots running another file or none {bad}"
+    return fn
 
 
 # ---------------------------------------------------------------- simulator logs (rows of `camsim_logs`)
@@ -40,31 +75,38 @@ def _logs(h, slots):
     return {slot: rows.get(slot) for slot in slots}
 
 
-def simulators_ran(slots):
-    """Each slot's log begins with the START line of that slot: a simulator process stood in for that camera."""
+def simulators_ran(slots, restart="restart"):
+    """Each slot's log begins with the START line of that slot, written at this restart by a process still running."""
     def fn(h):
+        starts = [r["start_unix"] for r in h.evidence(restart) if "start_unix" in r]
+        if not starts:
+            return False, f"no {restart} row"
         bad = [slot for slot, row in _logs(h, slots).items()
-               if row is None or not (row["first_line"] or "").startswith("START slot %d " % slot)]
-        return not bad, f"slots without a simulator START line {bad}"
+               if row is None or not (row["first_line"] or "").startswith("START slot %d " % slot)
+               or row["wall"] is None or row["wall"] < starts[-1] - BEFORE_S or not row["alive"]]
+        return not bad, f"slots without a running simulator started at this restart ({starts[-1]:.0f}) {bad}"
     return fn
 
 
-def logs_clean(slots, idle=False):
-    """No REJECTED or UNMODELLED message, no late frame, no FAULT and no CLIENT BACKLOG line; at least one message.
-
-    `idle`: the simulators were started and not yet spoken to (the flight software opens a camera at capture start),
-    so no message is asked for.
-    """
+def logs_clean(slots):
+    """No REJECTED or UNMODELLED message, no late frame, no FAULT and no CLIENT BACKLOG line."""
     def fn(h):
-        bad, messages = {}, 0
+        bad = {}
         for slot, row in _logs(h, slots).items():
             if row is None:
                 bad[slot] = "no log row"
-            elif row["problem_count"] != 0 or (row["messages"] < 1 and not idle):
-                bad[slot] = "%d messages, %d problem lines %s" % (row["messages"], row["problem_count"], row["problems"][:3])
-            else:
-                messages += row["messages"]
-        return not bad, f"{messages} MSG lines in {len(slots)} logs; failing {bad}"
+            elif row["problem_count"] != 0:
+                bad[slot] = "%d problem lines %s" % (row["problem_count"], row["problems"][:3])
+        return not bad, f"{len(slots)} logs; failing {bad}"
+    return fn
+
+
+def spoken_to(slots):
+    """The flight software spoke to each simulator: one MSG line or more in its log."""
+    def fn(h):
+        counts = {slot: (row["messages"] if row else None) for slot, row in _logs(h, slots).items()}
+        bad = [slot for slot, count in counts.items() if not count]
+        return not bad, f"MSG lines per slot {counts}; none in {bad}"
     return fn
 
 
@@ -73,6 +115,16 @@ def frames_sent(slot):
         row = _logs(h, [slot])[slot]
         count = row["frames"] if row else None
         return count is not None and count >= 1, f"{count} FRAME lines of frames sent whole in the log of slot {slot}"
+    return fn
+
+
+def no_frames(slot):
+    """The simulator began and sent no frame."""
+    def fn(h):
+        row = _logs(h, [slot])[slot]
+        if row is None:
+            return False, f"no log row of slot {slot}"
+        return row["frames"] == 0 and row["leaders"] == 0, f"{row['frames']} FRAME and {row['leaders']} LEADER lines in the log of slot {slot}"
     return fn
 
 
@@ -122,6 +174,19 @@ def _compare(reference, measured, why):
     return len(reference) > 0 and not found, f"{len(reference)} reference exchanges, {len(measured)} measured; {found[:3]}"
 
 
+def start_within(slot):
+    """The slot's trace holds one AcquisitionStart write: pending once or more, then success, in 250 ms or less."""
+    def fn(h):
+        rows = [r for r in h.evidence("control_traces") if r.get("kind") == "trace" and r.get("slot") == slot]
+        starts = rows[0].get("starts") if len(rows) == 1 else None
+        if not starts or len(starts) != 1:
+            return False, f"AcquisitionStart writes in the trace of slot {slot}: {starts}"
+        status, gencp, waited, pending = starts[0]
+        return status == 0 and gencp == 0 and pending >= 1 and waited <= START_MS_MAX, \
+            f"status {status}, GenCP status 0x{gencp:04X}, pending {pending}, waited {waited} ms"
+    return fn
+
+
 def trace_equals_file(slot):
     """The slot's control trace against the committed trace of the reference camera (the `reference` row)."""
     def fn(h):
@@ -161,7 +226,20 @@ def products_of(slots):
         have = {(r["slot"], r["which"]) for r in _products(h, slots) if r["info"]["slot"] == r["slot"]}
         missing = [(s, w) for s in slots for w in ("first", "last") if (s, w) not in have]
         extra = sorted({r["slot"] for r in rows} - set(slots))
-        return not missing and not extra, f"{len(have)} products read; missing {missing}; other slots {extra}"
+        unread = [r for r in h.evidence("camsim_products") if r.get("kind") == "unread"]
+        return not missing and not extra and not unread, f"{len(have)} products read; missing {missing}; other slots {extra}; {len(unread)} files unread"
+    return fn
+
+
+def products_whole(slot):
+    """The slot's first and last stored product hold width x height pixels of the bits of their pixel format."""
+    def fn(h):
+        rows = _products(h, [slot])
+        unread = [r for r in h.evidence("camsim_products") if r.get("kind") == "unread"]
+        sizes = [(r["which"], r["bytes"], (r["info"]["width"] * r["info"]["height"] * ((r["info"]["pixelFormatCode"] >> 16) & 0xFF) + 7) // 8)
+                 for r in rows]
+        bad = [size for size in sizes if size[1] != size[2] or size[2] == 0]
+        return len(rows) == 2 and not bad and not unread, f"(product, pixel bytes, bytes of the size and format) {sizes}; {len(unread)} files unread"
     return fn
 
 

@@ -1,7 +1,7 @@
 """L2-2 AllParameters of the CameraSimulator component plan (../plan.json); needs the assembled Ldc deployment."""
 import pytest
 
-from camsim_sys import CAPTURE_S, STOP_S, bracket, logs_clean, start_accepted
+from camsim_sys import STOP_S, TIMEOUT_S, bracket, logs_clean, no_frames, spoken_to, start_accepted
 
 
 @pytest.mark.req("REQ-CamSim-001", "REQ-CamSim-006", "REQ-CamSim-026")
@@ -81,13 +81,13 @@ def test_L2_2(window, send, bench, check, require):
         send("camera1.FRAME_RATE_PRM_SET", [1.7566358641270545])
         send("cameraCoordinator.SET_ENABLE_MASK", [0x002])
         send("cameraCoordinator.START_CAPTURE", [])
-        bench.wait(CAPTURE_S)
+        bench.wait(TIMEOUT_S)
         send("cameraCoordinator.STOP_CAPTURE", [])
         bench.wait(STOP_S)
         bracket(bench)
         bench.action("camsim_logs")
         check("ABS")
-        check("event camera1.ParameterRefused count == 0")
-        check("event camera1.CaptureStarted count == 1")
         check("simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line", logs_clean([1]))
+        check("simulator log of slot 1: one MSG line or more", spoken_to([1]))
+        check("simulator log of slot 1: no FRAME and no LEADER line", no_frames(1))
         check("simulator log of slot 1: AcquisitionStart write answered with success", start_accepted(1))

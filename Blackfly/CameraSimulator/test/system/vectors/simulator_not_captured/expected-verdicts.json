@@ -2,11 +2,11 @@
  "tests": {
   "L2-1": {
    "failed": [
-    "event camera1.CaptureStarted count == 1",
-    "event camera1.CaptureStopped count == 1",
     "control trace of slot 1 == start-stop.trace of the reference camera",
     "control trace of slot 1 == control trace of the camera of slot 0 in this test",
-    "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+    "simulator log of slot 1: one MSG line or more",
+    "AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms",
+    "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8",
     "simulator log of slot 1: at least one FRAME line",
     "simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement",
     "event camera1.CaptureStarted count == 1",

@@ -12,8 +12,10 @@
    "verdict": "FAIL"
   },
   "L2-2": {
-   "failed": [],
-   "verdict": "PASS"
+   "failed": [
+    "event camera1.ParameterLocked count == 0"
+   ],
+   "verdict": "FAIL"
   },
   "L2-3": {
    "failed": [],

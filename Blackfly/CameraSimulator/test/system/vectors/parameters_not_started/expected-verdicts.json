@@ -2,10 +2,11 @@
  "tests": {
   "L2-2": {
    "failed": [
-    "event camera1.CaptureStarted count == 1",
-    "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+    "simulator log of slot 1: one MSG line or more",
     "simulator log of slot 1: AcquisitionStart write answered with success",
-    "event camera1.CaptureStarted count == 1"
+    "event camera1.CaptureStarted count == 1",
+    "event camera1.ImageTimeout count == 1",
+    "event cameraCoordinator.SlotFaulted count == 1"
    ],
    "verdict": "FAIL"
   }

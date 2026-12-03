@@ -1,7 +1,7 @@
 """L0-1 of the CameraSimulator component plan (../plan.json); needs the assembled Ldc deployment."""
 import pytest
 
-from camsim_sys import bracket, logs_clean, simulators_ran, versions
+from camsim_sys import bracket, library_version, logs_clean, simulator_binaries, simulators_ran, versions
 
 SIMULATORS = list(range(1, 10))
 
@@ -14,10 +14,12 @@ def test_L0_1(window, send, bench, check, require):
         bench.action("provenance")
         send("version.VERSION", ["ALL"])
         bracket(bench)
+        bench.action("camsim_provenance")
         bench.action("camsim_logs")
         check("ABS")
-        check("event cameraCoordinator.SlotFaulted count == 0")
         check("version events == manifest describe strings", versions)
-        check("simulator logs of slots 1 to 9 begin with their START line", simulators_ran(SIMULATORS))
+        check("LibraryVersions event == describe string of the fprime-devices checkout", library_version)
+        check("simulator program of slots 1 to 9 == simulator file of uut == SIMULATOR_SHA256 of tests/camsim_sys.py", simulator_binaries(SIMULATORS))
+        check("simulator logs of slots 1 to 9 begin with the START line of this restart", simulators_ran(SIMULATORS))
         check("simulator logs of slots 1 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
-              logs_clean(SIMULATORS, idle=True))
+              logs_clean(SIMULATORS))

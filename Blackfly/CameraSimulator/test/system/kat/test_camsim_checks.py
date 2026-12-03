@@ -1,6 +1,8 @@
 """Known-answer tests of the file checks (bench/camsim_checks.py): no deployment, only the simulator program.
 
-Run: CAMSIM_BINARY=<path to blackfly-camsim> python3 -m pytest kat -q   (without CAMSIM_BINARY the picture tests skip)
+Run: CAMSIM_BINARY=<path to blackfly-camsim> python3 -m pytest kat -q
+Without CAMSIM_BINARY the tests that render with the simulator skip; the pictures drawn here with the checker's font
+still try every picture check with a passing and a failing input. The run that counts sets CAMSIM_BINARY (README).
 """
 import os
 import struct
@@ -30,9 +32,8 @@ def test_stamp_read_back(tmp_path, name):
     pixels = render(tmp_path, 7, 1234567890123, 98765432123456789, name)
     levels = checks.to_levels(pixels, FORMATS[name], 1920, 1200)
     lines, character_height = checks.read_stamp(levels, 1920, 1200)
-    assert lines == checks.expected_stamp(7, 1234567890123, 98765432123456789)
     assert lines == ["SLOT 7", "IDX 567890123", "T 8765432.123"]
-    assert character_height >= 64
+    assert character_height == 7 * checks.stamp_dot(1920) == 168  # measured in the picture
 
 
 @needs_binary
@@ -76,6 +77,13 @@ def test_log_checks(tmp_path):
     bad = lines + [(70, "LEADER 1 456"), (80, "MSG control DATA 24 0x0800 4 0x00000BAD 4 UNMODELLED 0x8003 12"),
                    (90, "FRAME 2 0 0x0000 LATE 1")]
     assert len(checks.log_faults(bad)) == 2
+    for line in ("MSG control DATA 24 0x0802 1 0x00086008 4 REJECTED 0x8002 16", "FAULT stream write", "CLIENT BACKLOG 3"):
+        assert checks.log_faults(lines + [(70, line)]) == [line]
+    assert checks.count_leaders(lines) == 1 and checks.count_leaders(bad) == 2 and checks.count_frames(bad) == 1
+    assert checks.start_wall(lines) == 1.0 and checks.start_wall(lines[1:]) is None
+    log.write_text("10 START slot 1 socket /tmp/x zip - wall 2.5\nterminate called after throwing\n")
+    crashed = checks.read_log(str(log))
+    assert crashed[1] == (None, "terminate called after throwing") and len(checks.log_faults(crashed)) == 1
     assert checks.leaders_after_stop(bad) == ["LEADER 1 456"]
     assert checks.leaders_after_stop(lines[:2]) is None
 
@@ -87,12 +95,8 @@ def test_trace_compare(tmp_path):
                      "1 command 0x0802 address 0x000C0004 length 4 status 0 gencp 0x0000 waited 31 pending 1\n")
     reference = checks.read_reference_trace(str(trace))
     assert reference == [[0x0800, 0x81084, 4, 0, 0, 0], [0x0802, 0xC0004, 4, 0, 0, 1]]
-    assert checks.compare_traces(reference, [list(e) for e in reference]) == []
-    assert len(checks.compare_traces(reference, reference[:1])) == 1
-    for field, value in ((0, 0x0800), (1, 0xC0024), (2, 8), (3, 1), (4, 0x8006), (5, 0)):  # each kept field is compared
-        other = list(reference[1])
-        other[field] = value
-        assert len(checks.compare_traces(reference, [reference[0], other])) == 1, field
+    assert checks.acquisition_starts(trace.read_text()) == [[0, 0, 31, 1]]
+    assert checks.acquisition_starts("0 command 0x0800 address 0x000C0004 length 4 status 0 gencp 0x0000 waited 1 pending 0\n") == []
     with pytest.raises(ValueError):
         checks.parse_trace("0x0800 0x81084 0x0000 16\n")  # the old four-number form is refused, not half read
 
@@ -110,3 +114,55 @@ def test_last_start_keeps_newest_process_only():
     assert checks.last_start(lines) == [(1, "START slot 1 b"), (2, "LISTENING")]
     assert checks.last_start([(5, "LISTENING")]) == [(5, "LISTENING")]
     assert checks.last_start([]) == []
+
+
+def draw(lines, width, height, dot=None, level=255):
+    """A picture with the stamp drawn from the checker's font, dark elsewhere."""
+    dot = dot or checks.stamp_dot(width)
+    levels = bytearray(width * height)
+    for line, text in enumerate(lines):
+        for column, character in enumerate(text):
+            for row, bits in enumerate(checks.FONT[character]):
+                for bit in range(5):
+                    if bits & (16 >> bit):
+                        x0 = checks.STAMP_MARGIN + (column * checks.CELL_COLUMNS + bit) * dot
+                        y0 = checks.STAMP_MARGIN + (line * checks.CELL_ROWS + row) * dot
+                        for y in range(y0, y0 + dot):
+                            levels[y * width + x0:y * width + x0 + dot] = bytes([level]) * dot
+    return bytes(levels)
+
+
+def test_stamp_height_is_measured():
+    text = ["SLOT 7", "IDX 567890123", "T 8765432.123"]
+    lines, character_height = checks.read_stamp(draw(text, 1920, 1200), 1920, 1200)
+    assert (lines, character_height) == (text, 7 * 24)
+    lines, character_height = checks.read_stamp(draw(text, 800, 400), 800, 400)
+    assert (lines, character_height) == (text, 70)
+    half = checks.read_stamp(draw(text, 800, 400, dot=5), 800, 400)  # characters of half the size
+    assert half[1] == 35 and half[0] != text
+    assert checks.read_stamp(bytes(800 * 400), 800, 400)[1] == 0
+    assert checks.read_stamp(draw(text, 800, 400, level=100), 800, 400) == (["", "", ""], 0)  # too dark to be read
+
+
+def test_to_levels():
+    assert checks.to_levels(bytes([1, 2, 3, 4]), checks.MONO8, 2, 2) == bytes([1, 2, 3, 4])
+    assert checks.to_levels(bytes([0, 9, 0, 8]), checks.BAYER_RG16, 2, 1) == bytes([9, 8])
+    assert checks.to_levels(bytes([3, 6, 9, 30, 30, 30]), checks.RGB8_PACKED, 2, 1) == bytes([6, 30])
+    assert checks.to_levels(bytes([0xFF, 0x0F, 0x00]), checks.BAYER_RG12P, 2, 1) == bytes([0xFF, 0])
+    assert checks.to_levels(bytes([0xFF, 0x03, 0, 0, 0]), checks.BAYER_RG10P, 4, 1) == bytes([0xFF, 0, 0, 0])
+    with pytest.raises(ValueError):
+        checks.to_levels(bytes(4), 0x01080008, 2, 2)  # BayerGR8 is not rendered
+
+
+def test_differing_is_fraction_different():
+    numpy = pytest.importorskip("numpy")
+    import camsim_bench
+    width, height = 1000, 400  # box 952 by 304
+    a = bytes(width * height)
+    b = bytearray(a)
+    b[0:500] = bytes([9]) * 500  # inside the stamp box: not counted
+    b[399 * width:399 * width + 250] = bytes([9]) * 250  # outside
+    want = checks.fraction_different(a, bytes(b), width, height)
+    assert want == 250 / (width * height - 952 * 304)
+    assert camsim_bench.differing(numpy, a, bytes(b), width, height) == want
+    assert camsim_bench.differing(numpy, a, a, width, height) == 0.0
