@@ -82,8 +82,12 @@ The generated register table is the one CameraManager's model is generated from:
 camera feature, 142 of them (`pathfinder/genicam/blackfly_regtable.json` of branch
 `campaign/regtable` @ bf327cd). `tools/gen_registers.py` makes `RegisterTable.cpp` from it: 437
 registers, 2456 bytes of power-up values. Power-up values are the reference camera's register
-snapshot. 33 features (the auto-exposure limits, the auto-algorithm region, saturation,
-sharpening, colour transformation, defect correction) are not in that snapshot. Such a feature
+snapshot; a register that snapshot does not hold (the auto-exposure limits, the auto-algorithm
+region, saturation, sharpening, colour transformation, defect correction) has the value read from
+the reference camera after a `DeviceReset` (`tools/regsnap-power-up-01908168.txt`), so its flags
+register reports the feature available as the camera does. The range registers of such a feature
+keep their power-up values: they are not recomputed. 11 features are in neither (the commands and
+`ExposureActiveMode`, which the camera refuses to read). Such a feature
 powers up as zero (an enumeration as its first entry), has no range check, accepts every entry,
 and reads back what was written.
 

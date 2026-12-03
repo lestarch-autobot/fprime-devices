@@ -273,7 +273,13 @@ TEST(Control, SelectorEntryRegisters) {
         const Ack blue = h.read(BLUE + offset, 4);
         ASSERT_EQ(red.status(), STATUS_SUCCESS) << offset;
         ASSERT_EQ(blue.status(), STATUS_SUCCESS) << offset;
-        EXPECT_EQ(blue.value(), red.value()) << offset;
+        if (offset == 0x04) {
+            // The value of each entry is the reference camera's own at power-up (regsnap-power-up)
+            EXPECT_EQ(red.value(), 9000u);
+            EXPECT_EQ(blue.value(), 15000u);
+        } else {
+            EXPECT_EQ(blue.value(), red.value()) << offset;
+        }
     }
     // The entry is written and range-checked on its own registers
     const U32 minimum = h.read(BLUE + 0x08, 4).value();
@@ -285,6 +291,28 @@ TEST(Control, SelectorEntryRegisters) {
     EXPECT_NE(h.write(BLUE + 0x04, minimum - 1).status(), STATUS_SUCCESS);
     // AasRoiWidth[Ae], a feature the reference snapshot does not hold
     EXPECT_EQ(h.read(0x000C3C24u, 4).status(), STATUS_SUCCESS);
+    EXPECT_EQ(h.core.verdictCount(VERDICT_UNMODELLED), 0u);
+}
+
+// CS-F1, CS-F2: a feature the first register snapshot does not hold powers up with the flags, value and limits
+// the reference camera has after a DeviceReset, not as zero (which reads as "not available")
+TEST(Control, PowerUpFlagsOfUnsnapshottedFeatures) {
+    CoreHarness h;
+    struct Row {
+        U32 address;
+        U32 value;
+    };
+    static const Row ROWS[] = {
+        {0x000C24A0u, 0xC8000005u},  // flags: available, not locked
+        {0x000C2400u, 0xC8000005u}, {0x000C28E0u, 0xE8000001u}, {0x000C2920u, 0xE8000081u},
+        {0x000C2800u, 0xE8000080u}, {0x000C3020u, 0xC8000002u}, {0x00108400u, 0xC8000005u},
+        {0x00108540u, 0xE8000080u}, {0x000B0480u, 0xC8000005u}, {0x002A0000u, 0xC8000002u},
+    };
+    for (const Row& row : ROWS) {
+        const Ack ack = h.read(row.address, 4);
+        ASSERT_EQ(ack.status(), STATUS_SUCCESS) << row.address;
+        EXPECT_EQ(ack.value(), row.value) << row.address;
+    }
     EXPECT_EQ(h.core.verdictCount(VERDICT_UNMODELLED), 0u);
 }
 

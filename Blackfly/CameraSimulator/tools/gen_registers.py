@@ -11,7 +11,10 @@ CameraManager's model is generated from, not from the older JSON of this branch.
   python3 tools/gen_registers.py /tmp/regtable.json > RegisterTable.cpp
 The input must have the checksum below; any other input is refused, so the committed files can be
 made again and compared (git diff shows no change).
-Features the register snapshot does not hold power up as zero.
+  tools/regsnap-power-up-01908168.txt            every register of the table read from the reference
+                                                 camera after a DeviceReset (u3vprobe, `0xADDR LEN HEX`); it
+                                                 gives the registers the first snapshot does not hold
+Features neither snapshot holds (commands, registers the camera refuses to read) power up as zero.
 A register with one address per selector entry (JSON `variants`: BalanceRatio[Blue], AasRoi...[Ae]) is
 in the table at every address. The snapshot holds the first entry only; the others power up with the
 values of the first and are checked against their own range registers.
@@ -71,6 +74,16 @@ def main():
         if m:
             a = int(m.group(1), 16)
             values[a] = m.group(2).encode()[:regs[a][0]].ljust(regs[a][0], b"\0")
+    first_snapshot = set(values)
+    # Registers the first snapshot does not hold: the full read of the reference camera at power-up
+    for line in open(os.path.join(HERE, "regsnap-power-up-01908168.txt")):
+        a, length, data = line.split(None, 2)
+        a = int(a, 16)
+        if a in regs and a not in values and not data.startswith("ERROR"):
+            raw_value = bytes.fromhex(data.strip())
+            if len(raw_value) != regs[a][0] or int(length) != regs[a][0]:
+                sys.exit("regsnap-power-up: length of 0x%X" % a)
+            values[a] = raw_value
     for a in sorted(variant_of):
         if variant_of[a] in values:
             values.setdefault(a, values[variant_of[a]])
@@ -127,7 +140,12 @@ def main():
         # (an enumeration any entry) and reads back what was written.
         measured = reg["address"] in values
         def addr(key):
-            return f[key]["reg"]["address"] if measured and key in f and "reg" in f[key] else 0xFFFFFFFF
+            # A limit that is a formula over another register (a scale) is not a limit register
+            if not (measured and key in f and "reg" in f[key]):
+                return 0xFFFFFFFF
+            if f[key].get("conv", {}).get("kind") == "reciprocal" and reg["address"] not in first_snapshot:
+                return 0xFFFFFFFF
+            return f[key]["reg"]["address"]
         if not measured:
             unmeasured.append(f["name"])
             if f.get("entries"):
