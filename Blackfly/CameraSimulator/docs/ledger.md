@@ -311,3 +311,4 @@ round 3 is not needed. Records: `docs/design-record/review-code-*-round-2.md`.
 ## System bench (LDC stage 2)
 
 - Found on the LDC bench: `CameraManager` raised `ParameterLocked` for ExposureTime, Gain and AcquisitionFrameRate on every simulator start, because the simulator's flags registers kept their power-up locked bit. Fixed in `RegisterModel::recompute` (lock follows ExposureAuto, GainAuto, AcquisitionFrameRateEnable); unit test `Control.ModeLocks`; SDD in step. 44 unit tests pass on the bench host.
+- [V] 2026-12-02, LDC bench (fallback installation), project `ldc-project` at 51b5f4b with this library at 6ebe5f0, capped dry run d8 (1.9 GHz, 4 GB scope; not a record): nine simulator processes on slots 1 to 9 through the 29 project tests (28 PASS; L7-1 FAIL on storage load and the memory check, project findings F1 and F3, not on the simulator). Unit tests on the development computer: lines 96.6 %, branches 77.4 %.

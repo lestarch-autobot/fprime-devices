@@ -198,3 +198,9 @@ Static-analysis findings left open (flight code, 150 of them `magic-numbers`): s
 ## Gate
 
 Gate 1 (Approve SDD): iteration 2 handed to the project campaign with the final message of this session. Not approved until the project campaign says so.
+
+## System bench (LDC stage 2)
+
+- [V] 2026-12-02, LDC bench (fallback installation), project `ldc-project` at 51b5f4b with this library at 6ebe5f0, capped dry run d8 (1.9 GHz, 4 GB scope; not a record): slot 0 on the real Blackfly S 01908168 over USB3 (lens capped) and slots 1 to 9 on CameraSimulator processes. The project tests that drive this component PASS: L2-1 (ten slots, each at its own rate), L2-2 (rate changes), L2-3 (slot 0 at 15 images/s for 60 s, 900 products, block ids continuous, no drop), L2-6, L5-1 and L5-2 (slot faults; the broken camera 017F4EC3 is the fault stimulus of L5-1).
+- Open finding F2 of the project ledger: the first capture start after a test-pattern change faulted the USB slot. Not worked on, not re-tested.
+- Not run on the bench: this component's own plan and unit tests (unit tests ran on the development computer: lines 92.8 %, branches 81.5 %).
