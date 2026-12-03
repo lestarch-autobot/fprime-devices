@@ -294,3 +294,56 @@ Round 2 on e65e6d7: not passed; 2 must fix, 2 could fix; the five must-fix findi
 | R2-3 could: the packet-id check of L2-1 fails with `mask_one_short` also in a whole run (finding H1 of the project's rehearsal reh2) | Declared: the check is the fourth entry of the fault's `fails`; menu re-generated; the vector no longer names it collateral. `check_vectors.py`: 8 ok [V]. |
 | R2-4 could: two notes of the plan | Corrected in `gen_plan.py` (`ParameterDuringCapture`; REQ-CamMgr-023 by L7-1); plan re-rendered. |
 | R1-9, R1-10 | Stay open, could fix. |
+
+Round 3 on dc47444: PASSED, no must fix open; CM-A1, CM-A2 and CS-A4 confirmed (each a change of an approved test table, for the human gate). Open, could fix: R1-9, R1-10. Record: `docs/design-record/review-system-round-3.md`. Three rounds used.
+
+### Exit gate (bench, capped at 1.9 GHz, 4 GB scope; development clone = project 5fc2c8a with this library at dc47444)
+
+Image `Ldc_Deployment` sha256 90a0c045e6648626a6a0f641d61f09e53d9361199d303488e18e958e057b89fd (not the system image: the simulator fixes and the library's version string are in it; rule change of the project campaign). Simulator sha256 cca20fb800dbd0bd566607234f9c954f007638bef4297d350b375c0565f24331. Manifest sha256 907fc3bfcfdc877d5c73f1f9f6711600106f09d568db43ba064838802ab0af16 (same for both runs; tests pinned by file hash, tests directory sha256 e9c0c744543e…).
+
+| Gate | Result [V] |
+|---|---|
+| `fth verify-plan` | exit 0: 12 tests MATCH, 49 requirement ids in the SDD, 124 named checks, 33 commands in the dictionary |
+| KATs | 59 pass |
+| Vectors | baseline and 7 single-fault vectors ok (`check_vectors.py` exit 0) |
+| Clean capped dry run c3 (`~/comp/CameraManager/fth/runs/c3`, record d0633249; not a record) | 12 of 12 PASS; `fth run` exit 0 |
+| `fth audit --tests` of c3 | exit 0; every row OK; runner == replay; no DIVERGENCE |
+| Rehearsal r1 with a THROWAWAY seed (`~/comp/CameraManager/fth/rfr/r1`, seal 2fb1483d, record 7db1116f; not a record): draw, run, audit, unseal | each exit 0. 11 PASS, 1 FAIL: L3-1, the drawn planted fault, detected. Audit: every row OK, runner == replay, no DIVERGENCE. Unseal: 0 human triggers. The seed was made on the bench from `/dev/urandom` and deleted by `fth unseal`. |
+
+| Test | c3 | r1 |
+|---|---|---|
+| L0-1, L0-2, L2-1, L2-2, L2-3, L2-6, L3-2, L3-4, L5-1, L5-2, L7-1 | PASS | PASS |
+| L3-1 | PASS | FAIL (planted fault detected) |
+
+No test failed because of the limits. Note of the audit, both runs: "reboot: 6" (the plan's restarts) and time-reordered records (16 and 9), informational.
+
+### Not delivered, by instruction
+
+`fth deliver` was not run (it pins only tests whose commit is in the image; the project re-freezes once). Commands for the project campaign, from a campaign directory holding `uut` (the project clone at the re-frozen commit, built) and `harness` (fprime-testing-harness 6446a47), with S = `uut/lib/fprime-devices/Blackfly/CameraManager/test/system`:
+
+```
+fth manifest --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices \
+  --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests \
+  --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment -o manifest.json
+fth deliver --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices \
+  --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests \
+  --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment \
+  --rebuild-cmd 'sh -c ". $HOME/ldc-venv/bin/activate && fprime-util purge -f && fprime-util generate && fprime-util build -j8"' \
+  --toolchain-json toolchain.json --sdd uut/lib/fprime-devices/Blackfly/CameraManager/docs/sdd.md \
+  --dictionary uut/build-artifacts/Linux/Ldc_Deployment/dict/LdcTopologyDictionary.json \
+  --ut-coverage uut/lib/fprime-devices/Blackfly/CameraManager/docs/coverage --dev-evidence dev-evidence -o rfr-input
+```
+
+Run for record, by the runner, in the delivered package's directory (seed from the human only): `fth draw --manifest manifest.json --seed-file <seed> --run-dir rfr/<id>`, then `fth run`, `fth audit`, each with `--run-dir rfr/<id> --manifest manifest.json --plan $S/plan.json --bench $S/bench.json --tests $S/tests`, then `fth unseal --plan $S/plan.json --run-dir rfr/<id> --manifest manifest.json --seed-file <kept seed>` (script of the rehearsal: `~/comp/CameraManager/fth/reh.sh`). Before each run: `flight-limits.sh cap`; after: `uncap`; the camera of slot 0 is reset by `camreset.sh` there.
+
+### Findings of the lane
+
+- Fixed, simulator source (allowed by the rule change): CS-F1, two commits (26ef1ba power-up values of the registers the first snapshot does not hold; 5d6d046 availability of `AutoExposureControlPriority`), each with a unit test and the SDD in step.
+- Fixed, test only: CM-F1 (`BenchCapture`, cb87bfd). Amended with the reviewer's confirmation: CS-A4 (925173f), CM-A1, CM-A2.
+- Open: CS-F5 (five values the camera takes and the simulator does not, with the others set); CM-1 bytes on the bus not captured (kernel lockdown of the bench); R1-9, R1-10 (could fix).
+- No defect of CameraManager flight code found. CS-F2 and CS-F4 are properties of the camera (features locked or refused in its state), reported by the manager as designed.
+- Scope: `git diff 9706f37 -- Blackfly` outside `test/` and `docs/` is four simulator files of CS-F1 (`CameraSimulator/RegisterModel.cpp`, `RegisterTable.cpp`, `tools/gen_registers.py`, `tools/regsnap-power-up-01908168.txt`); nothing of CameraManager.
+
+### Bench left [V]
+
+No deployment, simulator, ground or `fth` process; `ldc-fsw.scope` inactive; 8 threads uncapped (4.2 GHz); `~/ldc-project` clean at 5fc2c8a, image sha256 87764174…; `~/fth-campaign/rfr-input*` and `/mnt/sata/ldc-logs` not touched. Processes of the lane are in `~/comp/CameraManager/fth/pids.log`; killed by pid: 233502, 238043 (TERM) and 238143 (INT), the dry run c2 stopped for the round-2 changes; all others ended by themselves.
