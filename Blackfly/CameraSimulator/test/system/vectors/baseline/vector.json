@@ -1,0 +1,10 @@
+{
+ "kind": "baseline",
+ "source": "UUT 5fc2c8a, image sha256 877641749fdb…, bench capped at 1.9 GHz, 4 GB scope; development run (not a record)",
+ "tests": [
+  "L0-1",
+  "L2-1",
+  "L2-2",
+  "L2-3"
+ ]
+}

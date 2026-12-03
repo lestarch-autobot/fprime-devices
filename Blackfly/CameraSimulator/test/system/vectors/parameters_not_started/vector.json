@@ -1,0 +1,11 @@
+{
+ "baseline": "baseline",
+ "kind": "single-fault",
+ "plant": {
+  "L2-2": "parameters_not_started"
+ },
+ "source": "UUT 5fc2c8a, image sha256 877641749fdb…, bench capped at 1.9 GHz, 4 GB scope; development run (not a record)",
+ "tests": [
+  "L2-2"
+ ]
+}

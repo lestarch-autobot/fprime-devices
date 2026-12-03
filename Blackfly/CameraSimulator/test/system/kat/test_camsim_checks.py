@@ -1,6 +1,6 @@
-"""Desk test of the integration checks: no deployment, only the simulator program.
+"""Known-answer tests of the file checks (bench/camsim_checks.py): no deployment, only the simulator program.
 
-Run: CAMSIM_BINARY=<path to blackfly-camsim> pytest test_checks_offline.py
+Run: CAMSIM_BINARY=<path to blackfly-camsim> python3 -m pytest kat -q   (without CAMSIM_BINARY the picture tests skip)
 """
 import os
 import struct
@@ -48,7 +48,7 @@ def test_slots_differ(tmp_path):
 @needs_binary
 def test_product_layout(tmp_path):
     pixels = render(tmp_path, 2, 9, 1000000, "Mono8", 800, 256)
-    info = struct.pack(">BIIHBIIIIII", 2, 4, 0, 1, 0, 100, 200, 800, 256, 0, 0) + b"\x04" + struct.pack(
+    info = struct.pack(">BIIHBIIIIII", 2, 4, 0, 1, 0, 100, 200, 800, 256, 0, 0) + struct.pack(">I", 0) + struct.pack(
         ">IQQ", checks.MONO8, 9, 1000000)
     product = (bytes(checks.DP_HEADER_BYTES + checks.DP_HASH_BYTES) + struct.pack(">I", 0x1000) + info +
                struct.pack(">IQ", 0x1001, len(pixels)) + pixels + bytes(4))
@@ -82,12 +82,19 @@ def test_log_checks(tmp_path):
 
 def test_trace_compare(tmp_path):
     trace = tmp_path / "start-stop.trace"
-    trace.write_text("# command address status length\n0x0800 0x81084 0x0000 16\n2050 0xC0004 0 12\n")
+    trace.write_text("# reference camera\n"
+                     "0 command 0x0800 address 0x00081084 length 4 status 0 gencp 0x0000 waited 1 pending 0\n"
+                     "1 command 0x0802 address 0x000C0004 length 4 status 0 gencp 0x0000 waited 31 pending 1\n")
     reference = checks.read_reference_trace(str(trace))
-    assert reference == [(0x0800, 0x81084, 0, 16), (0x0802, 0xC0004, 0, 12)]
-    assert checks.compare_traces(reference, list(reference)) == []
+    assert reference == [[0x0800, 0x81084, 4, 0, 0, 0], [0x0802, 0xC0004, 4, 0, 0, 1]]
+    assert checks.compare_traces(reference, [list(e) for e in reference]) == []
     assert len(checks.compare_traces(reference, reference[:1])) == 1
-    assert len(checks.compare_traces(reference, [reference[0], (0x0802, 0xC0004, 0x8006, 12)])) == 1
+    for field, value in ((0, 0x0800), (1, 0xC0024), (2, 8), (3, 1), (4, 0x8006), (5, 0)):  # each kept field is compared
+        other = list(reference[1])
+        other[field] = value
+        assert len(checks.compare_traces(reference, [reference[0], other])) == 1, field
+    with pytest.raises(ValueError):
+        checks.parse_trace("0x0800 0x81084 0x0000 16\n")  # the old four-number form is refused, not half read
 
 
 def test_starts_accepted():
@@ -95,3 +102,11 @@ def test_starts_accepted():
              (2, "MSG control DATA 16 0x0802 8 0x000C0004 4 ACCEPTED 0x8007 12"),
              (3, "MSG control DATA 16 0x0802 9 0x000C0024 4 ACCEPTED 0x0000 12")]
     assert checks.starts_accepted(lines) == 1
+
+
+def test_last_start_keeps_newest_process_only():
+    lines = [(1, "START slot 1 a"), (2, "MSG control DATA 24 0x0802 1 0x00086008 4 REJECTED 0x8002 16"), (3, "EXIT"),
+             (1, "START slot 1 b"), (2, "LISTENING")]
+    assert checks.last_start(lines) == [(1, "START slot 1 b"), (2, "LISTENING")]
+    assert checks.last_start([(5, "LISTENING")]) == [(5, "LISTENING")]
+    assert checks.last_start([]) == []

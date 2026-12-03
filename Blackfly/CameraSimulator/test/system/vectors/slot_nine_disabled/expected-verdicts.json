@@ -1,0 +1,14 @@
+{
+ "tests": {
+  "L2-3": {
+   "failed": [
+    "first and last stored product of each of slots 0 to 9 read",
+    "stamp read from each picture == product slot, block ID and camera timestamp in ms",
+    "stamp characters 64 pixels high or more",
+    "first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box",
+    "simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

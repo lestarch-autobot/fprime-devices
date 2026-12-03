@@ -1,0 +1,91 @@
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 5, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 6, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 7, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 8, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 9, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 10, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 11, "ok": true}, "test": null}
+{"action": "restart", "call": 0, "data": {"kind": "restart", "peak_before": 24543232, "pid": 141667, "root": "/mnt/sata/blackfly-dp/r1203072426", "simulators": [141631, 141633, 141636, 141639, 141644, 141648, 141651, 141656, 141659], "start_unix": 1796282737.8984556, "swap": null}, "test": "L2-2"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 12, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 13, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 14, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 15, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 16, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 17, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 18, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 19, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 20, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 21, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 22, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 23, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 24, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 25, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 26, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 27, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 28, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 29, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 30, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 31, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 32, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 33, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 34, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 35, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 36, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 37, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 38, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 39, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 40, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 41, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 42, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 43, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 44, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 45, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 46, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 47, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 48, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 49, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 50, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 51, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 52, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 53, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 54, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 55, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 56, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 57, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 58, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 59, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 60, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 61, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 62, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 63, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 64, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 65, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 66, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 67, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 68, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 69, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 70, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 71, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 72, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 73, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 74, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 75, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 76, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 77, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 78, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 79, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 80, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 81, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 82, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 83, "ok": true}, "test": null}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 1 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-1.sock zip - wall 1796282737.793056953", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141631, "present": true, "problem_count": 0, "problems": [], "slot": 1, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 2 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-2.sock zip - wall 1796282737.795552102", "frames": 6, "kind": "log", "leaders_after_stop": 0, "line_count": 179, "messages": 164, "pid": 141633, "present": true, "problem_count": 0, "problems": [], "slot": 2, "starts_accepted": 1, "stop_seen": true}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 3 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-3.sock zip - wall 1796282737.793381596", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141636, "present": true, "problem_count": 0, "problems": [], "slot": 3, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 4 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-4.sock zip - wall 1796282737.797964282", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141639, "present": true, "problem_count": 0, "problems": [], "slot": 4, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 5 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-5.sock zip - wall 1796282737.799012191", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141644, "present": true, "problem_count": 0, "problems": [], "slot": 5, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 6 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-6.sock zip - wall 1796282737.797888353", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141648, "present": true, "problem_count": 0, "problems": [], "slot": 6, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 7 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-7.sock zip - wall 1796282737.800487374", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141651, "present": true, "problem_count": 0, "problems": [], "slot": 7, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 8 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-8.sock zip - wall 1796282737.801486828", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141656, "present": true, "problem_count": 0, "problems": [], "slot": 8, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"first_line": "START slot 9 socket /home/devin/comp/CameraSimulator/fth/runs/m2/bench/run/camsim-9.sock zip - wall 1796282737.800587524", "frames": 0, "kind": "log", "leaders_after_stop": null, "line_count": 2, "messages": 0, "pid": 141659, "present": true, "problem_count": 0, "problems": [], "slot": 9, "starts_accepted": 0, "stop_seen": false}, "test": "L2-2"}
+{"action": "camsim_logs", "call": 0, "data": {"kind": "summary", "slots": [1, 2, 3, 4, 5, 6, 7, 8, 9], "time": 1796282830.7125304}, "test": "L2-2"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 84, "ok": true}, "test": null}

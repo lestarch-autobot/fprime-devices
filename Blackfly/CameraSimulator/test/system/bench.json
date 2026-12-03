@@ -1,0 +1,38 @@
+{
+ "deployment": "",
+ "dictionary": "uut/build-artifacts/Linux/Ldc_Deployment/dict/LdcTopologyDictionary.json",
+ "serial": "devin-ldc",
+ "notes": "Run from the campaign root: uut/ = the ldc-project checkout at the frozen SHA (built), comp/ = the ldc-project checkout that carries this plan, harness/ = the fth checkout. Project bench scripts: uut/test/system/bench; this plan's actions: bench/camsim_bench.py; see README.md beside this file",
+ "flash": "python3 uut/test/system/bench/ldc_bench.py flash {image}",
+ "dump": "cp {image} {readback}",
+ "gds": "python3 uut/test/system/bench/ldc_bench.py up {logs}",
+ "recorder": "python3 uut/test/system/bench/yamcs_recorder.py --dictionary {dictionary} --logs {logs} --packet-set-name LdcPackets",
+ "send": "python3 uut/test/system/bench/yamcs_send.py --dictionary {dictionary} --logs {logs} {command} --arguments {args}",
+ "boot_event": "Ldc.timeSync.BootTimeSet",
+ "provenance": {
+  "serial_re": "Serial# = (\\S+)"
+ },
+ "timeouts": {
+  "camsim_logs_s": 60,
+  "camsim_products_s": 600,
+  "command_s": 30,
+  "control_traces_s": 60,
+  "gds_start_s": 35,
+  "ground_time_s": 60,
+  "provenance_s": 60,
+  "recorder_start_s": 25,
+  "restart_s": 120,
+  "restart_ten_simulators_s": 120,
+  "send_s": 60,
+  "settle_s": 5
+ },
+ "actions": {
+  "camsim_logs": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py camsim_logs {logs}",
+  "camsim_products": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py camsim_products {logs}",
+  "control_traces": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py control_traces {logs}",
+  "ground_time": "python3 uut/test/system/bench/ldc_bench.py ground_time {logs}",
+  "provenance": "python3 uut/test/system/bench/ldc_bench.py provenance {logs}",
+  "restart": "python3 uut/test/system/bench/ldc_bench.py restart {logs}",
+  "restart_ten_simulators": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py restart_ten_simulators {logs}"
+ }
+}

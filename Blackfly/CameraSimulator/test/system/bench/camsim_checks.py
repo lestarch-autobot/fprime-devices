@@ -1,7 +1,7 @@
-"""Checks of the CameraSimulator integration tests.
+"""File checks of the CameraSimulator system tests.
 
 Every function here works on files: the simulator's log, CameraManager's control trace, a stored
-image product. None needs a running deployment, so `test_checks_offline.py` tests them at a desk.
+image product. None needs a running deployment, so `../kat/test_camsim_checks.py` tests them at a desk.
 """
 import re
 import struct
@@ -26,6 +26,19 @@ def read_log(path):
             if head.isdigit():
                 lines.append((int(head), text))
     return lines
+
+
+def last_start(lines):
+    """The lines of the newest simulator process of a log: from its last START line on.
+
+    The simulators of every boot of a run append to the same file, so the whole file holds the
+    lines of earlier boots (and of earlier tests).
+    """
+    begin = 0
+    for index, (_, text) in enumerate(lines):
+        if text.startswith("START "):
+            begin = index
+    return lines[begin:]
 
 
 def log_faults(lines):
@@ -72,34 +85,44 @@ def leaders_after_stop(lines):
 
 # --- control traces ----------------------------------------------------------------------------
 
-TRACE_NUMBER = re.compile(r"(?:0x[0-9A-Fa-f]+|\d+)")
+TRACE_LINE = re.compile(
+    r"^\s*\d+ command (?P<command>0x[0-9A-Fa-f]+) address (?P<address>0x[0-9A-Fa-f]+) length (?P<length>\d+) "
+    r"status (?P<status>\d+) gencp (?P<gencp>0x[0-9A-Fa-f]+) waited \d+ pending (?P<pending>\d+)\s*$")
 
 
-def read_reference_trace(path):
-    """Exchanges of a reference trace: list of (command, address, status, ack length).
+def parse_trace(text):
+    """Exchanges of a control trace: list of [command, address, length, status, GenCP status, pending count].
 
-    The file holds one exchange per line: `command address status length`, numbers in decimal or
-    hexadecimal with 0x; lines starting with # are comments. It is the form CameraManager's
-    DUMP_CONTROL_TRACE writes (its SDD, section 5.1).
+    The text is what CameraManager's DUMP_CONTROL_TRACE writes, one exchange per line:
+    `<n> command 0x.. address 0x.. length <n> status <n> gencp 0x.. waited <ms> pending <n>`.
+    The waited time is not kept: it is a measured time. A line of another form raises ValueError.
     """
     exchanges = []
-    with open(path, "r", encoding="ascii", errors="replace") as handle:
-        for line in handle:
-            line = line.split("#", 1)[0]
-            numbers = TRACE_NUMBER.findall(line)
-            if len(numbers) >= 4:
-                exchanges.append(tuple(int(number, 0) for number in numbers[:4]))
+    for line in text.splitlines():
+        if not line.strip() or line.lstrip().startswith("#"):
+            continue
+        match = TRACE_LINE.match(line)
+        if not match:
+            raise ValueError("not a control trace line: %r" % line)
+        exchanges.append([int(match.group("command"), 16), int(match.group("address"), 16), int(match.group("length")),
+                          int(match.group("status")), int(match.group("gencp"), 16), int(match.group("pending"))])
     return exchanges
 
 
+def read_reference_trace(path):
+    """Exchanges of a control trace file (parse_trace)."""
+    with open(path, "r", encoding="ascii") as handle:
+        return parse_trace(handle.read())
+
+
 def compare_traces(reference, measured):
-    """Differences of two exchange lists; empty when the request sequence, status and length agree."""
+    """Differences of two exchange lists; empty when every exchange agrees in every kept field."""
     differences = []
     if len(reference) != len(measured):
         differences.append("exchanges: reference %d, simulator %d" % (len(reference), len(measured)))
     for index, (want, got) in enumerate(zip(reference, measured)):
-        if want != got:
-            differences.append("exchange %d: reference %s, simulator %s" % (index, want, got))
+        if list(want) != list(got):
+            differences.append("exchange %d: reference %s, simulator %s" % (index, list(want), list(got)))
     return differences
 
 
@@ -116,11 +139,12 @@ RECORD_PIXELS = 1
 INFO_FORMAT = ">BII HBII IIII"  # slot, sequence, imageIndex, captureTime, width, height, offsets
 
 
-def read_product(data, enum_bytes=1):
+def read_product(data, enum_bytes=4):
     """Info and pixels of an image product (CameraManager SDD, section 4).
 
     Record IDs are the component's base ID plus 0 (Info) and 1 (Pixels): the first record is
-    Info, the second Pixels. `enum_bytes` is the stored size of Blackfly.PixelFormat.
+    Info, the second Pixels. `enum_bytes` is the stored size of Blackfly.PixelFormat
+    (4 in the Ldc deployment, read from a stored product).
     """
     at = DP_HEADER_BYTES + DP_HASH_BYTES
     at += 4  # Info record ID

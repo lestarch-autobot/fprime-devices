@@ -1,0 +1,67 @@
+{
+  "max_count": 1,
+  "knobs": [
+    {
+      "name": "parameters_not_started",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-2"
+      ],
+      "fails": {
+        "L2-2": [
+          "event camera1.CaptureStarted count == 1",
+          "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+          "simulator log of slot 1: AcquisitionStart write answered with success"
+        ]
+      },
+      "mechanism": "the enable mask names slot 2 instead of slot 1, so the simulator holding the changed parameters gets no AcquisitionStart",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "simulator_not_captured",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-1"
+      ],
+      "fails": {
+        "L2-1": [
+          "event camera1.CaptureStarted count == 1",
+          "event camera1.CaptureStopped count == 1",
+          "control trace of slot 1 == start-stop.trace of the reference camera",
+          "control trace of slot 1 == control trace of the camera of slot 0 in this test",
+          "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+          "simulator log of slot 1: at least one FRAME line",
+          "simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement"
+        ]
+      },
+      "mechanism": "the enable mask of the simulator's capture names slot 2 instead of slot 1, so the simulator of slot 1 is never started or stopped",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "slot_nine_disabled",
+      "class": "uut-state",
+      "applies_to": [
+        "L2-3"
+      ],
+      "fails": {
+        "L2-3": [
+          "first and last stored product of each of slots 0 to 9 read",
+          "stamp read from each picture == product slot, block ID and camera timestamp in ms",
+          "stamp characters 64 pixels high or more",
+          "first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box",
+          "simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line"
+        ]
+      },
+      "mechanism": "slot 9 disabled after the mask command, so the simulator of slot 9 is not started and stores no product",
+      "kind": "insert",
+      "ripples_to": {}
+    }
+  ],
+  "tests_covered": [
+    "L2-1",
+    "L2-2",
+    "L2-3"
+  ]
+}

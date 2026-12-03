@@ -1,0 +1,513 @@
+{
+ "name": "Blackfly CameraSimulator — component plan",
+ "uut": "blackfly-camsim (lestarch-autobot/fprime-devices, Blackfly/CameraSimulator): the host program that stands in for a camera, as started by the bench of the Ldc deployment",
+ "deployment": "Ldc, the project's system deployment, on the LDC box; no harness component",
+ "markers": {
+  "command": "CdhCore.cmdDisp.CMD_NO_OP_STRING",
+  "event": "cmdDisp.NoOpStringReceived",
+  "arg": "id",
+  "reserved_min": 4294901760
+ },
+ "event_patterns": {
+  "cmdDisp.NoOpStringReceived": "Received a NO-OP string=(?P<id>\\d+)$"
+ },
+ "packets": {
+  "Health": [
+   "cmdDisp.CommandsDispatched"
+  ]
+ },
+ "std_complete": [
+  "both markers present",
+  "commands_sent == count(event cmdDisp.OpCodeDispatched)",
+  "Health samples >= 1",
+  "event comQueue.QueueOverflow count == 0"
+ ],
+ "abs": {
+  "ABS": [
+   "event health.HLTH_PING_LATE count == 0",
+   "event camera1.ControlFailed count == 0",
+   "event camera1.ControlTraceDumpFailed count == 0"
+  ]
+ },
+ "helpers_module": "tests/planted_faults.py",
+ "helpers": [],
+ "reboot_min_backstep_s": 5,
+ "event_reorder_s": 0.01,
+ "image_version": {
+  "policy": "required",
+  "harness_in_image": false
+ },
+ "coverage": {
+  "ut": {
+   "lines_min": 90
+  },
+  "system": {
+   "lines_min": 60
+  },
+  "not_covered_ack": [
+   "Refusals, no-answer conditions, bad socket records, queue drops, client reconnect and startup failures (REQ-CamSim-008 to 010, 017, 018, 027 to 031, 041): CameraManager never sends them in a capture; unit tests.",
+   "The render-to-file arguments (REQ-CamSim-025) and SIGTERM handling beyond the bench's stop: unit tests.",
+   "System coverage is not measured: the simulator is a separate host program and the project's instrumented image does not hold it; the unit report is the coverage input."
+  ],
+  "rationale": "Unit: the measured line coverage of the unit tests at the frozen SHA (ledger) with a margin for the host-failure branches. System: no instrumented simulator binary exists; the threshold is nominal and reported not measured."
+ },
+ "scope": [
+  "- UUT: `blackfly-camsim`, the camera simulator of `Blackfly/CameraSimulator`, SHAs in the manifest. It is test support, not flight software: this package qualifies it as the stand-in for the camera.",
+  "- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168, the reference camera), slots 1 to 9 nine simulators. L2-3 restarts the flight software with ten simulators, slots 0 to 9, and no camera.",
+  "- Evidence beside the event record: the simulator logs, CameraManager's control trace files and the stored products, read by bench actions (`bench/camsim_bench.py`) into `evidence.jsonl`.",
+  "- Out of scope: every requirement the SDD verifies by unit test or inspection only; rates and loads (REQ-CamSim-015, 039, 040), which the unit tests measure and the system plan exercises."
+ ],
+ "entry_gates": [
+  "- The image boots on the LDC box and the marker command returns through the ground system (system plan, L0).",
+  "- `bench/reference/start-stop.trace` is the control trace of the reference camera for the procedure of L2-1, recorded on the bench (ledger).",
+  "- The simulator's unit tests pass at the manifest SHA.",
+  "- Image, simulator and dictionary built from the manifest SHAs."
+ ],
+ "levels": [
+  "L0 provenance and feasibility · L2 functional. No L3 (the simulator keeps nothing across a restart), no L4 and L5 (its load and fault requirements are unit-tested), no L6 (it refuses nothing CameraManager sends) and no L7 (it has no final state; the stored products of L2-3 are the evidence outside its own reporting path)."
+ ],
+ "final_state": {
+  "accepted_evidence": "L2-3: the stored product files, read by the bench, and L2-1: the control trace file CameraManager writes",
+  "rationale": "Both are written by the flight software, outside the simulator's own log."
+ },
+ "requirements": {
+  "REQ-CamSim-001": {
+   "tests": [
+    "L0-1",
+    "L2-1",
+    "L2-2",
+    "L2-3"
+   ],
+   "verification": "L0-1, L2-1, L2-2, L2-3",
+   "note": ""
+  },
+  "REQ-CamSim-002": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1",
+   "note": "One system test: the comparison needs the reference camera; `TraceReplay` (unit) replays the recorded trace."
+  },
+  "REQ-CamSim-003": {
+   "tests": [
+    "L2-3"
+   ],
+   "verification": "L2-3 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-004": {
+   "tests": [
+    "L2-3"
+   ],
+   "verification": "L2-3 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-005": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-006": {
+   "tests": [
+    "L2-1",
+    "L2-2"
+   ],
+   "verification": "L2-1, L2-2 + unit test",
+   "note": ""
+  },
+  "REQ-CamSim-007": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-011": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-013": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-014": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-016": {
+   "tests": [
+    "L2-1"
+   ],
+   "verification": "L2-1 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-020": {
+   "tests": [
+    "L2-3"
+   ],
+   "verification": "L2-3 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-021": {
+   "tests": [
+    "L2-3"
+   ],
+   "verification": "L2-3 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-023": {
+   "tests": [
+    "L2-3"
+   ],
+   "verification": "L2-3 + unit test",
+   "note": "One system test: the SDD's test table gives this requirement one integration test; the unit tests named in the SDD cover its cases."
+  },
+  "REQ-CamSim-026": {
+   "tests": [
+    "L0-1",
+    "L2-1",
+    "L2-2",
+    "L2-3"
+   ],
+   "verification": "L0-1, L2-1, L2-2, L2-3 + unit test",
+   "note": ""
+  }
+ },
+ "not_covered": [
+  "- Requirements verified by unit test or inspection only in the SDD (REQ-CamSim-008 to 010, 012, 015, 017 to 019, 022, 024, 025, 027 to 042).",
+  "- The stream side of the comparison: frames of the simulator are checked through its log and the stored products, not against the reference camera's frames."
+ ],
+ "decision_log": [
+  "1. designer — the three tests are the SDD's integration tests WireComparison, AllParameters and ImageContent, run on the project's bench through `fth`; marker, restart action and ground system are those of the system plan.",
+  "2. release lane — WireComparison compares the simulator of slot 1 with the committed trace of the reference camera and, in the same boot, with the reference camera itself in slot 0 driven by the same commands.",
+  "3. release lane — a control trace is compared in command, address, length, status, GenCP status and pending count of every exchange; the waited time is a measured time and is not compared.",
+  "4. release lane — every test begins with a restart, so no test depends on the parameters, enable mask or simulator state another left; tests run in any order.",
+  "5. release lane — the named checks a test function declares beside the metrics are listed, with the source of each, in the rationale lines of its entry."
+ ],
+ "tests": [
+  {
+   "id": "L0-1",
+   "title": "Image identity and simulator start",
+   "purpose": "The built image answers with its version strings while nine simulator processes stand in for the cameras of slots 1 to 9.",
+   "covers": [
+    "REQ-CamSim-001",
+    "REQ-CamSim-026"
+   ],
+   "setup": "Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.",
+   "procedure": [
+    "MARK(700)",
+    "action: restart",
+    "action: provenance",
+    "version.VERSION(ALL)",
+    "wait: 1 Health sample",
+    "action: camsim_logs",
+    "MARK(701)"
+   ],
+   "windows": [
+    {
+     "name": "W",
+     "start_id": 700,
+     "end_id": 701,
+     "reset": true
+    }
+   ],
+   "metrics": [
+    "event cameraCoordinator.SlotFaulted count == 0"
+   ],
+   "rationale": [
+    {
+     "pred": "version events == manifest describe strings",
+     "text": "plan entry L0-1; the describe strings are read by the bench from the checkout the image was built from"
+    },
+    {
+     "pred": "simulator logs of slots 1 to 9 begin with their START line",
+     "text": "the bench configuration: nine simulator processes stand in for the cameras of slots 1 to 9; the START line is the first line each writes"
+    },
+    {
+     "pred": "simulator logs of slots 1 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+     "text": "REQ-CamSim-001 for the messages of CameraManager's start-up (bootstrap reads and configuration); SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
+    }
+   ],
+   "knobs": [],
+   "evidence": "Version events equal the manifest describe strings; each simulator log begins with START and holds no problem line (the flight software opens a camera at capture start, so no message is asked for here)."
+  },
+  {
+   "id": "L2-1",
+   "title": "WireComparison",
+   "purpose": "One capture start to stop on a simulator gives the reference camera's control trace; no message rejected.",
+   "covers": [
+    "REQ-CamSim-001",
+    "REQ-CamSim-002",
+    "REQ-CamSim-005",
+    "REQ-CamSim-006",
+    "REQ-CamSim-007",
+    "REQ-CamSim-011",
+    "REQ-CamSim-013",
+    "REQ-CamSim-014",
+    "REQ-CamSim-016",
+    "REQ-CamSim-026"
+   ],
+   "setup": "Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.",
+   "procedure": [
+    "MARK(710)",
+    "action: restart",
+    "cameraCoordinator.SET_ENABLE_MASK(0x002)",
+    "cameraCoordinator.START_CAPTURE()",
+    "wait 5 s",
+    "cameraCoordinator.STOP_CAPTURE()",
+    "wait 3 s",
+    "camera1.DUMP_CONTROL_TRACE()",
+    "cameraCoordinator.SET_ENABLE_MASK(0x001)",
+    "cameraCoordinator.START_CAPTURE()",
+    "wait 5 s",
+    "cameraCoordinator.STOP_CAPTURE()",
+    "wait 3 s",
+    "camera0.DUMP_CONTROL_TRACE()",
+    "wait: 1 Health sample",
+    "action: control_traces",
+    "action: camsim_logs",
+    "MARK(711)"
+   ],
+   "windows": [
+    {
+     "name": "W",
+     "start_id": 710,
+     "end_id": 711,
+     "reset": true
+    }
+   ],
+   "metrics": [
+    "event cameraCoordinator.SlotFaulted count == 0",
+    "event camera1.CaptureStarted count == 1",
+    "event camera1.CaptureStopped count == 1",
+    "event camera1.ControlTraceDumped count == 1",
+    "event camera0.ControlTraceDumped count == 1"
+   ],
+   "rationale": [
+    {
+     "pred": "control trace of slot 1 == start-stop.trace of the reference camera",
+     "text": "REQ-CamSim-002, REQ-CamSim-007: SDD pass criterion `same request sequence as start-stop.trace, each acknowledgement equal in status and length`; exact, every field is an integer of the trace file"
+    },
+    {
+     "pred": "control trace of slot 1 == control trace of the camera of slot 0 in this test",
+     "text": "REQ-CamSim-002: the camera of slot 0 is the reference camera, driven by the same image in the same boot; exact"
+    },
+    {
+     "pred": "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+     "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
+    },
+    {
+     "pred": "simulator log of slot 1: at least one FRAME line",
+     "text": "SDD pass criterion of WireComparison (REQ-CamSim-013, REQ-CamSim-014: a FRAME line is written for a frame sent whole, leader, PayloadSize bytes, trailer)"
+    },
+    {
+     "pred": "simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement",
+     "text": "REQ-CamSim-016; SDD pass criterion of WireComparison"
+    }
+   ],
+   "knobs": [
+    "simulator_not_captured"
+   ],
+   "evidence": "Control trace file of slot 1 (simulator) against bench/reference/start-stop.trace and against the trace file of slot 0 (the reference camera, same boot, same commands); simulator log of slot 1."
+  },
+  {
+   "id": "L2-2",
+   "title": "AllParameters",
+   "purpose": "A start with every camera parameter set off its default is fully accepted.",
+   "covers": [
+    "REQ-CamSim-001",
+    "REQ-CamSim-006",
+    "REQ-CamSim-026"
+   ],
+   "setup": "Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.",
+   "procedure": [
+    "MARK(720)",
+    "action: restart",
+    "camera1.THROUGHPUT_LIMIT_PRM_SET(43000001)",
+    "camera1.INDICATOR_MODE_PRM_SET(ErrorStatus)",
+    "camera1.PIXEL_FORMAT_PRM_SET(Mono8)",
+    "camera1.ADC_BIT_DEPTH_PRM_SET(Bit10)",
+    "camera1.ISP_ENABLE_PRM_SET(True)",
+    "camera1.BINNING_HORIZONTAL_MODE_PRM_SET(Average)",
+    "camera1.BINNING_VERTICAL_MODE_PRM_SET(Average)",
+    "camera1.BINNING_HORIZONTAL_PRM_SET(2)",
+    "camera1.BINNING_VERTICAL_PRM_SET(2)",
+    "camera1.DECIMATION_HORIZONTAL_PRM_SET(2)",
+    "camera1.DECIMATION_VERTICAL_PRM_SET(2)",
+    "camera1.WIDTH_PRM_SET(5316)",
+    "camera1.HEIGHT_PRM_SET(4598)",
+    "camera1.REVERSE_X_PRM_SET(True)",
+    "camera1.REVERSE_Y_PRM_SET(True)",
+    "camera1.TEST_PATTERN_PRM_SET(SensorTestPattern)",
+    "camera1.EXPOSURE_MODE_PRM_SET(TriggerWidth)",
+    "camera1.SHUTTER_MODE_PRM_SET(Global)",
+    "camera1.EXPOSURE_AUTO_PRM_SET(Off)",
+    "camera1.EXPOSURE_TIME_PRM_SET(998.0)",
+    "camera1.TRIGGER_MODE_PRM_SET(On)",
+    "camera1.TRIGGER_SOURCE_PRM_SET(Line0)",
+    "camera1.TRIGGER_ACTIVATION_PRM_SET(AnyEdge)",
+    "camera1.TRIGGER_OVERLAP_PRM_SET(ReadOut)",
+    "camera1.TRIGGER_DELAY_PRM_SET(56.0)",
+    "camera1.GAIN_AUTO_PRM_SET(Off)",
+    "camera1.GAIN_PRM_SET(0.0003674682564086914)",
+    "camera1.BLACK_LEVEL_PRM_SET(5.9604644775390625e-06)",
+    "camera1.BLACK_LEVEL_CLAMPING_ENABLE_PRM_SET(False)",
+    "camera1.GAMMA_ENABLE_PRM_SET(False)",
+    "camera1.GAMMA_PRM_SET(0.8001708984375)",
+    "camera1.BALANCE_WHITE_AUTO_PRM_SET(Off)",
+    "camera1.BALANCE_RATIO_RED_PRM_SET(1.0987548828125)",
+    "camera1.BALANCE_RATIO_BLUE_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_TARGET_GREY_VALUE_AUTO_PRM_SET(Continuous)",
+    "camera1.AUTO_EXPOSURE_TARGET_GREY_VALUE_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_LIGHTING_MODE_PRM_SET(Backlight)",
+    "camera1.AUTO_EXPOSURE_METERING_MODE_PRM_SET(Spot)",
+    "camera1.AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_GAIN_LOWER_LIMIT_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_GAIN_UPPER_LIMIT_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_GREY_VALUE_LOWER_LIMIT_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_GREY_VALUE_UPPER_LIMIT_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_EV_COMPENSATION_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_CONTROL_LOOP_DAMPING_PRM_SET(1.0)",
+    "camera1.AUTO_EXPOSURE_CONTROL_PRIORITY_PRM_SET(ExposureTime)",
+    "camera1.AAS_ROI_ENABLE_PRM_SET(True)",
+    "camera1.AAS_ROI_OFFSET_X_PRM_SET(1)",
+    "camera1.AAS_ROI_OFFSET_Y_PRM_SET(1)",
+    "camera1.AAS_ROI_WIDTH_PRM_SET(1)",
+    "camera1.AAS_ROI_HEIGHT_PRM_SET(1)",
+    "camera1.BALANCE_WHITE_AUTO_PROFILE_PRM_SET(Outdoor)",
+    "camera1.BALANCE_WHITE_AUTO_DAMPING_PRM_SET(1.0)",
+    "camera1.BALANCE_WHITE_AUTO_LOWER_LIMIT_PRM_SET(1.0)",
+    "camera1.BALANCE_WHITE_AUTO_UPPER_LIMIT_PRM_SET(1.0)",
+    "camera1.EXPOSURE_ACTIVE_MODE_PRM_SET(AnyPixels)",
+    "camera1.COLOR_TRANSFORMATION_ENABLE_PRM_SET(True)",
+    "camera1.RGB_TRANSFORM_LIGHT_SOURCE_PRM_SET(Tungsten2800K)",
+    "camera1.SATURATION_ENABLE_PRM_SET(True)",
+    "camera1.SATURATION_PRM_SET(1.0)",
+    "camera1.SHARPENING_ENABLE_PRM_SET(True)",
+    "camera1.SHARPENING_AUTO_PRM_SET(True)",
+    "camera1.SHARPENING_PRM_SET(1.0)",
+    "camera1.SHARPENING_THRESHOLD_PRM_SET(1.0)",
+    "camera1.DEFECT_CORRECT_STATIC_ENABLE_PRM_SET(True)",
+    "camera1.DEFECT_CORRECTION_MODE_PRM_SET(Highlight)",
+    "camera1.FRAME_RATE_ENABLE_PRM_SET(True)",
+    "camera1.FRAME_RATE_PRM_SET(1.7566358641270545)",
+    "cameraCoordinator.SET_ENABLE_MASK(0x002)",
+    "cameraCoordinator.START_CAPTURE()",
+    "wait 5 s",
+    "cameraCoordinator.STOP_CAPTURE()",
+    "wait 3 s",
+    "wait: 1 Health sample",
+    "action: camsim_logs",
+    "MARK(721)"
+   ],
+   "windows": [
+    {
+     "name": "W",
+     "start_id": 720,
+     "end_id": 721,
+     "reset": true
+    }
+   ],
+   "metrics": [
+    "event camera1.ParameterRefused count == 0",
+    "event camera1.CaptureStarted count == 1"
+   ],
+   "rationale": [
+    {
+     "pred": "simulator log of slot 1: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+     "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
+    },
+    {
+     "pred": "simulator log of slot 1: AcquisitionStart write answered with success",
+     "text": "SDD pass criterion of AllParameters: the AcquisitionStart write is logged accepted"
+    }
+   ],
+   "knobs": [
+    "parameters_not_started"
+   ],
+   "evidence": "Simulator log of slot 1: every message accepted, AcquisitionStart answered with success. No frame is asked for: the values turn the trigger mode on with a line source."
+  },
+  {
+   "id": "L2-3",
+   "title": "ImageContent",
+   "purpose": "Ten instances' stored images differ pairwise and show slot, index and capture time.",
+   "covers": [
+    "REQ-CamSim-001",
+    "REQ-CamSim-003",
+    "REQ-CamSim-004",
+    "REQ-CamSim-020",
+    "REQ-CamSim-021",
+    "REQ-CamSim-023",
+    "REQ-CamSim-026"
+   ],
+   "setup": "Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.",
+   "procedure": [
+    "MARK(730)",
+    "action: restart_ten_simulators",
+    "cameraCoordinator.SET_ENABLE_MASK(0x3FF)",
+    "cameraCoordinator.START_CAPTURE()",
+    "wait 5 s",
+    "cameraCoordinator.STOP_CAPTURE()",
+    "wait 3 s",
+    "wait: 1 Health sample",
+    "action: camsim_products",
+    "action: camsim_logs",
+    "MARK(731)"
+   ],
+   "windows": [
+    {
+     "name": "W",
+     "start_id": 730,
+     "end_id": 731,
+     "reset": true
+    }
+   ],
+   "metrics": [
+    "event cameraCoordinator.SlotFaulted count == 0",
+    "event cameraCoordinator.CaptureStarted count == 1"
+   ],
+   "rationale": [
+    {
+     "pred": "simulator logs of slots 0 to 9 begin with their START line",
+     "text": "the test's configuration: ten simulator processes, so every product of the test is a simulator's"
+    },
+    {
+     "pred": "first and last stored product of each of slots 0 to 9 read",
+     "text": "SDD procedure of ImageContent: the first and last stored product of each slot"
+    },
+    {
+     "pred": "stamp read from each picture == product slot, block ID and camera timestamp in ms",
+     "text": "REQ-CamSim-021, REQ-CamSim-023; exact, the stamp is decimal digits"
+    },
+    {
+     "pred": "stamp characters 64 pixels high or more",
+     "text": "REQ-CamSim-004"
+    },
+    {
+     "pred": "first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box",
+     "text": "REQ-CamSim-020"
+    },
+    {
+     "pred": "simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+     "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
+    }
+   ],
+   "knobs": [
+    "slot_nine_disabled"
+   ],
+   "evidence": "First and last stored RAW product of each slot of the capture: header fields, stamp read from the pixels, and the share of differing pixels of each of the 45 pairs of first pictures; ten simulator logs."
+  }
+ ]
+}
