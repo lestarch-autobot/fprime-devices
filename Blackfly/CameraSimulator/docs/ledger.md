@@ -380,3 +380,26 @@ Verdict of round 2 on b9ae6e3 [V]: ready for the human gate; 0 must fix, 2 shoul
 Runs after these changes [V], capped at 1.9 GHz, 4 GB scope: d5 (all four tests): L0-1 PASS, L2-1 FAIL (CS-F1: 188 against 162 exchanges, two trace checks; the size check holds, both 5320 x 4600), L2-2 FAIL (CS-F2: `ParameterLocked` 36), L2-3 PASS; `fth audit --tests` ok, runner == replay, no DIVERGENCE. Mutation runs p1, p2, p3 and the vectors: see the next entry.
 
 Vectors [V]: baseline = d5, single-fault = p1, p2, p3; `vectors/check_vectors.py`: 4 ok (each planted fault fails its target on every declared check, the size check among those of L2-1). Known-answer tests on the bench with the simulator program of the frozen build (sha256 4f6dce50…f028): 24 pass.
+
+### Review round 3, rehearsal and hand-off of the release lane
+
+- Review round 3 on cf596e5 [V]: ready for the human gate; 0 must fix, 1 should fix (R1, for the re-freeze), 3 could fix (R2, R3, N2). The plan amendment of N1 (entry gate and size check) and CS-D10 confirmed; R4 closed. Three rounds, the limit.
+  - N2 (could fix; not done): the size check does not see another drifted value of the reference camera (the `TriggerDelay` 172 of run c0). The entry gate names the whole configuration; a comparison of the configuration channels of camera0 and camera1 in L2-1 is the stronger check, for the re-freeze.
+- Rehearsal r2 with a throwaway seed [V], capped at 1.9 GHz, 4 GB scope, in order `fth manifest`, `draw`, `run`, `audit`, `unseal` (`~/comp/CameraSimulator/fth/rfr/r2`, script `reh.sh`): manifest d68f8d98 (sha256 d68f8d98d500f72e17a59f2a88725c076a198815d3fbf89ac04de134019ed306), record 9cf54348, seal 9dad2559; `fth run` exit 0, `fth audit` ok (runner == replay, no DIVERGENCE), `fth unseal` exit 0, the seed file read and deleted.
+
+  | Test | Expected | Runner | Auditor | Outcome |
+  |---|---|---|---|---|
+  | L0-1 | PASS | PASS | PASS | nominal |
+  | L2-1 | PASS | FAIL | FAIL | not covered by the draw: CS-F1 (188 against 162 exchanges), human triage |
+  | L2-2 | FAIL | FAIL | FAIL | planted fault `parameters_not_started` detected (5 checks) |
+  | L2-3 | PASS | PASS | PASS | nominal |
+
+  Without the planted fault L2-2 fails on `ParameterLocked == 0` (CS-F2, run d5). A run for record of this package gives two FAIL that need the human: CS-F1 and CS-F2, both of the frozen simulator.
+- Image [V]: `Ldc_Deployment` sha256 87764174…1077 (the system image); simulator program sha256 4f6dce50…f028.
+- Coverage [V]: unit tests at 5fc2c8a as above (lines 1346/1394, 96.6 %). System, from the project's instrumented run c2 of the system plan (not of this plan), the nine simulators' counters, sources `Blackfly/CameraSimulator/*.cpp, *.hpp`: lines 1098/1344 (81.7 %), functions 83/86, branches 676/1300 (52.0 %). `fth dev-campaign` not run for it (gcovr on the stored counter files).
+- Checklist: state of `fprime-checklist-implementation` carried forward unchanged; close-out not run.
+- Delivery: `fth deliver` not run (the tool pins tests only from a tree the image carries; the image is frozen at 5fc2c8a; see `Ldc/TimeSync/docs/ledger.md`). No package, so `fth verify-package` has nothing to verify (`rfr/r2` is a run directory: refused, as expected). After the re-freeze, from a campaign directory with `uut` = the project clone at the re-frozen commit (built), `harness` = fth 6446a47, `S=uut/lib/fprime-devices/Blackfly/CameraSimulator/test/system`:
+  - `fth manifest --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment -o rfr-input/manifest.json`
+  - `fth deliver --manifest rfr-input/manifest.json --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests -o rfr-input` then `fth verify-package rfr-input` (options of `deliver` as in the project's delivery; `bench.json` reads the tests from `comp/`: make `comp` a link to `uut`).
+  - Runner: `sudo sh uut/test/system/bench/flight-limits.sh cap`; `fth draw --manifest rfr-input/manifest.json --seed-file <seed> --run-dir rfr/<id>`; `fth run --run-dir rfr/<id> --manifest rfr-input/manifest.json --plan $S/plan.json --bench $S/bench.json --tests $S/tests`; `fth audit` with the same arguments; `fth unseal --plan $S/plan.json --run-dir rfr/<id> --manifest rfr-input/manifest.json --seed-file <kept seed>`; `flight-limits.sh uncap`. Before it: `SIMULATOR_SHA256` of `tests/camsim_sys.py` equals the sha256 of the re-frozen `blackfly-camsim` (CS-D9), and the entry gate of the reference camera.
+- Bench left [V]: no deployment, simulator, ground or `fth` process; `ldc-fsw.scope` inactive; 8 threads uncapped (4.2 GHz); `~/ldc-project` clean at 5fc2c8a, image sha256 unchanged; `~/fth-campaign/rfr-input*` and `/mnt/sata/ldc-logs` not touched. The reference camera is in its power-up values (d5). Processes of this lane are in `~/comp/CameraSimulator/fth/pids.log`; each ended by itself, none killed.
