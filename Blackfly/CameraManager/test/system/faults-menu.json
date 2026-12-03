@@ -61,7 +61,8 @@
         "L2-1": [
           "product files stored by slots == 10",
           "last(cameraCoordinator.EnabledMask) == 0x3FF",
-          "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it"
+          "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it",
+          "every packet id of the packet list received, and no other id"
         ]
       },
       "mechanism": "SET_ENABLE_MASK sent with bit 9 cleared",

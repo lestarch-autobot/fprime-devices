@@ -453,13 +453,13 @@ for t in TESTS:
 NOTES = {
  "REQ-CamMgr-002": "Integration test CM-1 (test/component: the captured USB bytes parse as GenCP 1.0 and USB3 Vision 1.0); no system test reads the bus.",
  "REQ-CamMgr-032": "Integration test CM-1 (test/component) and the CameraSimulator plan's L2-1, which dumps and compares the control trace.",
- "REQ-CamMgr-007": "One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterSetDuringCapture`.",
+ "REQ-CamMgr-007": "One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`.",
  "REQ-CamMgr-013": "One system test: L2-1 checks the stop of ten slots; the unit tests cover the cases.",
  "REQ-CamMgr-016": "One system test: L2-1 reads the slot states before and after the stop.",
  "REQ-CamMgr-017": "One system test: L5-2. The ground cannot delay `AcquisitionStart` alone, so the time-out seen is that of the first control exchange (`ControlFailed`, project amendment A10); the `AcquisitionStart` case is a unit test.",
  "REQ-CamMgr-018": "One system test: L5-2 (trigger mode on, no trigger).",
  "REQ-CamMgr-019": "One system test: L5-1 (the simulator of slot 2 killed during capture).",
- "REQ-CamMgr-023": "One system test: L2-3 checks size and format of every product of the camera; byte equality is CM-2 (test/component) and the CameraSimulator plan's L2-3.",
+ "REQ-CamMgr-023": "One system test: L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component).",
  "REQ-CamMgr-043": "One system test: L2-1, stop answered within 2 s by all ten slots at the coordinator (the 1500 ms of one slot is the unit test).",
  "REQ-CamMgr-046": "One system test: L3-2, first product within 30 s of the process start; the budget of waits is unit-tested and CM-3 measures the start time.",
 }

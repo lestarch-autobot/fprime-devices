@@ -284,3 +284,13 @@ Development runs on the capped bench (1.9 GHz, 4 GB scope), development clone wi
 `python3 test/system/vectors/check_vectors.py`: baseline and 7 single-fault vectors ok, exit 0 [V]. The two collateral checks are those of the project's vectors of the same faults, with the same reason (slot 9 never captures in a run of the one test alone).
 
 CameraSimulator package, re-recorded after CS-A4 and the simulator fixes: baseline = dry run d7; `simulator_not_captured` (L2-1: 10 checks fail, trace of slot 1 has 0 exchanges for 188), `parameters_not_started` (L2-2: 5 checks fail, no AcquisitionStart in the log of slot 1), `slot_nine_disabled` (L2-3: 5 checks fail, products of slot 9 missing). Its `check_vectors.py`: 4 ok, exit 0 [V].
+
+Round 2 on e65e6d7: not passed; 2 must fix, 2 could fix; the five must-fix findings of round 1 closed; CM-A1 confirmed on condition R2-2, CM-A2 confirmed, CS-A4 confirmed. Record: `docs/design-record/review-system-round-2.md`. Answers:
+
+| Finding | Answer |
+|---|---|
+| R2-1 must: two compiled Python files committed under `test/system`; `fth verify-plan` refuses the checkout | Taken out (99507c6); `test/.gitignore` names `__pycache__/` and `.pytest_cache/`. `fth verify-plan` on the committed files: 12 MATCH, exit 0 [V]. |
+| R2-2 must: REQ-CamMgr-007 still "Unit Test, Integration Test" in SDD section 3 | Now "Unit Test" (part of CM-A1, for the human gate). |
+| R2-3 could: the packet-id check of L2-1 fails with `mask_one_short` also in a whole run (finding H1 of the project's rehearsal reh2) | Declared: the check is the fourth entry of the fault's `fails`; menu re-generated; the vector no longer names it collateral. `check_vectors.py`: 8 ok [V]. |
+| R2-4 could: two notes of the plan | Corrected in `gen_plan.py` (`ParameterDuringCapture`; REQ-CamMgr-023 by L7-1); plan re-rendered. |
+| R1-9, R1-10 | Stay open, could fix. |

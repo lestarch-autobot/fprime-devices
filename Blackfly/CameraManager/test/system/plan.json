@@ -110,7 +110,7 @@
   "REQ-CamMgr-007": {
    "tests": [],
    "verification": "unit test (SDD section 9)",
-   "note": "One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterSetDuringCapture`."
+   "note": "One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`."
   },
   "REQ-CamMgr-008": {
    "tests": [
@@ -217,7 +217,7 @@
     "L7-1"
    ],
    "verification": "L7-1 + unit test",
-   "note": "One system test: L2-3 checks size and format of every product of the camera; byte equality is CM-2 (test/component) and the CameraSimulator plan's L2-3."
+   "note": "One system test: L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component)."
   },
   "REQ-CamMgr-024": {
    "tests": [],

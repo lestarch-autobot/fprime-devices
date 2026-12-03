@@ -163,7 +163,7 @@ Planted faults:final_one_slot_off
 | REQ-CamMgr-004 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-005 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-006 | L2-2, L2-6, L3-1 + unit test |  |
-| REQ-CamMgr-007 | waived: unit test (SDD section 9) | One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterSetDuringCapture`. |
+| REQ-CamMgr-007 | waived: unit test (SDD section 9) | One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`. |
 | REQ-CamMgr-008 | L2-6, L3-1 + unit test |  |
 | REQ-CamMgr-009 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-010 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
@@ -179,7 +179,7 @@ Planted faults:final_one_slot_off
 | REQ-CamMgr-020 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-021 | L5-1, L5-2 + unit test |  |
 | REQ-CamMgr-022 | L0-2, L2-1, L7-1 + unit test |  |
-| REQ-CamMgr-023 | L7-1 + unit test | One system test: L2-3 checks size and format of every product of the camera; byte equality is CM-2 (test/component) and the CameraSimulator plan's L2-3. |
+| REQ-CamMgr-023 | L7-1 + unit test | One system test: L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component). |
 | REQ-CamMgr-024 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-025 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-026 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |

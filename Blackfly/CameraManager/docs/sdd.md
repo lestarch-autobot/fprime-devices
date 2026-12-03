@@ -21,7 +21,7 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-004 | A camera whose identity differs from the Camera identity table shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-004 |
 | REQ-CamMgr-005 | The component shall have the parameters of the Parameters table. | Unit Test | REQ-LDC-005, REQ-LDC-006 |
 | REQ-CamMgr-006 | Each capture start shall write to the camera every parameter that holds a value and is not skipped under REQ-CamMgr-011. | Unit Test, Integration Test | REQ-LDC-006, REQ-LDC-009 |
-| REQ-CamMgr-007 | A parameter set during a capture sequence shall reach the camera at the next capture start. | Unit Test, Integration Test | REQ-LDC-077 |
+| REQ-CamMgr-007 | A parameter set during a capture sequence shall reach the camera at the next capture start. | Unit Test | REQ-LDC-077 |
 | REQ-CamMgr-008 | After each capture start, telemetry shall report the camera's read-back value of every Parameters table feature the camera reports available. | Unit Test, Integration Test | REQ-LDC-007 |
 | REQ-CamMgr-009 | A parameter write not acknowledged with success shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-008 |
 | REQ-CamMgr-010 | A capture start that faults the slot shall start no acquisition and store no image. | Unit Test | REQ-LDC-008 |

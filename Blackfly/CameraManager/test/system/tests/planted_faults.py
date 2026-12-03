@@ -4,7 +4,8 @@ from fth.registry import planted_fault
 MASK = "cameraCoordinator.SET_ENABLE_MASK"
 INTERVAL = "per slot: mean capture interval within 5 percent of 1/rate"
 L2_1 = ["product files stored by slots == 10", "last(cameraCoordinator.EnabledMask) == 0x3FF",
-        "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it"]
+        "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it",
+        "every packet id of the packet list received, and no other id"]  # slot 9 never captures: no packet of its camera
 L7_1 = ["product files stored by slots == 10", "event imageSender.RequestDone(sent=20, failed=0) count == 1",
         "ground files == stored products of the selection, byte-identical",
         "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"]

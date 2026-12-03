@@ -1,8 +1,5 @@
 {
  "baseline": "baseline",
- "collateral": {
-  "every packet id of the packet list received, and no other id": "consequence of the fault in a run of this test alone: slot 9 never captures, so its camera packets never reach the ground (in the baseline they do)"
- },
  "kind": "single-fault",
  "plant": {
   "L2-1": "mask_one_short"
