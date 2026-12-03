@@ -4,7 +4,7 @@
  "plant": {
   "L2-2": "parameters_not_started"
  },
- "source": "UUT 5fc2c8a, image sha256 877641749fdb…, bench capped at 1.9 GHz, 4 GB scope; development run (not a record)",
+ "source": "development clone, fprime-devices cb87bfd, image sha256 2029754990cc\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n2",
  "tests": [
   "L2-2"
  ]

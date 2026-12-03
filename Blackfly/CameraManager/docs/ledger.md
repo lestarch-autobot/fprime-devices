@@ -222,3 +222,65 @@ Method [V]: the reference camera was read whole after a `DeviceReset` (`probe/u3
 - CS-A4 (amendment of CameraSimulator L2-2, for the reviewer's confirmation): L2-2 sends the 32 values of the file that camera and simulator both write with no `ParameterLocked` and no `ParameterRefused`; the 37 others are named by reason in `CameraSimulator/test/system/tests/l2_2_not_sent.json`; the checks of L2-2 are unchanged; `kat/test_all_parameters.py` holds file, exclusions and test equal. Commit 925173f.
 - CS-F5 (new finding, simulator, not fixed): five values the camera takes are not taken by the simulator with the rest of the list: `AutoExposureExposureTimeLowerLimit` (refused, 0x8002: the range registers of a feature from the full read keep their power-up values and the camera's range moves with the mode) and `AasRoiOffsetX/Y`, `AasRoiWidth/Height` of entry Ae (reported locked). Modelling them needs the camera's rules between the automatic modes and these ranges, which were not measured; the simulator's SDD lists it under Limits. They are among the 37 values not sent.
 - The simulator program changed, so its pinned sha256 in `CameraSimulator/test/system/tests/camsim_sys.py` is the bench build of this commit: cca20fb8…4331.
+
+### Component tests CM-1 to CM-3 (the "needs bench" list)
+
+Run on the LDC bench, CPUs capped at 1.9 GHz, unit-test build of the development clone at cb87bfd, camera 01908168 after a `DeviceReset`, one simulator (sha256 cca20fb8…4331) on `/tmp/blackfly-camsim-1.sock`; script `~/comp/CameraManager/fth/cm.sh`, output `~/comp/CameraManager/cmout`, `fth/cm2.out`.
+
+| Test | Result | Evidence |
+|---|---|---|
+| CM-1, traces | PASS [V] | `cm_check.py traces`: 188 entries of the USB3 slot and 188 of the socket slot agree in command, address, length and status. `cm_check.py selftest`: 12 fixtures, pass. |
+| CM-1, bytes on the bus | NOT RUN, open [V] | The bench kernel is in lockdown (`/sys/kernel/security/lockdown`: `[integrity]`): reading `/sys/kernel/debug/usb/usbmon/2u` as root gives "Operation not permitted". The capture needs a kernel without lockdown (Secure Boot off) or a hardware analyser; neither is in this lane's reach. REQ-CamMgr-002 and REQ-CamMgr-032 stay shown by unit tests and by the trace comparison only. |
+| CM-2 | PASS [V] | Five images of the socket slot (blocks 0 to 4), each byte-equal to the image the simulator renders again from slot, block id and leader time of its log (`blackfly-camsim --render`, as the project's `simulator_logs` action does). |
+| CM-3 | PASS [V] | USB3 slot at 15 frames/s, 45 images: start 720 ms (limit 10000), 45 stored in 3985 ms, 0 dropped, 0 discarded, resident 97800 kB before `configure` and 129100 kB capturing, 40.3 ms of processor time per image (with the test's buffer handling). Socket slot at 1 frame/s, 5 images: start 214 ms, 0 dropped, resident 97552 to 126588 kB, 90.2 ms per image. |
+
+- CM-F1 (test defect, fixed in `test/ut/BenchTests.cpp`, commit cb87bfd) [V]: the first six runs of the USB3 slot failed `m_dropped == 0` with 3 to 6 drops (3, 3, 3 uncapped; 6, 6, 5 capped) while `figures_usb3.txt` showed 0 dropped at the 45th image. The test wrote the 45 image files (24 MB each) before it stopped the capture and served no buffer request meanwhile; the camera's frames of those seconds were counted as dropped at the stop. The test now stops the capture before it writes the files. No flight code changed; the pass rule is unchanged.
+- The open could-fix items of code review round 3 that named the bench: "usbmon fixture not from a kernel capture" stays open with CM-1 (lockdown). "Early end with transfers queued": not seen in the final and the 6 earlier USB3 runs (each ended IDLE, `CaptureStopFailed` 0) [V]; no dedicated test was written.
+
+### Component system-test package
+
+`test/system` (README there): plan of 12 tests (the L rows of SDD section 9 and the identity test L0-1), each the project's system test of the same id with markers from 800; 7 planted faults; `tests/ldc.py` and the KATs are the project's (59 pass). Decisions:
+
+- CM-D1: `image_version` is `required` with `harness_in_image: false`, as in TimeSync's lane: the image carries the describe strings of the project, F Prime and this library, not of the harness.
+- CM-D2: `fth vectors` cannot judge this plan (checks live in the test functions); `vectors/check_vectors.py` is the project's stand-in.
+- CM-D3: the development image is built from the development clone (project 5fc2c8a with this library at the lane's commit), so its sha256 is not the system image's (rule change of the project campaign).
+- Dry run c1 [V] (capped 1.9 GHz, 4 GB scope, development clone with this library at 5d6d046, image sha256 1c1c99ba…f47f, not a record): 12 of 12 PASS; `fth audit --tests` ok, replay equal to the runner.
+
+### Review (system-test reviewer, separate session 58e9705f4c8444c5a7777c90b11ec3f5, Mode B with step 3b, local only)
+
+Round 1 on 5d6d046: not passed; 5 must fix, 5 could fix, 2 notes. CS-A4 confirmed on condition of its records. `StartSlices` (the unreviewed rewrite of development): the reviewer built the mutant without the clock condition; the test fails it (`worstSlowWrites` 7 for 3) and is sound [V: reviewer's run]. `Control.PriorityAvailability` and `PowerUpFlagsOfUnsnapshottedFeatures` fail without their fixes [V: reviewer's run]. Record: `docs/design-record/review-system-round-1.md`. Answers (commit cb87bfd unless said):
+
+| Finding | Answer |
+|---|---|
+| R1-1 must: no vectors of this package | Recorded: see "Vectors" below. |
+| R1-2 must: CameraSimulator vectors stale | Re-recorded with the fixed simulator: see "Vectors" below. |
+| R1-3 must: L0-1 covers REQ-CamMgr-001 | Taken off; L0-1 covers no requirement (identity entry). REQ-CamMgr-001 stays on L2-1 and L2-3. |
+| R1-4 must: L2-6 covers REQ-CamMgr-007 | Taken off in plan, test and SDD section 9: every set of L2-6 is sent with capture stopped. REQ-CamMgr-007 is shown by unit test `ParameterDuringCapture`. A plan change for the human gate (CM-A1). |
+| R1-5 must: CS-A4 and CS-F5 in no ledger | Entered in both ledgers; simulator SDD names the five values as a limit; SDD row and plan purpose agree. |
+| R1-6 could: 2 s check for the 1500 ms of REQ-CamMgr-043 | SDD row L2-1 says what the system test shows (2 s at the coordinator) and that unit test `StopBounded` shows 1500 ms. No check added: the project's test is kept as it is. |
+| R1-7 could: REQ-CamMgr-023 on L2-3 | Moved to L7-1 in plan, tests and SDD (CM-A2). |
+| R1-8 could: REQ-CamMgr-046 by a 30 s check | SDD row L3-2 marks it partial; the budget is shown by unit test `StartBudget` and measured by CM-3 (720 ms USB3, 214 ms socket). |
+| R1-9 could: L2-6 read-back passes on a second run with the write missing | Not changed; open. The planted fault `gain_three` shows the read-back check of slot 4 fails when the set is wrong. |
+| R1-10 could: unit test comment and SDD rows | Comment corrected; SDD rows for `PowerUpFlagsOfUnsnapshottedFeatures` and `SelectorEntryRegisters` added. No test of the reciprocal branch added: open. |
+| R1-11 note | SDD row L5-2 says how REQ-CamMgr-017 is shown. |
+| R1-12 note | No change. |
+
+Amendments of this lane, for the human gate: CM-A1 (REQ-CamMgr-007 off L2-6), CM-A2 (REQ-CamMgr-023 from L2-3 to L7-1), CS-A4 (CameraSimulator L2-2 sends 32 of 69 values).
+
+### Vectors (gate G5; answers R1-1 and R1-2)
+
+Development runs on the capped bench (1.9 GHz, 4 GB scope), development clone with this library at cb87bfd (image sha256 20297549…96cf, simulator cca20fb8…4331), each one test of the plan with its planted fault (`fth.run.run` with `--fth-allow-partial -k`, unsealed; not records). Records without `raw/` are under `test/system/vectors`; the baseline is dry run c1.
+
+| Vector | Test | Checks that failed [V] |
+|---|---|---|
+| mask_one_short | L2-1 | product files stored by slots == 10; last EnabledMask == 0x3FF (0x1FF); ten slots CAPTURING; collateral: packet ids of slot 9 absent |
+| rate_four | L2-2 | mean capture interval of slot 3: 0.2499 s for 0.2000 s |
+| rate_fourteen | L2-3 | slot 0: 841 products in 60 s for 900; interval 0.0714 s for 0.0667 s |
+| gain_three | L2-6 | last camera4.Gain 3.00 for 6.0 |
+| saved_gain_one | L3-1 | W2: last camera5.Gain 1.00 for 3.0 |
+| ack_timeout_long | L5-2 | ControlFailed count 0 for 1; SlotFaulted(slot 0) 1 for 2; slot 0 stored 63 products in sequence 1 |
+| final_one_slot_off | L7-1 | product files by slots == 10; RequestDone(sent=20); ground files 18 of 20; regenerated images 16; collateral: channels of slot 9 absent |
+
+`python3 test/system/vectors/check_vectors.py`: baseline and 7 single-fault vectors ok, exit 0 [V]. The two collateral checks are those of the project's vectors of the same faults, with the same reason (slot 9 never captures in a run of the one test alone).
+
+CameraSimulator package, re-recorded after CS-A4 and the simulator fixes: baseline = dry run d7; `simulator_not_captured` (L2-1: 10 checks fail, trace of slot 1 has 0 exchanges for 188), `parameters_not_started` (L2-2: 5 checks fail, no AcquisitionStart in the log of slot 1), `slot_nine_disabled` (L2-3: 5 checks fail, products of slot 9 missing). Its `check_vectors.py`: 4 ok, exit 0 [V].

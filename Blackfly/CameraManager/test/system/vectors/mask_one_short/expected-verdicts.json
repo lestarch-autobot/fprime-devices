@@ -1,0 +1,13 @@
+{
+ "tests": {
+  "L2-1": {
+   "failed": [
+    "product files stored by slots == 10",
+    "last(cameraCoordinator.EnabledMask) == 0x3FF",
+    "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it",
+    "every packet id of the packet list received, and no other id"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

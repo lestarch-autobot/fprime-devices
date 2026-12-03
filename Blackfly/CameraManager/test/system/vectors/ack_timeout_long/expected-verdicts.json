@@ -1,0 +1,12 @@
+{
+ "tests": {
+  "L5-2": {
+   "failed": [
+    "event camera0.ControlFailed count == 1",
+    "event cameraCoordinator.SlotFaulted(slot=0) count == 2",
+    "slot 0 stores no product in the first two sequences"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

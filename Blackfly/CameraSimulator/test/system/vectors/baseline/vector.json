@@ -1,10 +1,4 @@
 {
  "kind": "baseline",
- "source": "UUT 5fc2c8a, image sha256 877641749fdb…, bench capped at 1.9 GHz, 4 GB scope; development run (not a record)",
- "tests": [
-  "L0-1",
-  "L2-1",
-  "L2-2",
-  "L2-3"
- ]
+ "source": "development clone, fprime-devices 5d6d046, image sha256 1c1c99baed5f\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) d7"
 }

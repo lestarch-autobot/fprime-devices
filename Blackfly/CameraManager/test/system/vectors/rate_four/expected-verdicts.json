@@ -1,0 +1,10 @@
+{
+ "tests": {
+  "L2-2": {
+   "failed": [
+    "per slot: mean capture interval within 5 percent of 1/rate"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

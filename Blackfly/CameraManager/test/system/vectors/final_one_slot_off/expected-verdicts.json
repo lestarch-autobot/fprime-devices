@@ -1,0 +1,14 @@
+{
+ "tests": {
+  "L7-1": {
+   "failed": [
+    "product files stored by slots == 10",
+    "event imageSender.RequestDone(sent=20, failed=0) count == 1",
+    "ground files == stored products of the selection, byte-identical",
+    "every dictionary channel of the packet list has a ground sample",
+    "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

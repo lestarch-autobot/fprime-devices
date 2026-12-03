@@ -1,14 +1,14 @@
 {
   "events.jsonl": 102,
-  "channels.jsonl": 2590,
+  "channels.jsonl": 2782,
   "commands.jsonl": 16,
   "evidence.jsonl": 37,
   "raw evidence": 37,
   "raw": {
     "event.log lines": 102,
     "event.log after dedup": 102,
-    "channel.log lines": 2590,
-    "channel.log after dedup": 2590,
+    "channel.log lines": 2782,
+    "channel.log after dedup": 2782,
     "boot_event": {
       "name": "Ldc.timeSync.BootTimeSet",
       "rows": 2

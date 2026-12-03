@@ -1,0 +1,26 @@
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 5, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 6, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 7, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 8, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 9, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 10, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 11, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 12, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 13, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 14, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 15, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 16, "ok": true}, "test": null}
+{"action": "ground_time", "call": 0, "data": {"now_s": 849571212, "now_us": 79833, "plus": 0, "stamp": "2026-12-03T12:00:12.079833", "unix": 1796299212.0798333}, "test": "L3-1"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 17, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 18, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 19, "ok": true}, "test": null}
+{"action": "restart", "call": 0, "data": {"kind": "restart", "peak_before": 24535040, "pid": 226381, "root": "/mnt/sata/blackfly-dp/r1203115858", "simulators": [226345, 226347, 226350, 226353, 226358, 226362, 226365, 226370, 226375], "start_unix": 1796299219.9156952, "swap": null}, "test": "L3-1"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 20, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 21, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 22, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 23, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 24, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 25, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 26, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 27, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 28, "ok": true}, "test": null}

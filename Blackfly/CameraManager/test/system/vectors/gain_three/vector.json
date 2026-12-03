@@ -1,0 +1,11 @@
+{
+ "baseline": "baseline",
+ "kind": "single-fault",
+ "plant": {
+  "L2-6": "gain_three"
+ },
+ "source": "development clone, fprime-devices cb87bfd, image sha256 2029754990cc\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) m4",
+ "tests": [
+  "L2-6"
+ ]
+}

@@ -5,17 +5,12 @@
    "verdict": "PASS"
   },
   "L2-1": {
-   "failed": [
-    "control trace of slot 1 == start-stop.trace of the reference camera",
-    "control trace of slot 1 == control trace of the camera of slot 0 in this test"
-   ],
-   "verdict": "FAIL"
+   "failed": [],
+   "verdict": "PASS"
   },
   "L2-2": {
-   "failed": [
-    "event camera1.ParameterLocked count == 0"
-   ],
-   "verdict": "FAIL"
+   "failed": [],
+   "verdict": "PASS"
   },
   "L2-3": {
    "failed": [],

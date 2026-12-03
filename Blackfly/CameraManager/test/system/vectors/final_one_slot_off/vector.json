@@ -1,0 +1,14 @@
+{
+ "baseline": "baseline",
+ "collateral": {
+  "every dictionary channel of the packet list has a ground sample": "consequence of the fault in a run of this test alone: slot 9 never captures, so its camera packets never reach the ground (in the baseline they do)"
+ },
+ "kind": "single-fault",
+ "plant": {
+  "L7-1": "final_one_slot_off"
+ },
+ "source": "development clone, fprime-devices cb87bfd, image sha256 2029754990cc\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) m7",
+ "tests": [
+  "L7-1"
+ ]
+}
