@@ -1,0 +1,127 @@
+{
+  "max_count": 2,
+  "knobs": [
+    {
+      "name": "ack_timeout_long",
+      "class": "stimulus",
+      "applies_to": [
+        "L5-2"
+      ],
+      "fails": {
+        "L5-2": [
+          "event camera0.ControlFailed count == 1",
+          "event cameraCoordinator.SlotFaulted(slot=0) count == 2",
+          "slot 0 stores no product in the first two sequences"
+        ]
+      },
+      "mechanism": "camera0.ACK_TIMEOUT_PRM_SET sent with 1000 ms instead of 1 ms, so the first start is acknowledged",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "final_one_slot_off",
+      "class": "uut-state",
+      "applies_to": [
+        "L7-1"
+      ],
+      "fails": {
+        "L7-1": [
+          "product files stored by slots == 10",
+          "event imageSender.RequestDone(sent=20, failed=0) count == 1",
+          "ground files == stored products of the selection, byte-identical",
+          "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"
+        ]
+      },
+      "mechanism": "slot 9 disabled after the mask command, so the final sequence holds nine slots",
+      "kind": "insert",
+      "ripples_to": {}
+    },
+    {
+      "name": "gain_three",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-6"
+      ],
+      "fails": {
+        "L2-6": [
+          "last(camera4.Gain) within 0.1 of 6.0"
+        ]
+      },
+      "mechanism": "camera4.GAIN_PRM_SET sent with 3.0 instead of 6.0",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "mask_one_short",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-1"
+      ],
+      "fails": {
+        "L2-1": [
+          "product files stored by slots == 10",
+          "last(cameraCoordinator.EnabledMask) == 0x3FF",
+          "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it"
+        ]
+      },
+      "mechanism": "SET_ENABLE_MASK sent with bit 9 cleared",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "rate_four",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-2"
+      ],
+      "fails": {
+        "L2-2": [
+          "per slot: mean capture interval within 5 percent of 1/rate"
+        ]
+      },
+      "mechanism": "camera3.FRAME_RATE_PRM_SET sent with 4.0 instead of 5.0",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "rate_fourteen",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-3"
+      ],
+      "fails": {
+        "L2-3": [
+          "slot 0 products in the first 60 s >= 900",
+          "per slot: mean capture interval within 5 percent of 1/rate"
+        ]
+      },
+      "mechanism": "camera0.FRAME_RATE_PRM_SET sent with 14.0 instead of 15.0",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "saved_gain_one",
+      "class": "stimulus",
+      "applies_to": [
+        "L3-1"
+      ],
+      "fails": {
+        "L3-1": [
+          "W2: last(camera5.Gain) within 0.1 of 3.0"
+        ]
+      },
+      "mechanism": "camera5.GAIN_PRM_SET sent with 1.0 instead of 3.0 before the save",
+      "kind": "rewrite",
+      "ripples_to": {}
+    }
+  ],
+  "tests_covered": [
+    "L2-1",
+    "L2-2",
+    "L2-3",
+    "L2-6",
+    "L3-1",
+    "L5-2",
+    "L7-1"
+  ]
+}
