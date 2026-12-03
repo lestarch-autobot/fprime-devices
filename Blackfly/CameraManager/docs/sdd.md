@@ -575,6 +575,7 @@ Component tests (hand-maintained, outside the derived table):
 | StopDuringStart | A stop request during a start makes no further exchange, closes the transport, raises `CaptureStartAbandoned` and reports idle. | REQ-CamMgr-048 |
 | AckWaitCapped | With `ACK_TIMEOUT` 5000 a silent camera ends the exchange after 1000 ms; with 400, after 400 ms. | REQ-CamMgr-045 |
 | PayloadTooLarge | A read-back payload size one byte above the largest image faults the slot with `PayloadTooLarge`; an equal size captures. | REQ-CamMgr-047 |
+| LimitPairOrder | A limit pair above the camera's current pair is written upper first, one below it lower first, and both starts succeed. | REQ-CamMgr-006 |
 | TimeoutZero | With `ACK_TIMEOUT` zero the first exchange of a start faults the slot with its event; with `IMAGE_TIMEOUT` zero the first tick does. | REQ-CamMgr-017, REQ-CamMgr-018 |
 | RequestIdWrap | The exchange after request ID 65535 uses 1 and its acknowledgement completes it. | REQ-CamMgr-036 |
 | DropReportResent | A drop report refused by a full queue is counted in the next report. | REQ-CamMgr-028 |
@@ -622,6 +623,7 @@ Component tests (hand-maintained, outside the derived table):
 | StreamOutOfStep | A transfer that is not the expected leader or trailer faults the slot. | REQ-CamMgr-037 |
 | ControlFailureSteps | A failed exchange in each start step faults the slot and names the step. | REQ-CamMgr-040 |
 | StopNotAcknowledged | A stop with no success acknowledgement faults the slot. | REQ-CamMgr-041 |
+| LateBufferReturned | A buffer arriving when not capturing, or smaller than the payload size, is returned on `bufferReturnOut`. | REQ-CamMgr-013 |
 | ThrottleCleared | Throttled events are raised again after a new capture start. | REQ-CamMgr-027, REQ-CamMgr-028 |
 | QueueOverflow | Ticks and pings beyond the queue size are dropped and capture goes on. | REQ-CamMgr-044 |
 | StopBounded | A stop with a silent camera reports faulted after one acknowledgement wait of 1000 ms, with `ACK_TIMEOUT` at 5000. The worst case in one stop (control write taking 100 ms, no acknowledgement, stream reset taking 100 ms, reader that does not park) reports faulted within 1500 ms; the design limit is 1400 ms. | REQ-CamMgr-041, REQ-CamMgr-043 |
