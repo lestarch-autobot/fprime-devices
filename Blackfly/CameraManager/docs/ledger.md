@@ -347,3 +347,4 @@ Run for record, by the runner, in the delivered package's directory (seed from t
 ### Bench left [V]
 
 No deployment, simulator, ground or `fth` process; `ldc-fsw.scope` inactive; 8 threads uncapped (4.2 GHz); `~/ldc-project` clean at 5fc2c8a, image sha256 87764174…; `~/fth-campaign/rfr-input*` and `/mnt/sata/ldc-logs` not touched. Processes of the lane are in `~/comp/CameraManager/fth/pids.log`; killed by pid: 233502, 238043 (TERM) and 238143 (INT), the dry run c2 stopped for the round-2 changes; all others ended by themselves.
+- 2026-12-03 RE-FREEZE: SDD Tests table regenerated between `fth:tests` markers by `fth render-sdd-tests` (12 tests, `--check` agrees); CM-1 to CM-3 stay in a hand-maintained table below it.
