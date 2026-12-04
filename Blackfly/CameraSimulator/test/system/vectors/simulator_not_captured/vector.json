@@ -4,7 +4,7 @@
  "plant": {
   "L2-1": "simulator_not_captured"
  },
- "source": "development clone, fprime-devices cb87bfd, image sha256 2029754990cc\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n1",
+ "source": "frozen clone of ldc-project 18f6689 (fprime-devices a128e64) with this pin of the simulator, optimised image sha256 9f1fbcebd397\u2026, simulator sha256 293efd274256\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n1",
  "tests": [
   "L2-1"
  ]
