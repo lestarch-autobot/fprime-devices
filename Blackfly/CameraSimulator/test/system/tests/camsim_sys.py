@@ -5,17 +5,20 @@ record: events of the window and the evidence rows the bench actions printed (co
 stored products). The file checks are those of ../bench/camsim_checks.py; ../kat/test_camsim_sys.py tries each
 check here with a passing and a failing row set.
 """
-SAMPLE = "cmdDisp.CommandsDispatched"
 CAPTURE_S = 5
 TIMEOUT_S = 8  # longer than the flight software's image timeout of 5000 ms
 STOP_S = 3
+BRACKET_S = 3
 DIFFERENT_MIN = 0.25
 CHARACTER_MIN = 64
 
 
 def bracket(bench):
-    """One Health sample after the last command (each command dispatched changes cmdDisp.CommandsDispatched)."""
-    bench.wait_samples(SAMPLE, 1, 30)
+    """The Health sample after the last command (each command dispatched changes cmdDisp.CommandsDispatched; the
+    packet is sent on the next 1 Hz tick). A fixed wait sized to that tick, not a wait for one more sample: that sample can arrive while
+    `send` returns and is then not counted (RF-4). The window's `Health samples` check judges only that the packet
+    flows, not that this sample is present."""
+    bench.wait(BRACKET_S)
 
 
 START_MS_MAX = 250

@@ -63,7 +63,7 @@ PARAMETERS = [[n, v] for n, v in PARAMETERS if n not in NOT_SENT]
 assert len(PARAMETERS) == 32 and len(NOT_SENT) == 37
 CC = "cameraCoordinator"
 CAPTURE = [CC + ".SET_ENABLE_MASK(%s)", CC + ".START_CAPTURE()", "wait 5 s", CC + ".STOP_CAPTURE()", "wait 3 s"]
-HEALTH = "wait: 1 Health sample"
+HEALTH = "wait 3 s (the Health sample of the last command)"
 tests = [
  T("L0-1", "Image identity and simulator start", "The built image answers with its version strings while nine simulator processes stand in for the cameras of slots 1 to 9.",
    [1, 26], ["action: restart", "action: provenance", "version.VERSION(ALL)", HEALTH, "action: camsim_provenance", "action: camsim_logs"],

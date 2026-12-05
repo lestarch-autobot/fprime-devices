@@ -221,7 +221,7 @@
     "action: restart",
     "action: provenance",
     "version.VERSION(ALL)",
-    "wait: 1 Health sample",
+    "wait 3 s (the Health sample of the last command)",
     "action: camsim_provenance",
     "action: camsim_logs",
     "MARK(701)"
@@ -294,7 +294,7 @@
     "cameraCoordinator.STOP_CAPTURE()",
     "wait 3 s",
     "camera0.DUMP_CONTROL_TRACE()",
-    "wait: 1 Health sample",
+    "wait 3 s (the Health sample of the last command)",
     "action: control_traces",
     "action: camsim_logs",
     "action: camsim_products",
@@ -409,7 +409,7 @@
     "wait 8 s",
     "cameraCoordinator.STOP_CAPTURE()",
     "wait 3 s",
-    "wait: 1 Health sample",
+    "wait 3 s (the Health sample of the last command)",
     "action: camsim_logs",
     "MARK(721)"
    ],
@@ -473,7 +473,7 @@
     "wait 5 s",
     "cameraCoordinator.STOP_CAPTURE()",
     "wait 3 s",
-    "wait: 1 Health sample",
+    "wait 3 s (the Health sample of the last command)",
     "action: camsim_products",
     "action: camsim_logs",
     "MARK(731)"
