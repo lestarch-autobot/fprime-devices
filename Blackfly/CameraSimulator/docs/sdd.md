@@ -59,6 +59,8 @@ the simulator is built and tested against.
 | REQ-CamSim-040 | Nine instances together shall deliver the Table 9 load for 60 s without a drop. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-041 | With four acknowledgements unsent, a further command shall close the connection and be logged. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-042 | After a stream reset and the next acknowledgement, no earlier acquisition's record shall be sent. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-043 | The mascot's horizontal place shall follow the leader timestamp: left to right once per 10 s, then again from the left. | Unit Test | REQ-CamSim-004 |
+| REQ-CamSim-044 | The mascot's vertical place shall go one step down per block ID, below the stamp box, and return to the top after 16 steps. | Unit Test | REQ-CamSim-004 |
 
 Rows 001 to 004 are the top-level requirements, taken from the request for a camera
 simulator. Every other row refines one of them. `Unit Test` is a test of `### Unit-test list`;
@@ -307,7 +309,9 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 
 ### Image
 
-- Each slot has a mascot, a background (Table 8) and two colours. The mascot is a 16 by 16 pixel drawing, enlarged to a quarter of the image height. It moves along a path that depends on the block ID.
+- Each slot has a mascot, a background (Table 8) and two colours. The mascot is a 16 by 16 pixel drawing, enlarged to a quarter of the image height. Its place shows time and index at a glance (REQ-CamSim-043, REQ-CamSim-044):
+  - Horizontal: the left edge is at `floor(t · (W − S + 1) / 10000)` pixels, with `t` the leader timestamp in whole milliseconds modulo 10000, `W` the image width and `S` the mascot's side. It goes from the left edge to the right edge at a fixed speed in 10 s and then starts again from the left: it wraps, it does not turn back. The slot number has no part in it, so two slots show their mascots at the same horizontal place for the same device time, whatever their frame rates. Device time zero is each instance's start (the `START` log line gives its wall-clock time), so instances started together agree within their start spread.
+  - Vertical: the top edge is at `T + floor(n · (H − S − T) / 15)` pixels, with `n` the block ID modulo 16, `H` the image height and `T` the stamp box height. Each image is one step lower than the one before; the image after the sixteenth step is at the top again. A dropped frame shows as a step of two.
 
 - The background of slot N has a period of 96 + 16·N pixels and its own shape, so two slots differ over most of the image.
 - The stamp is Table 7. Its time is the simulator's device clock, the one the leader carries, not the system time CameraManager records at arrival. The `START` log line gives the wall-clock time of device time zero.
@@ -318,8 +322,8 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Reading the stamp back: a checker finds the box, measures `k`, and matches each cell against the 5 by 7 font.
 - Computing an image again: take slot, `blockId`, `cameraTimestamp`, format and geometry from the product record, run `--render`, and compare the files.
 - Cost: the whole image is drawn into the one buffer when format or geometry changes. Each frame redraws only three rectangles: the mascot's old place (background restored by computing it), its new place, and the stamp box.
-- The mascot's path stays below the stamp box. The box is 24·k + 16 pixels high and the mascot a quarter of the image height, so the mascot is whole when three quarters of the height is at least the box height. That holds for every image of 1920 by 1200 or larger (box at most 784 high). In a smaller image the mascot may be cut or covered by the stamp box.
-- The time stamp reaches the pixels only through the stamp text, in milliseconds. To compute an image again, `--timestamp-ns` takes the product's `cameraTimestamp`.
+- The mascot's sixteen vertical places are all below the stamp box. The box is 24·k + 16 pixels high and the mascot a quarter of the image height, so the mascot is whole when three quarters of the height is at least the box height. That holds for every image of 1920 by 1200 or larger (box at most 784 high). In a smaller image the mascot may be cut or covered by the stamp box. When the height is less than the box height plus the mascot's side, the top place is lowered to `H − S` and the sixteen places are one: such an image does not show the index by the mascot.
+- The time stamp reaches the pixels through the stamp text and the mascot's horizontal place, both in whole milliseconds. To compute an image again, `--timestamp-ns` takes the product's `cameraTimestamp`.
 
 ### Message log
 
@@ -423,6 +427,9 @@ talk to it over its socket.
 | SoftwareTrigger | Five TriggerSoftware writes give five frames; none without a write. | REQ-CamSim-035 |
 | LineTrigger | With a line trigger source, no frame arrives in 2 s and control still answers. | REQ-CamSim-036 |
 | MascotPresent | At 1920 by 1200 and 5320 by 4600, each slot's image contains its whole mascot, clear of the stamp box. | REQ-CamSim-037 |
+| MascotTimePlace | At 1920 by 1200 and 5320 by 4600 the mascot's left edge is the formula's value for timestamps over two crossings, the same for every slot and block ID; it never decreases within a crossing, reaches the right edge, and is at the left edge again at 10 s; the whole mascot is in the image. | REQ-CamSim-043 |
+| MascotIndexPlace | At the same sizes the mascot's top edge is the formula's value for block IDs 0 to 47, the same for every timestamp: 15 steps down, then the top again; every place is clear of the stamp box and inside the image. | REQ-CamSim-044 |
+| MascotRedraw | A run of frames whose mascot wraps in both directions, each drawn over the one before, equals the same frames drawn alone, at both sizes. | REQ-CamSim-024, REQ-CamSim-043, REQ-CamSim-044 |
 | ProcessBadSocketPath | A socket path in a missing directory, or longer than the socket limit, ends with status 2. | REQ-CamSim-031 |
 | ProcessStaleSocket | After SIGKILL, a new instance on the same path starts and serves a client. | REQ-CamSim-038 |
 | StopMidFrameRestart | Stop and reset mid-payload, re-enable the stream, start: the next stream record is a leader, block ID 0. | REQ-CamSim-042 |

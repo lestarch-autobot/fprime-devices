@@ -590,6 +590,129 @@ TEST(Image, MascotPresent) {
     }
 }
 
+namespace {
+
+//! The mascot's side and the stamp box height, from the SDD's Image section, not from the renderer
+U32 mascotSide(U32 height) {
+    return (height / (4 * MASCOT_CELLS)) * MASCOT_CELLS;
+}
+U32 stampHeight(U32 width) {
+    const U32 dot = (width / 80 < 10) ? 10 : ((width / 80 > 32) ? 32 : width / 80);
+    return 24 * dot + 16;
+}
+const U32 MASCOT_SIZES[][2] = {{1920, 1200}, {SENSOR_WIDTH_PIXELS, SENSOR_HEIGHT_PIXELS}};
+
+}  // namespace
+
+TEST(Image, MascotTimePlace) {
+    for (U32 s = 0; s < FW_NUM_ARRAY_ELEMENTS(MASCOT_SIZES); s++) {
+        const U32 width = MASCOT_SIZES[s][0];
+        const U32 height = MASCOT_SIZES[s][1];
+        const U32 side = mascotSide(height);
+        const U32 room = width - side;
+        SCOPED_TRACE(testing::Message() << "width " << width);
+        // known places: left edge at 0 s, the middle at 5 s, the right edge in the last millisecond, left again at 10 s
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 0, PIXEL_BAYER_RG8, width, height)).x0, 0u);
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 5000000000ull, PIXEL_BAYER_RG8, width, height)).x0, (room + 1) / 2);
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 9999000000ull, PIXEL_BAYER_RG8, width, height)).x0, room);
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 9999999999ull, PIXEL_BAYER_RG8, width, height)).x0, room);
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 10000000000ull, PIXEL_BAYER_RG8, width, height)).x0, 0u);
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 12500000000ull, PIXEL_BAYER_RG8, width, height)).x0, (room + 1) / 4);
+        // a large device time: 1000 crossings and 2.5 s
+        EXPECT_EQ(ImageRenderer::mascotBox(params(1, 0, 10002500000000ull, PIXEL_BAYER_RG8, width, height)).x0, (room + 1) / 4);
+        // two crossings in steps of 7 ms: the formula's value, never back within a crossing, fixed speed
+        U32 previous = 0;
+        U32 wraps = 0;
+        for (U64 ms = 0; ms < 20000; ms += 7) {
+            const U32 expected = static_cast<U32>(((ms % 10000) * (static_cast<U64>(room) + 1)) / 10000);
+            const ImageRect box = ImageRenderer::mascotBox(params(4, ms, ms * 1000000ull + 999999ull, PIXEL_BAYER_RG8, width, height));
+            ASSERT_EQ(box.x0, expected) << "ms " << ms;
+            ASSERT_EQ(box.x1 - box.x0, side) << "ms " << ms;
+            ASSERT_LE(box.x1, width) << "ms " << ms;
+            if (box.x0 < previous) {
+                wraps++;
+                EXPECT_LT(ms % 10000, 7u) << "back at ms " << ms;
+            } else {
+                // 7 ms of a crossing of `room + 1` pixels in 10000 ms, rounded down at both ends
+                EXPECT_LE(box.x0 - previous, (7 * (room + 1)) / 10000 + 1) << "ms " << ms;
+            }
+            previous = box.x0;
+        }
+        EXPECT_EQ(wraps, 1u);
+        // the same place for every slot and every block ID: only the time moves it
+        for (U32 slot = 0; slot < SLOT_COUNT; slot++) {
+            for (U64 blockId = 0; blockId < 40; blockId += 13) {
+                const ImageRect box = ImageRenderer::mascotBox(params(slot, blockId, 3210000000ull, PIXEL_BAYER_RG8, width, height));
+                EXPECT_EQ(box.x0, static_cast<U32>((3210ull * (room + 1)) / 10000)) << "slot " << slot << " block " << blockId;
+            }
+        }
+    }
+}
+
+TEST(Image, MascotIndexPlace) {
+    for (U32 s = 0; s < FW_NUM_ARRAY_ELEMENTS(MASCOT_SIZES); s++) {
+        const U32 width = MASCOT_SIZES[s][0];
+        const U32 height = MASCOT_SIZES[s][1];
+        const U32 side = mascotSide(height);
+        const U32 top = stampHeight(width);
+        const U32 range = height - side - top;
+        SCOPED_TRACE(testing::Message() << "width " << width);
+        EXPECT_EQ(ImageRenderer::stampBox(width, height).y1, top);
+        U32 previous = 0;
+        for (U64 blockId = 0; blockId < 48; blockId++) {
+            const U64 step = blockId % 16;
+            // the time varies with the block ID and has no part in the vertical place
+            const ImageRect box = ImageRenderer::mascotBox(params(blockId % SLOT_COUNT, blockId, blockId * 733000000ull, PIXEL_BAYER_RG8, width, height));
+            ASSERT_EQ(box.y0, top + static_cast<U32>((step * range) / 15)) << "block " << blockId;
+            ASSERT_GE(box.y0, top) << "block " << blockId;
+            ASSERT_EQ(box.y1 - box.y0, side) << "block " << blockId;
+            ASSERT_LE(box.y1, height) << "block " << blockId;
+            if (step == 0) {
+                EXPECT_EQ(box.y0, top) << "block " << blockId;  // back at the top, not on the way back up
+            } else {
+                EXPECT_GT(box.y0, previous) << "block " << blockId;
+                EXPECT_GE(box.y0 - previous, range / 15) << "block " << blockId;
+                EXPECT_LE(box.y0 - previous, range / 15 + 1) << "block " << blockId;
+            }
+            if (step == 15) {
+                EXPECT_EQ(box.y1, height) << "block " << blockId;  // the last step is the bottom edge
+            }
+            previous = box.y0;
+        }
+        EXPECT_EQ(ImageRenderer::mascotBox(params(0, 123456789ull, 0, PIXEL_BAYER_RG8, width, height)).y0,
+                  top + static_cast<U32>(((123456789ull % 16) * range) / 15));
+    }
+}
+
+TEST(Image, MascotRedraw) {
+    // frames 0.7 s apart with block IDs one apart: the mascot wraps to the left twice and to the top three times,
+    // and its old and new places overlap in some frames and not in others
+    for (U32 s = 0; s < FW_NUM_ARRAY_ELEMENTS(MASCOT_SIZES); s++) {
+        const U32 width = MASCOT_SIZES[s][0];
+        const U32 height = MASCOT_SIZES[s][1];
+        const U32 frames = (s == 0) ? 40 : 6;  // at full size few frames, to bound the run time
+        const U64 stepNs = (s == 0) ? 700000000ull : 4300000000ull;
+        const U64 firstBlock = (s == 0) ? 0 : 13;
+        ImageRenderer sequence;
+        std::vector<U8> own(ImageRenderer::MAX_IMAGE_BYTES);
+        sequence.init(7, &own[0]);
+        U32 wrapsX = 0;
+        U32 wrapsY = 0;
+        ImageRect previous = {0, 0, 0, 0};
+        for (U32 i = 0; i < frames; i++) {
+            const ImageParams frame = params(7, firstBlock + i, i * stepNs, PIXEL_BAYER_RG8, width, height);
+            const ImageRect box = ImageRenderer::mascotBox(frame);
+            wrapsX += ((i > 0) && (box.x0 < previous.x0)) ? 1 : 0;
+            wrapsY += ((i > 0) && (box.y0 < previous.y0)) ? 1 : 0;
+            previous = box;
+            const U32 frameSize = sequence.render(frame);
+            ASSERT_EQ(std::vector<U8>(own.begin(), own.begin() + frameSize), renderFresh(frame)) << "width " << width << " frame " << i;
+        }
+        EXPECT_GE(wrapsX, 2u) << "width " << width;
+        EXPECT_GE(wrapsY, 1u) << "width " << width;
+    }
+}
+
 }  // namespace Test
 }  // namespace CamSim
 }  // namespace Blackfly

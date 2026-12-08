@@ -25,18 +25,11 @@ const U64 INDEX_MODULUS = 1000000000ull;
 const U64 NS_PER_MS = 1000000ull;
 const U64 MS_PER_S = 1000ull;
 const U64 SECONDS_MODULUS = 10000000ull;  // seven digits of seconds
+const U64 MASCOT_SWEEP_MS = 10000ull;      // one crossing of the image
+const U64 MASCOT_STEPS = 16ull;            // vertical places
 
 U32 periodOf(U32 slot) {
     return 96 + 16 * slot;
-}
-
-//! Position on a there-and-back path of length `range`
-U32 triangle(U64 value, U32 range) {
-    if (range == 0) {
-        return 0;
-    }
-    const U32 phase = static_cast<U32>(value % (2ull * range));
-    return (phase <= range) ? phase : (2 * range - phase);
 }
 
 U32 distance(U32 a, U32 b) {
@@ -195,13 +188,17 @@ ImageRect ImageRenderer::mascotBox(const ImageParams& params) {
     const U32 cell = FW_MAX(1u, params.height / (MASCOT_HEIGHT_DIVISOR * MASCOT_CELLS));
     const U32 size = cell * MASCOT_CELLS;
     const ImageRect stamp = stampBox(params.width, params.height);
-    // The path stays below the stamp box whenever the image is high enough for both
     const U32 roomX = (params.width > size) ? (params.width - size) : 0;
     const U32 roomY = (params.height > size) ? (params.height - size) : 0;
+    // The vertical places are below the stamp box whenever the image is high enough for both
     const U32 top = FW_MIN(stamp.y1, roomY);
+    // Horizontal: the leader time in whole milliseconds, one crossing per sweep period, then from the left again
+    const U64 sweepMs = (params.timestampNs / NS_PER_MS) % MASCOT_SWEEP_MS;
+    // Vertical: one step down per block ID, back to the top after the last step
+    const U64 step = params.blockId % MASCOT_STEPS;
     ImageRect box;
-    box.x0 = triangle(params.blockId * (size / 3 + 1 + params.slot), roomX);
-    box.y0 = top + triangle(params.blockId * (size / 5 + 1), roomY - top);
+    box.x0 = static_cast<U32>((sweepMs * (static_cast<U64>(roomX) + 1)) / MASCOT_SWEEP_MS);
+    box.y0 = top + static_cast<U32>((step * (roomY - top)) / (MASCOT_STEPS - 1));
     box.x1 = FW_MIN(params.width, box.x0 + size);
     box.y1 = FW_MIN(params.height, box.y0 + size);
     return box;

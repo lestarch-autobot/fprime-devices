@@ -4,7 +4,7 @@
  "plant": {
   "L2-1": "simulator_not_captured"
  },
- "source": "frozen clone of ldc-project 18f6689 (fprime-devices a128e64) with this pin of the simulator, optimised image sha256 9f1fbcebd397\u2026, simulator sha256 293efd274256\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n1",
+ "source": "seventh-freeze development tree (bench scratch commit a410c83 of ldc-project, not pushed) with this pin of the simulator, optimised image built from it, simulator sha256 78a4d6cf83da\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n1",
  "tests": [
   "L2-1"
  ]
