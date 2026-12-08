@@ -322,7 +322,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Reading the stamp back: a checker finds the box, measures `k`, and matches each cell against the 5 by 7 font.
 - Computing an image again: take slot, `blockId`, `cameraTimestamp`, format and geometry from the product record, run `--render`, and compare the files.
 - Cost: the whole image is drawn into the one buffer when format or geometry changes. Each frame redraws only three rectangles: the mascot's old place (background restored by computing it), its new place, and the stamp box.
-- The mascot's sixteen vertical places are all below the stamp box. The box is 24·k + 16 pixels high and the mascot a quarter of the image height, so the mascot is whole when three quarters of the height is at least the box height. That holds for every image of 1920 by 1200 or larger (box at most 784 high). In a smaller image the mascot may be cut or covered by the stamp box.
+- The mascot's sixteen vertical places are all below the stamp box. The box is 24·k + 16 pixels high and the mascot a quarter of the image height, so the mascot is whole when three quarters of the height is at least the box height. That holds for every image of 1920 by 1200 or larger (box at most 784 high). In a smaller image the mascot may be cut or covered by the stamp box. When the height is less than the box height plus the mascot's side, the top place is lowered to `H − S` and the sixteen places are one: such an image does not show the index by the mascot.
 - The time stamp reaches the pixels through the stamp text and the mascot's horizontal place, both in whole milliseconds. To compute an image again, `--timestamp-ns` takes the product's `cameraTimestamp`.
 
 ### Message log
