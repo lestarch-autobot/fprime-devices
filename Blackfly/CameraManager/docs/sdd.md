@@ -148,7 +148,8 @@ A record with a wrong magic, an unknown channel or kind, or a length above the l
 | `statusOut` | output | `Blackfly.SlotStatus` | slot state at each change |
 | `imageStoredOut` | output | `Blackfly.ImageStored` | notice sent before each product |
 | `schedIn` | async input, drop | `Svc.Sched` | tick, at the period given to `configure` (100 ms in the LDC deployment): image timeout, buffer retry, start-step resend, telemetry |
-| `pingIn`, `pingOut` | async input (drop), output | `Svc.Ping` | health ping |
+| `pingIn` | async input, drop | `Svc.Ping` | health ping |
+| `pingOut` | output | `Svc.Ping` | health ping answer |
 | `productRequestOut` | product request | — | ask for an image buffer |
 | `productRecvIn` | async product receive | — | image buffer or refusal |
 | `productSendOut` | product send | — | image product |
@@ -255,7 +256,7 @@ Queue size, stack size and priority are set by the deployment. The queue must ho
 | `READ_BACK` | read every Parameters table feature the flag register reports available, `PayloadSize` and `AcquisitionResultingFrameRate`, and write the channels; `PayloadSize` above `maxPayloadBytes` fails the step; a width, height or pixel format that was not read back fails the step with status `MALFORMED` at the address of the feature | `ControlFailed`, `PayloadTooLarge` |
 | `STREAM` | write the stream interface registers for `PayloadSize` in 1 MiB transfers, set the stream enable bit | `ControlFailed` |
 | `START` | clear the counters of the sequence, release the reader, write `AcquisitionStart` | `CaptureStartNotAcknowledged` |
-| `ARM` | none; a message of its own, sent when `START` has reported `CAPTURING`: sets the tick count to zero and arms the image timeout; ignored unless the slot is `CAPTURING` in the message's sequence | none |
+| `ARM` | none; a message of its own, sent when `START` has reported `CAPTURING`: sets the tick count to zero and arms the image timeout; ignored unless the slot is `CAPTURING` in the message's sequence | - |
 
 - A parameter holds a value when it has a default or was set by command or loaded from the parameter database. A parameter set while capturing is only stored.
 - When `WIDTH` or `HEIGHT` is written, `OffsetX` and `OffsetY` are written to 0 first. The rate parameters are last because their limits depend on the others.
@@ -326,7 +327,7 @@ The figures on a camera and the flight computer come from `CM-3`.
 
 A deployment may hold an instance for a slot that has no camera: an unfitted USB3 slot, or a socket slot whose far end is not running. The deployment configures such an instance like any other, with the device string the slot would have. No behaviour is special to it:
 
-| Moment | Behaviour | Requirement |
+| Moment | Behaviour | Traces to |
 |---|---|---|
 | `configure` and startup | no call to the camera or the transport; the slot is `IDLE`; no event | REQ-CamMgr-038, REQ-CamMgr-050 |
 | Capture start request | the `OPEN` step fails: `CameraOpenFailed` (`WARNING_HI`), slot `FAULTED`, no product | REQ-CamMgr-010, REQ-CamMgr-020, REQ-CamMgr-055 |
