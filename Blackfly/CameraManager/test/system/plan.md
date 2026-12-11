@@ -156,13 +156,13 @@ Planted faults:none
 
 ID:        L5-2
 Title:     Camera does not acknowledge or stays silent
-Purpose:   On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the second 5.0 to 5.3 s after the start, the other slot keeps its rate, and the next start recovers the slot.
+Purpose:   On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the second 4.9 to 5.3 s after the start, the other slot keeps its rate, and the next start recovers the slot.
 Covers:    REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021
 Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(900); cameraCoordinator.SET_ENABLE_MASK(0x009); camera0.ACK_TIMEOUT_PRM_SET(1); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); camera0.ACK_TIMEOUT_PRM_SET(1000); camera0.TRIGGER_MODE_PRM_SET(On); camera0.TRIGGER_SOURCE_PRM_SET(Line0); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); camera0.TRIGGER_MODE_PRM_SET(Off); camera0.TRIGGER_SOURCE_PRM_SET(Software); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); action: products; MARK(901).
 Window:    Marker(id=900) … Marker(id=901)
 Pass rule: named checks declared in the integration test (test_L5_2).
-Evidence:  Requires: STD. Checks: event camera0.ControlFailed count == 1; event camera0.ImageTimeout count == 1; t(event camera0.ImageTimeout) - t(event camera0.CaptureStarted of the second sequence) within [5.0, 5.3] s; event cameraCoordinator.SlotFaulted(slot=0) count == 2; slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot 0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS.
+Evidence:  Requires: STD. Checks: event camera0.ControlFailed count == 1; event camera0.ImageTimeout count == 1; t(event camera0.ImageTimeout) - t(event camera0.CaptureStarted of the second sequence) within [4.9, 5.3] s; event cameraCoordinator.SlotFaulted(slot=0) count == 2; slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot 0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS.
 Planted faults:ack_timeout_long
 
 ID:        L5-9
@@ -191,60 +191,60 @@ Planted faults:final_one_slot_off
 | REQ | Tests | Note |
 |---|---|---|
 | REQ-CamMgr-001 | L2-1, L2-3 + unit test |  |
-| REQ-CamMgr-002 | waived: unit test (SDD section 9) | Integration test CM-1 (test/component: the captured USB bytes parse as GenCP 1.0 and USB3 Vision 1.0); no system test reads the bus. |
-| REQ-CamMgr-003 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-004 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-005 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-002 | waived: unit test (SDD section 8) | Integration test CM-1 (test/component: the captured USB bytes parse as GenCP 1.0 and USB3 Vision 1.0); no system test reads the bus. |
+| REQ-CamMgr-003 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-004 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-005 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-006 | L2-2, L2-6, L3-1 + unit test |  |
-| REQ-CamMgr-007 | waived: unit test (SDD section 9) | No system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`. |
+| REQ-CamMgr-007 | waived: unit test (SDD section 8) | No system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`. |
 | REQ-CamMgr-008 | L2-6, L3-1 + unit test |  |
-| REQ-CamMgr-009 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-010 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-011 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-009 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-010 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-011 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-012 | L2-1, L3-2, L3-4, L7-1 + unit test |  |
 | REQ-CamMgr-013 | L2-1, L2-19 + unit test | L2-1 checks the stop of twelve slots, L2-19 the stop of two slots while ten go on; the unit tests cover the cases. |
-| REQ-CamMgr-014 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-015 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-014 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-015 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-016 | L2-1, L2-19, L2-21, L5-9 + unit test | L2-1 reads the slot states before and after the stop, L2-19 after a stop of two slots, L2-21 and L5-9 the faulted state of slots without a camera. |
-| REQ-CamMgr-017 | unit test (SDD section 9) | Waiver of the second system test: a start that is not acknowledged can be made on this bench by `ACK_TIMEOUT` of 1 ms only, which is L5-2 (supplementary evidence). The ground cannot delay `AcquisitionStart` alone, so the time-out seen is that of the first control exchange (`ControlFailed`, project amendment A10); the `AcquisitionStart` case is a unit test. |
-| REQ-CamMgr-018 | unit test (SDD section 9) | Waiver of the second system test: a stream with no image can be made on this bench by trigger mode without a trigger only, which is L5-2 (supplementary evidence, with the time of the fault); the tick counts are the unit tests `ImageTimeoutAtTickPeriods` and `TicksBeforeArmNotCounted`. |
-| REQ-CamMgr-019 | unit test (SDD section 9) | Waiver of the second system test: a disconnect during capture is made by killing a simulator, which is L5-1 (supplementary evidence); the camera of slot 0 is not unplugged in a run. Read errors are unit tests. |
+| REQ-CamMgr-017 | unit test (SDD section 8) | Waiver of the second system test: a start that is not acknowledged can be made on this bench by `ACK_TIMEOUT` of 1 ms only, which is L5-2 (supplementary evidence). The ground cannot delay `AcquisitionStart` alone, so the time-out seen is that of the first control exchange (`ControlFailed`, project amendment A10); the `AcquisitionStart` case is a unit test. |
+| REQ-CamMgr-018 | unit test (SDD section 8) | Waiver of the second system test: a stream with no image can be made on this bench by trigger mode without a trigger only, which is L5-2 (supplementary evidence, with the time of the fault); the tick counts are the unit tests `ImageTimeoutAtTickPeriods` and `TicksBeforeArmNotCounted`. |
+| REQ-CamMgr-019 | unit test (SDD section 8) | Waiver of the second system test: a disconnect during capture is made by killing a simulator, which is L5-1 (supplementary evidence); the camera of slot 0 is not unplugged in a run. Read errors are unit tests. |
 | REQ-CamMgr-020 | L2-21, L5-9 + unit test | L2-21 (slots 10 and 11 without a simulator) and L5-9 (no camera on any slot, the USB3 slot included): `CameraOpenFailed` and the slot faulted. |
 | REQ-CamMgr-021 | L5-1, L5-2 + unit test |  |
 | REQ-CamMgr-022 | L0-2, L2-1, L7-1 + unit test |  |
-| REQ-CamMgr-023 | unit test (SDD section 9) | Waiver of the second system test: byte equality needs the image the simulator made, which the final-state check of L7-1 alone regenerates (supplementary evidence). L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component). |
-| REQ-CamMgr-024 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-025 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-026 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-027 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-028 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-029 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-030 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-031 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-032 | waived: unit test (SDD section 9) | Integration test CM-1 (test/component) and the CameraSimulator plan's L2-1, which dumps and compares the control trace. |
-| REQ-CamMgr-033 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-023 | unit test (SDD section 8) | Waiver of the second system test: byte equality needs the image the simulator made, which the final-state check of L7-1 alone regenerates (supplementary evidence). L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component). |
+| REQ-CamMgr-024 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-025 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-026 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-027 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-028 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-029 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-030 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-031 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-032 | waived: unit test (SDD section 8) | Integration test CM-1 (test/component) and the CameraSimulator plan's L2-1, which dumps and compares the control trace. |
+| REQ-CamMgr-033 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-034 | L2-2, L2-3 |  |
-| REQ-CamMgr-035 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-036 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-037 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-038 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-039 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-040 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-041 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-035 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-036 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-037 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-038 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-039 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-040 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-041 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-042 | waived: inspection | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-043 | L2-1, L2-19 + unit test | L2-1, stop answered within 2 s by all twelve slots at the coordinator; L2-19, by the two slots of a stop of selected slots (the 1500 ms of one slot is the unit test). |
-| REQ-CamMgr-044 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-045 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-044 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-045 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-046 | L2-21, L3-2 + unit test | L3-2, first product within 30 s of the process start; L2-21, capturing and faulted reports of twelve slots after one start; the budget of waits is unit-tested and CM-3 measures the start time. |
-| REQ-CamMgr-047 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-048 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-049 | waived: unit test (SDD section 9) | Integration test CM-3 (test/component): a ping answered within 1500 ms during a failed USB3 open; no system test times one slot. |
+| REQ-CamMgr-047 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-048 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-049 | waived: unit test (SDD section 8) | Integration test CM-3 (test/component): a ping answered within 1500 ms during a failed USB3 open; no system test times one slot. |
 | REQ-CamMgr-050 | L2-21, L5-9 + unit test | L2-21 and L5-9: the deployment starts and answers commands with slots that have no camera; the slot idle at startup is the unit test `UnfittedSlotStartup`. |
 | REQ-CamMgr-051 | L2-1, L7-1 + unit test | L2-1 and L7-1: slots 10 and 11 store products that carry their slot numbers. |
-| REQ-CamMgr-052 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-053 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-054 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-055 | waived: unit test (SDD section 9) | Integration test CM-3 (test/component) and unit test `OpenWaitBounded`; on the bench a failed open returns at once, so no system test reaches the wait limit. |
+| REQ-CamMgr-052 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-053 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-054 | waived: unit test (SDD section 8) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-055 | waived: unit test (SDD section 8) | Integration test CM-3 (test/component) and unit test `OpenWaitBounded`; on the bench a failed open returns at once, so no system test reaches the wait limit. |
 
 ## 5 Metrics
 - L2-1: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s
@@ -264,5 +264,5 @@ Generated from `tests/planted_faults.py` planted fault declarations (`fth plante
 3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.
 4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.
 5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; reported to the project campaign.
-6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 5.0 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.
+6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.
 7. designer, Delta 2, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails.

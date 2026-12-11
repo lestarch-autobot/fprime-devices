@@ -456,7 +456,7 @@ TESTS = [{'id': 'L0-1',
               'of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS.'},
  {'id': 'L5-2',
   'title': 'Camera does not acknowledge or stays silent',
-  'purpose': 'On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the second 5.0 to 5.3 '
+  'purpose': 'On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the second 4.9 to 5.3 '
              's after the start, the other slot keeps its rate, and the next start recovers the slot.',
   'covers': ['REQ-CamMgr-017', 'REQ-CamMgr-018', 'REQ-CamMgr-021'],
   'setup': 'Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and '
@@ -487,14 +487,14 @@ TESTS = [{'id': 'L0-1',
                          'FIXED, before `AcquisitionStart`) times out: CameraManager reports that as `ControlFailed` with status TIMEOUT and faults '
                          'the slot (amendment A10; `CaptureStartNotAcknowledged` is raised for the `AcquisitionStart` write alone, which the ground '
                          'cannot delay by itself). Line0 has no signal on this bench.'},
-                {'pred': 't(event camera0.ImageTimeout) - t(event camera0.CaptureStarted of the second sequence) within [5.0, 5.3] s',
+                {'pred': 't(event camera0.ImageTimeout) - t(event camera0.CaptureStarted of the second sequence) within [4.9, 5.3] s',
                  'text': '`IMAGE_TIMEOUT` is 5000 ms and the deployment ticks the camera managers every 100 ms: the fault is raised by tick 51 after '
-                         'the `ARM` step, 5.0 to 5.1 s after `CaptureStarted` (SDD 3.12); 0.2 s is allowed for the time between `CaptureStarted` and '
+                         'the `ARM` step, 5.0 to 5.1 s after `CaptureStarted` (SDD 3.12); 0.1 s below for the jitter of the 10 Hz timer, and 0.2 s above for the time between `CaptureStarted` and '
                          'the `ARM` step and for late ticks. A timeout counted at a wrong tick period (0.5 s or 50 s) fails. Both times are the '
                          'event time tags of the flight software.'}],
   'knobs': ['ack_timeout_long'],
   'evidence': 'Requires: STD. Checks: event camera0.ControlFailed count == 1; event camera0.ImageTimeout count == 1; t(event camera0.ImageTimeout) - '
-              't(event camera0.CaptureStarted of the second sequence) within [5.0, 5.3] s; event cameraCoordinator.SlotFaulted(slot=0) count == 2; '
+              't(event camera0.CaptureStarted of the second sequence) within [4.9, 5.3] s; event cameraCoordinator.SlotFaulted(slot=0) count == 2; '
               'slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot '
               '0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS.'},
  {'id': 'L5-9',
@@ -579,7 +579,7 @@ TESTS = [{'id': 'L0-1',
               'other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; '
               'ABS.'}]
 
-UNIT = "unit test (SDD section 9)"
+UNIT = "unit test (SDD section 8)"
 SYSTEM_REQS = {}
 for t in TESTS:
     for c in t["covers"]:
@@ -638,7 +638,7 @@ plan = dict(
                "3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.",
                "4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.",
                "5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; reported to the project campaign.",
-               "6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 5.0 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.",
+               "6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.",
                "7. designer, Delta 2, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails."],
  tests=TESTS)
 json.dump(plan, open("plan.json", "w"), indent=1, ensure_ascii=False); open("plan.json", "a").write("\n")
