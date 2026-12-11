@@ -402,3 +402,7 @@ The gate did not approve at 0b4367c and asked for one revision pass. fprime-devi
 | R-31 | no `NOT_FOUND` (closes the disagreement jpl:DR-4.4.6.4); `IMAGE_TIMEOUT` in ms; P1 to P4 accepted. The project corrects L2-21 and L5-9 and allocates REQ-LDC-112: closes D2-2, D2-3, D2-6 once done (not yet in `test/system/plan.json` and `allocation.md` at f65568f). |
 
 Still open after the rulings: D2-8 (load of the project's L7-1 and L2-1; no ruling names it), the unmeasured open time of a fitted camera against `OPEN_WAIT_MAX_MS`.
+
+Gate-1 review loop (records and closes in `docs/design-record/delta2/`, files `*gate1-round-*.md`, `close-gate1-round-*.md`):
+round 1 at 2b4408c (five reviewers; the three texts changed after round 3 read by all), round 2 at ba7a6a2 (four reviewers), round 3 on the commit after this entry.
+Changed by the loop: 3.2 hand-over made under the `m_reader` mutex; 3.4 `m_reader` row; section 7 idle-off row names both events; unit test `CameraLostWhileIdle` added, `OpenWaitBounded` edge case, `StartStepResent` traces to REQ-CamMgr-018; REQ-CamMgr-055 reworded (result not received when the wait ends).
