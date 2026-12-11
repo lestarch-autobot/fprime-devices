@@ -359,7 +359,7 @@ No deployment, simulator, ground or `fth` process; `ldc-fsw.scope` inactive; 8 t
 
 ### Changes of the design
 
-- Requirements: changed REQ-CamMgr-013 (trace REQ-LDC-103), -018 (fault between `IMAGE_TIMEOUT` and two tick periods more), -020 (Integration Test, trace REQ-LDC-112), -043 (while capturing, of receipt; trace REQ-LDC-103), -048 (within 1500 ms; trace REQ-LDC-103), -049 (Integration Test). Added REQ-CamMgr-050 (no camera: startup completes, idle, no event), -051 (slot number 0 to 11 reported), -052 (018 at every tick period), -053 (ticks do not cause a refused capture request or buffer), -054 (start the same at every tick period), -055 (open not completed in `OPEN_WAIT_MAX_MS` faults the slot). None removed.
+- Requirements: changed REQ-CamMgr-013 (trace REQ-LDC-103), -018 (fault between `IMAGE_TIMEOUT` and two tick periods more, counted from the `ARM` step), -020 (Integration Test, trace REQ-LDC-112), -043 (while capturing, of receipt; trace REQ-LDC-103), -048 (within 1500 ms; trace REQ-LDC-103), -049 (Integration Test). Added REQ-CamMgr-050 (no camera: startup completes, idle, no event), -051 (slot number 0 to 11 reported), -052 (018 at every tick period), -053 (ticks do not cause a refused capture request or buffer), -054 (start the same at every tick period), -055 (open not completed in `OPEN_WAIT_MAX_MS` faults the slot). None removed.
 - Model: no port, command, event, channel, parameter or record added or changed; comments only (slot range 0 to 11 in `CameraManagerTypes.fpp`; tick period on `schedIn`). `docs/design-record/sketch/check.sh` of the project against the pin: `fpp-check ok`.
 - SDD: 3.2 (open and clear-halt made by the reader task, awaited at most `OPEN_WAIT_MAX_MS`), 3.5 (`MAX_SLOT` 11, `OPEN_WAIT_MAX_MS`, queue size rule asserted by `configure`, `tickPeriodMs`), 3.6 (`schedIn`: fault at tick N + 1), 3.7 (`ARM` step), 3.10, new 3.11 (slot without a camera) and 3.12 (tick period), section 7, tests.
 - Test design: unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted`, `StartIndependentOfTicks`, `TickFloodWhileBusy`, `OpenWaitBounded`, `ConfigureAsserts`, `UnfittedSlotStartup`, `UnfittedSlotStart`, `SlotRange` added to the list; `ImageTimeout` changed. Plan: 15 tests (L2-1 and L7-1 from the project's twelve-slot tests; L2-19, L2-21, L5-9 added; L5-2 judges the time of the image timeout), 10 planted faults; `fth verify-plan --sdd` ok, `fth render-sdd-tests --check` agrees.
@@ -375,3 +375,15 @@ No deployment, simulator, ground or `fth` process; `ldc-fsw.scope` inactive; 8 t
 - D2-6: REQ-CamMgr-020 and -050 trace to REQ-LDC-112, which `allocation.md` gives to no element.
 - D2-7: the coordinator must send one slot at most four capture requests in 1500 ms (SDD 3.12); no interface ruling states it.
 - D2-8: the component plan's L7-1 runs slot 0 at 1 frame/s (294 MB/s); the project's L7-1 keeps 3 frames/s, 343 MB/s with twelve slots, above the 300 MB/s of amendment A17. L2-1 (project's rates) is 431 MB/s, not measured.
+
+### Delta 2 reviews
+
+Reviewer sessions (one per agent, reused for the three rounds): requirements-review 64cbb4eee7cb40fb90673fc29c56c420; design-review d1e012a7d1ba4cff93819025ff52d5e9; architecture-review 7d534bc4f25244b58d429ff42a3dae07; design-principles-review c8d7b2758cb347c3982a1041c152f285; system-test-review (Mode A) 2ff477bfcd864c978daa1ea5a3e9067e.
+
+| Round | Commit | Requirements | Design | Architecture | Design principles | Test design |
+|---|---|---|---|---|---|---|
+| 1 | 8468c42 | 5 must-fix | 2 must-fix | no-go, 2 must-fix | 1 must-fix | changes required, 5 must-fix |
+| 2 | ae161a6 | passing, 0 | go, 0 | go, 0 | passing, 0 | approved with comments, 0 |
+| 3 | 9e3ca88 | passing, 0 | go, 0 | go, 0 | passing, 0 | approved, 0 |
+
+Open at the end of the loop (`docs/design-record/delta2/close-round-3.md`): one disagreement (`NOT_FOUND` status), one item for the approver (`IMAGE_TIMEOUT` in ms), three texts changed after round 3 and not verified by a reviewer.
