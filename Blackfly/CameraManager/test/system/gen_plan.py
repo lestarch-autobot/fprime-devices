@@ -274,7 +274,7 @@ TESTS = [{'id': 'L0-1',
   'windows': [{'name': 'W1', 'start_id': 930, 'end_id': 931, 'reset': True}, {'name': 'W2', 'start_id': 931, 'end_id': 932, 'reset': True}],
   'metrics': [],
   'rationale': [{'pred': 'W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI',
-                 'text': "The project's test of this id names `camera10.SlotFaulted`; CameraManager has no such event. The open failure of a slot "
+                 'text': "Interface ruling R-31 of the project: the checks are `camera<n>.CameraOpenFailed` and `cameraCoordinator.SlotFaulted`; CameraManager has no `SlotFaulted` event. The open failure of a slot "
                          "without a camera is `CameraOpenFailed` (SDD 3.11) and the slot fault event is the coordinator's `SlotFaulted(slot)`."}],
   'knobs': ['unfitted_not_enabled'],
   'evidence': 'Requires: STD. Checks: W1: cameraCoordinator.SlotStates before START_CAPTURE: twelve slots IDLE; W1: events camera0.CameraOpenFailed '
@@ -519,7 +519,7 @@ TESTS = [{'id': 'L0-1',
   'windows': [{'name': 'W1', 'start_id': 940, 'end_id': 941, 'reset': True}, {'name': 'W2', 'start_id': 941, 'end_id': 942, 'reset': True}],
   'metrics': [],
   'rationale': [{'pred': 'W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI',
-                 'text': "As L2-21: `CameraOpenFailed` stands for the `SlotFaulted` the project's test names on the camera instances. Slot 0 is a "
+                 'text': "As L2-21 (ruling R-31): `CameraOpenFailed` of the camera instance and `SlotFaulted` of the coordinator. Slot 0 is a "
                          'USB3 slot with no device of its serial on the bus; the eleven others are socket slots with no far end.'},
                 {'pred': 'W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each',
                  'text': 'The wait of 15 s after the start: a socket open fails within 1 s and a USB3 open is given up after `OPEN_WAIT_MAX_MS`, '
@@ -637,7 +637,7 @@ plan = dict(
                "2. release lane — each test keeps the procedure and every check of the project's test of the same id, so a check of another component's behaviour in it (storage, transmission, JPEG) is kept and not weakened.",
                "3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.",
                "4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.",
-               "5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; reported to the project campaign.",
+               "5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; confirmed by interface ruling R-31 of the project.",
                "6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.",
                "7. designer, Delta 2, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails."],
  tests=TESTS)

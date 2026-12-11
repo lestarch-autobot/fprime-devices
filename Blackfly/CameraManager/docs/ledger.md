@@ -387,3 +387,18 @@ Reviewer sessions (one per agent, reused for the three rounds): requirements-rev
 | 3 | 9e3ca88 | passing, 0 | go, 0 | go, 0 | passing, 0 | approved, 0 |
 
 Open at the end of the loop (`docs/design-record/delta2/close-round-3.md`): one disagreement (`NOT_FOUND` status), one item for the approver (`IMAGE_TIMEOUT` in ms), three texts changed after round 3 and not verified by a reviewer.
+
+### Delta 2, project gate 1 (rulings R-17 to R-37, ldc-project devel @f65568f)
+
+The gate did not approve at 0b4367c and asked for one revision pass. fprime-devices `blackfly-design` is unchanged at 4ff9422 and ldc-project devel pins it there, so there is nothing to merge into `delta2/CameraManager`.
+
+| Ruling | Effect on this component |
+|---|---|
+| R-17 | `MAX_SLOT` 11: as designed. |
+| R-18 | no change: the model holds no stand-in of an `Ldc` type; its shared types are `Blackfly` types of its own (R-1). The model is checked with the project's `docs/design-record/sketch/check.sh`. |
+| R-19, R-20 | CameraManager is not a critical component and gets no `stopIn`. SDD section 7: the shutdown command does not end the process and does not reach `stopReader`; row for a camera switched off while idle. |
+| R-21 | queue size 32 set by the project: closes D2-1. |
+| R-22 | the limit of four capture requests per 1500 ms is the coordinator's: closes D2-7; `captureIn` unchanged. |
+| R-31 | no `NOT_FOUND` (closes the disagreement jpl:DR-4.4.6.4); `IMAGE_TIMEOUT` in ms; P1 to P4 accepted. The project corrects L2-21 and L5-9 and allocates REQ-LDC-112: closes D2-2, D2-3, D2-6 once done (not yet in `test/system/plan.json` and `allocation.md` at f65568f). |
+
+Still open after the rulings: D2-8 (load of the project's L7-1 and L2-1; no ruling names it), the unmeasured open time of a fitted camera against `OPEN_WAIT_MAX_MS`.
