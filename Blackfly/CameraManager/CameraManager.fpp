@@ -4,6 +4,7 @@ module Blackfly {
   constant FeatureNameSize = 48
 
   @ Controls one Blackfly S camera, over USB3 or a local socket, and stores its images as RAW data products
+  @ One instance per camera slot, slots 0 to 11
   active component CameraManager {
 
     # ----------------------------------------------------------------------
@@ -19,7 +20,8 @@ module Blackfly {
     @ Notice of an image product, sent before the product
     output port imageStoredOut: ImageStored
 
-    @ Periodic tick: image timeout, buffer retry, telemetry
+    @ Periodic tick at the period given to configure (100 ms on a 10 Hz rate group):
+    @ image timeout, buffer retry, start-step resend, telemetry
     async input port schedIn: Svc.Sched drop
 
     @ Health ping

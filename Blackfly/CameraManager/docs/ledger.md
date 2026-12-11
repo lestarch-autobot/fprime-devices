@@ -348,3 +348,27 @@ Run for record, by the runner, in the delivered package's directory (seed from t
 
 No deployment, simulator, ground or `fth` process; `ldc-fsw.scope` inactive; 8 threads uncapped (4.2 GHz); `~/ldc-project` clean at 5fc2c8a, image sha256 87764174…; `~/fth-campaign/rfr-input*` and `/mnt/sata/ldc-logs` not touched. Processes of the lane are in `~/comp/CameraManager/fth/pids.log`; killed by pid: 233502, 238043 (TERM) and 238143 (INT), the dry run c2 stopped for the round-2 changes; all others ended by themselves.
 - 2026-12-03 RE-FREEZE: SDD Tests table regenerated between `fth:tests` markers by `fth render-sdd-tests` (12 tests, `--check` agrees); CM-1 to CM-3 stay in a hand-maintained table below it.
+
+## Delta 2 design campaign (DESIGN lane only), 2026-12-10
+
+- Campaign: `CameraManager`, child of the LDC project campaign "Delta 2"; approver `project-campaign`. Lane: DESIGN only; stops at the Approve SDD request. Session `devin-954be3a85c754492ab7dddd496fc1d43`.
+- Skills source: lestarch-autobot/fprime `system-campaign-skills` @ 90bc32288f9c74bd11fd44349d9f40eb469e23ef. Project: lestarch-autobot/ldc-project `devel` @ 3a9c0cc9b17dd2b75d1c9575b08dbee77f8b5221. F Prime pin 433db6e24b6509130ff50ebf7d27920ab60b04e8. Base: `blackfly-design` @ 4ff9422eaa48abb45daa4290b598c99262f2acb9. Branch: `delta2/CameraManager`. Harness: fprime-testing-harness v0.1.29 (fb09828).
+- The ask: `docs/ask.md` of the project, whole file with "Delta 2 to the ask". Task: twelve instances; tick at 10 Hz instead of 1 Hz with timeouts and start steps keeping their durations; an unfitted slot must not fail the deployment.
+- Review bound: 3 rounds (source: prompt). Reviewers: requirements-review, design-review, architecture-review, design-principles-review, system-test-review Mode A; one separate session each. Records: `docs/reviews/delta2/`.
+- Everything above this section is the record of earlier campaigns (ten slots, 1 s tick) and is not evidence for Delta 2.
+
+### Changes of the design
+
+- Requirements: changed REQ-CamMgr-013, -043 (trace REQ-LDC-103 added), -018 (rounding to whole ticks stated), -020 (Integration Test added). Added REQ-CamMgr-050 (slot without a camera idle at startup), -051 (slots 0 to 11), -052 (image timeout the same at every tick period), -053 (ticks while busy do not block capture requests or buffers). None removed.
+- Model: no port, command, event, channel, parameter or record added or changed; comments only (slot range 0 to 11 in `CameraManagerTypes.fpp`; tick period on `schedIn`). `docs/design-record/sketch/check.sh` of the project against the pin: `fpp-check ok`.
+- SDD: 3.5 (`MAX_SLOT` 11, queue size rule, `tickPeriodMs`), 3.6, 3.10, new 3.11 (slot without a camera) and 3.12 (tick period), tests.
+- Test design: unit tests `ImageTimeoutAtTickPeriods`, `StartIndependentOfTicks`, `TickFloodWhileBusy`, `UnfittedSlotStartup`, `UnfittedSlotStart`, `SlotRange` added to the list. Plan: 15 tests (L2-1 and L7-1 taken from the project's twelve-slot tests; L2-19, L2-21, L5-9 added), 10 planted faults; `fth verify-plan --sdd` ok, `fth render-sdd-tests --check` agrees.
+- Not done in this lane (implementation, after approval): `CameraManagerCfg.hpp` `MAX_SLOT` 11; the deployment's queue size 32 and `CAMERA_TICK_PERIOD_MS` 100; the unit tests of the list; test functions, `ldc.py`, known-answer tests and vectors of the plan; the checklist's design-stage pass (`fprime-checklist-design` runs after the SDD is approved; `docs/checklist.md` is that of the earlier campaign).
+
+### Findings of the designer (for the project campaign)
+
+- D2-1 conflict: the sketch gives each camera instance `queue size 10`; at a 100 ms tick the design needs 32 (SDD 3.12), because `captureIn` and `productRecvIn` assert on a full queue and up to 16 ticks arrive in a 1500 ms start slice or stop.
+- D2-2 conflict: project tests L2-21 and L5-9 check an event `camera<n>.SlotFaulted`; CameraManager has no such event (the open failure is `CameraOpenFailed`, the slot fault event is `cameraCoordinator.SlotFaulted`). The component plan uses those.
+- D2-3: REQ-LDC-112 (cameras on any subset of slots) is allocated to no element in `allocation.md`; REQ-CamMgr-020 and -050 are this component's part and trace to REQ-LDC-026 and REQ-LDC-017.
+- D2-4: the allocation's "Delta 2" notes say the tick period changes from 1000 ms to 100 ms; `ACK_TIMEOUT`, the start budget and the stop limit are transport waits in milliseconds, not tick counts, so only the image timeout depends on the tick (SDD 3.12). `interface-rulings.md` says "timeouts and settle windows are tick counts"; for CameraManager that holds for `IMAGE_TIMEOUT` only.
+- D2-5: the time of a failed USB3 open with no device is not bounded by the component (libusb enumeration); measured by `CM-3` in development.

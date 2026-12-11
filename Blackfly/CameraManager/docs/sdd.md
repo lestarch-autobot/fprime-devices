@@ -3,12 +3,14 @@
 ## 1. Introduction
 
 CameraManager is an active F Prime component that operates one FLIR Blackfly S BFS-U3-244S8C
-camera for one camera slot. It reaches the camera through a transport chosen at startup: USB3
+camera for one camera slot, numbered 0 to 11; a deployment holds up to twelve instances. It reaches the camera through a transport chosen at startup: USB3
 (`libusb`), or a local socket that carries the same USB3 Vision messages. On a capture start request it writes its parameters to the camera, reads the
 camera's values back into telemetry, and starts acquisition. Each image that arrives becomes one
 RAW data product with the slot, sequence, image index and capture time. It reports the slot
 idle, capturing or faulted. A fault stops the slot's capture until the next capture start
 request. It keeps a trace of the control exchanges that a command writes to a file.
+It is ticked by the deployment at a period given at startup (100 ms in the LDC deployment) and counts its image timeout in those ticks.
+A slot with no camera fitted starts idle and becomes faulted at a capture start (3.11).
 The camera it accepts is identified in section 3.9.
 
 ## 2. Requirements
@@ -27,14 +29,14 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-010 | A capture start that faults the slot shall start no acquisition and store no image. | Unit Test | REQ-LDC-008 |
 | REQ-CamMgr-011 | A parameter whose feature the camera reports locked or unavailable shall be skipped and counted in telemetry. | Unit Test | REQ-LDC-008 |
 | REQ-CamMgr-012 | A capture start request shall start image acquisition and report the slot capturing. | Unit Test, Integration Test | REQ-LDC-001, REQ-LDC-015, REQ-LDC-017 |
-| REQ-CamMgr-013 | A capture stop request the camera acknowledges with success shall end acquisition and report the slot idle. | Unit Test, Integration Test | REQ-LDC-016 |
+| REQ-CamMgr-013 | A capture stop request the camera acknowledges with success shall end acquisition and report the slot idle. | Unit Test, Integration Test | REQ-LDC-016, REQ-LDC-103 |
 | REQ-CamMgr-014 | A capture start request during capture shall be ignored with a `WARNING_LO` event. | Unit Test | REQ-LDC-015 |
 | REQ-CamMgr-015 | A capture stop request while not capturing shall leave the slot state unchanged. | Unit Test | REQ-LDC-016, REQ-LDC-026 |
 | REQ-CamMgr-016 | The component shall report its slot state, idle, capturing or faulted, at each change. | Unit Test, Integration Test | REQ-LDC-021 |
 | REQ-CamMgr-017 | A capture start not acknowledged with success within `ACK_TIMEOUT` shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-022 |
-| REQ-CamMgr-018 | A capturing slot receiving no image for `IMAGE_TIMEOUT`, counted in scheduler ticks, shall become faulted with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-023 |
+| REQ-CamMgr-018 | A capturing slot receiving no image for `IMAGE_TIMEOUT`, rounded up to a whole number of scheduler ticks, shall become faulted with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-023 |
 | REQ-CamMgr-019 | A transport disconnect or read error during capture shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-024 |
-| REQ-CamMgr-020 | A camera that cannot be opened at capture start shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-026 |
+| REQ-CamMgr-020 | A camera that cannot be opened at capture start shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-026 |
 | REQ-CamMgr-021 | A faulted slot shall stay faulted until a capture start request, which tries the camera again. | Unit Test, Integration Test | REQ-LDC-026 |
 | REQ-CamMgr-022 | Each image received complete shall be handed to storage as one RAW data product. | Unit Test, Integration Test | REQ-LDC-001, REQ-LDC-033 |
 | REQ-CamMgr-023 | Each image product shall hold the camera's pixel bytes unchanged. | Unit Test, Integration Test | REQ-LDC-033 |
@@ -57,15 +59,19 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-040 | A failed control exchange of a capture start, other than a parameter write or `AcquisitionStart`, shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-003, REQ-LDC-026 |
 | REQ-CamMgr-041 | A capture stop the camera does not acknowledge with success shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-016 |
 | REQ-CamMgr-042 | The component's code shall allocate no memory after startup configuration. | Inspection | request: "no allocation after initialization" |
-| REQ-CamMgr-043 | A capture stop request shall be answered with an idle or faulted report within 1500 ms. | Integration Test, Unit Test | REQ-LDC-016 |
+| REQ-CamMgr-043 | A capture stop request shall be answered with an idle or faulted report within 1500 ms. | Integration Test, Unit Test | REQ-LDC-016, REQ-LDC-103 |
 | REQ-CamMgr-044 | A scheduler tick the component cannot accept shall be discarded, capture continuing. | Unit Test | REQ-LDC-023 |
 | REQ-CamMgr-045 | The wait for one control acknowledgement shall be the smaller of `ACK_TIMEOUT` and 1000 ms. | Unit Test | REQ-LDC-016, REQ-LDC-022 |
 | REQ-CamMgr-046 | A capture start request shall be answered with a capturing or faulted report within `START_BUDGET_MS` of transport waits. | Unit Test, Integration Test | REQ-LDC-017 |
 | REQ-CamMgr-047 | A capture start whose read-back payload size exceeds the configured largest image shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-033 |
 | REQ-CamMgr-048 | A capture stop request during a capture start shall end the start and report the slot idle. | Unit Test | REQ-LDC-016 |
 | REQ-CamMgr-049 | During a capture start, the component shall accept its next request within 1500 ms. | Unit Test | REQ-LDC-016, REQ-LDC-026 |
+| REQ-CamMgr-050 | Startup of a slot with no camera fitted shall leave the slot idle, raising no fault. | Unit Test, Integration Test | REQ-LDC-017, REQ-LDC-026 |
+| REQ-CamMgr-051 | The component shall accept the slot numbers 0 to 11 at startup configuration. | Unit Test, Integration Test | REQ-LDC-001 |
+| REQ-CamMgr-052 | The time from the last image to the `IMAGE_TIMEOUT` fault shall be the same at every configured tick period, within one tick period. | Unit Test | REQ-LDC-023 |
+| REQ-CamMgr-053 | Scheduler ticks arriving while the component thread is busy shall not prevent the acceptance of a capture request or an image buffer. | Unit Test | REQ-LDC-016, REQ-LDC-103 |
 
-`Integration Test` is a test of section 9: a component test of this campaign or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5.
+`Integration Test` is a test of section 9: a component test of this campaign or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. REQ-CamMgr-020 and REQ-CamMgr-050 are this component's part of the system requirement REQ-LDC-112 (cameras on any subset of the twelve slots), which the system design allocates to no element.
 
 ### External References
 
@@ -77,9 +83,9 @@ The camera it accepts is identified in section 3.9.
 | Blackfly S BFS-U3-244S8 technical reference | Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed | Datasheet | feature meanings |
 | Blackfly S pathfinder report and traces | lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/` | Other | measured camera behaviour, register table |
 | F Prime data product container | nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md` | ICD | product file format |
-| System design and plan | lestarch-autobot/ldc-project `devel` @ abc81c8, `docs/ssdd.md`, `test/system/plan.md` | Other | parent requirements, system tests |
+| System design and plan | lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md` | Other | parent requirements, topology, system tests |
 | `libusb` | 1.0 | Other | USB3 transport calls |
-| F Prime C++ design rules | lestarch-autobot/fprime `system-campaign-skills` @ d488d24, `.github/skills/fprime-cpp-design/SKILL.md` | Standard | coding rules |
+| F Prime C++ design rules | lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md` | Standard | coding rules |
 
 ## 3. Design
 
@@ -139,7 +145,7 @@ A record with a wrong magic, an unknown channel or kind, or a length above the l
 | `captureIn` | async input | `Blackfly.CaptureControl` | capture start and stop request |
 | `statusOut` | output | `Blackfly.SlotStatus` | slot state at each change |
 | `imageStoredOut` | output | `Blackfly.ImageStored` | notice sent before each product |
-| `schedIn` | async input, drop | `Svc.Sched` | tick: image timeout, buffer retry, telemetry |
+| `schedIn` | async input, drop | `Svc.Sched` | tick, at the period given to `configure` (100 ms in the LDC deployment): image timeout, buffer retry, start-step resend, telemetry |
 | `pingIn`, `pingOut` | async input (drop), output | `Svc.Ping` | health ping |
 | `productRequestOut` | product request | — | ask for an image buffer |
 | `productRecvIn` | async product receive | — | image buffer or refusal |
@@ -150,7 +156,7 @@ A record with a wrong magic, an unknown channel or kind, or a length above the l
 | `framesDropped` | internal, drop | — | stream reader: frames read with no buffer |
 | `streamFailed` | internal, block | — | stream reader: stream ended |
 
-A full queue drops a tick, a ping and a drop report (the count stays with the reader and is sent again); a `startStep` message that meets a full queue is noted by its overflow hook and the next tick sends it again; it blocks the stream reader on `frameReceived` and `streamFailed`; it answers the command with `BUSY` (queue-full hook); it asserts on `captureIn` and `productRecvIn`.
+A full queue drops a tick, a ping and a drop report (the count stays with the reader and is sent again); a `startStep` message that meets a full queue is noted by its overflow hook and the next tick sends it again; it blocks the stream reader on `frameReceived` and `streamFailed`; it answers the command with `BUSY` (queue-full hook); it asserts on `captureIn` and `productRecvIn`, which the queue size of 3.5 keeps from happening (3.12).
 
 ### 3.4 State
 
@@ -201,15 +207,17 @@ static constexpr U32 READER_PARK_MS = 200;                 // wait for the reade
 static constexpr U32 CONTROL_WRITE_MAX_MS = 100;           // longest control write
 static constexpr U32 STREAM_RESET_MAX_MS = 100;            // longest stream reset
 static constexpr U32 STOP_MAX_MS = 1400;                   // longest capture stop
+static constexpr U32 MAX_SLOT = 11;                        // highest camera slot
 ```
 
 ```cpp
 camera0.configure(0, Blackfly::Backend::USB3, usbSerialString, traceDirectory, tickPeriodMs, maxPayloadBytes);
 camera1.configure(1, Blackfly::Backend::SOCKET, socketPath, traceDirectory, tickPeriodMs, maxPayloadBytes);
+// ... one call per instance, up to camera11.configure(11, ...)
 ```
-Slot, transport, device (USB serial string or socket path), directory of the control trace files, period of `schedIn`, largest image the product store's buffers hold. `configure` takes all memory and starts the stream reader task, parked.
+Slot, transport, device (USB serial string or socket path), directory of the control trace files, period of `schedIn`, largest image the product store's buffers hold. `configure` takes all memory and starts the stream reader task, parked. It asserts a slot above `MAX_SLOT`, a tick period of zero and a largest image of zero. It makes no call to the camera, so it succeeds whether or not a camera is fitted (3.11). `tickPeriodMs` must be the period at which the deployment drives `schedIn`: 100 ms on the 10 Hz capture rate group of the LDC deployment. The component does not measure the period; a deployment that gives a wrong value scales the image timeout by the error (3.12).
 
-Queue size, stack size and priority are set by the deployment. The queue must hold at least 10 messages: the two ports that assert when it is full carry at most one capture request per coordinator tick and one buffer answer at a time, and the component thread is busy for at most 1400 ms (3.10).
+Queue size, stack size and priority are set by the deployment. The queue must hold at least `ticksWhileBusy + 16` messages, where `ticksWhileBusy` is 1500 ms divided by the tick period, rounded up, plus one: 32 messages at a tick period of 100 ms, 19 at 1000 ms. The count is that of 3.12.
 
 ### 3.6 Port Handlers
 
@@ -225,7 +233,7 @@ Queue size, stack size and priority are set by the deployment. The queue must ho
 
 **`productRecvIn`.** A buffer that arrives while capturing and holds the current payload size is armed for the reader; any other is returned on `bufferReturnOut`. A refusal clears `m_bufferRequested`, so the next tick asks again.
 
-**`schedIn`.** While a start is running and no `startStep` message is waiting, it sends one. It first reports the frames dropped for lack of a buffer since the last tick; such frames show that the camera delivers, so they set the tick count to zero. While capturing it counts the tick, raises `ImageTimeout` and faults the slot when the count reaches `IMAGE_TIMEOUT` divided by the tick period, rounded up, and asks for a buffer when none is armed or requested. It writes the changed telemetry channels.
+**`schedIn`.** While a start is running and no `startStep` message is waiting, it sends one. It first reports the frames dropped for lack of a buffer since the last tick; such frames show that the camera delivers, so they set the tick count to zero. While capturing it counts the tick, raises `ImageTimeout` and faults the slot when the count reaches `IMAGE_TIMEOUT` divided by the tick period, rounded up (50 ticks for 5000 ms at 100 ms; 5 ticks at 1000 ms), and asks for a buffer when none is armed or requested. It writes the changed telemetry channels. A tick on which nothing is due and no channel changed sends nothing on any port.
 
 **`DUMP_CONTROL_TRACE`.** Admitted in every state; with a full queue the command is answered `BUSY`. It writes the trace to `ControlTrace_slot<N>_seq<S>.txt` in the trace directory, one line per exchange, and raises `ControlTraceDumped`, or fails the command with `ControlTraceDumpFailed`.
 
@@ -287,7 +295,7 @@ Budgets. Each is measured by component test `CM-3` (section 9) and reported; the
 | Kernel USB memory, USB3 slot | 8 MiB | `USB_QUEUED_TRANSFERS` transfers of 1 MiB |
 | Control trace | 1024 entries | a capture start makes under 300 exchanges (72 flag reads, up to 72 writes, 74 read-backs, about 20 others) |
 | Register table | constant data, shared by all slots; size measured at build | 142 features and their enumeration entries |
-| Message queue | at least 10 messages (3.5) | one frame message per image, read at each dispatch; ticks and pings are dropped when full |
+| Message queue | at least 32 messages at a 100 ms tick (3.5, 3.12) | ticks that arrive while the thread is busy, and the messages of 3.12; ticks and pings are dropped when full |
 | Tasks | 2: component, stream reader | — |
 | Capture start time | at most `START_BUDGET_MS` (10 s) of waits; `AcquisitionStart` alone takes 163 to 225 ms | REQ-CamMgr-046 |
 | Longest time the component thread is busy | 1350 ms in a start slice (250 ms slice, then one more write of at most 100 ms and one acknowledgement wait of at most 1000 ms), 1400 ms in a stop; an open of the transport is a slice of its own and the clear-halt of the `RESET` step ends its slice, after up to 1350 ms of exchanges in the same message (socket: at most 1000 ms and no wait; USB3: no limit set by the component, time measured on a camera by CM-3, which must show an open under 1500 ms and a clear-halt under 150 ms, so the 1500 ms of REQ-CamMgr-049 is shown by unit test for the socket and for every other USB3 step, and by CM-3 for these two USB3 calls) | health ping budget: at most two pings of a 1 s cycle are late |
@@ -300,11 +308,55 @@ Measured in development on the development computer (x86-64, unit-test build wit
 | Static memory of one instance, default configuration | 1 079 192 bytes (`sizeof(CameraManager)`): scratch area 1 048 576, control trace and acknowledgement areas 18 456, both transport objects 2 200, the rest state and the framework base | disabled test `Measure` |
 | Added at `configure`, socket slot only | 1 048 576 bytes, one allocation | code inspection |
 | Register table, shared by all slots | 57 296 bytes of constant data | `size RegisterTableData.cpp.o` |
-| Ten slots | 10.8 MB of component memory, plus 8 MiB of kernel USB memory per USB3 slot and the store's image buffers; against the 4 GB limit | sum |
+| Twelve slots | 13.0 MB of component memory (12 times 1 079 192 bytes), plus 1 048 576 bytes per socket slot, 8 MiB of kernel USB memory per USB3 slot and the store's image buffers; against the 4 GB limit | sum of the figures above; not measured with twelve instances |
 | Capture start, camera answering at once | 16 to 20 ms for 206 control exchanges: the start time on a camera is the camera's answer time | disabled test `Measure` |
 | Full-size image (24 472 000 bytes), queued transfers to product sent | 47 ms mean of 10; this is the scripted transport's copy of the pixels into the product buffer, the only processor-heavy path. On USB3 the kernel does this copy. At 15 frames per second it would be 0.84 of one processor on the development computer | disabled test `Measure` |
 
 The figures on a camera and the flight computer come from `CM-3`.
+
+### 3.11 Slot without a camera
+
+A deployment may hold an instance for a slot that has no camera: an unfitted USB3 slot, or a socket slot whose far end is not running. The deployment configures such an instance like any other, with the device string the slot would have. No behaviour is special to it:
+
+| Moment | Behaviour | Requirement |
+|---|---|---|
+| `configure` and startup | no call to the camera or the transport; the slot is `IDLE`; no event | REQ-CamMgr-038, REQ-CamMgr-050 |
+| Capture start request | the `OPEN` step fails: `CameraOpenFailed` (`WARNING_HI`), slot `FAULTED`, no product | REQ-CamMgr-010, REQ-CamMgr-020 |
+| Next capture start request | the open is tried again, so a camera fitted since then captures | REQ-CamMgr-021 |
+| Capture stop request, ticks, pings, `DUMP_CONTROL_TRACE` | as for any slot that is not capturing | REQ-CamMgr-015 |
+
+The time of a failed open is at most 1 s on a socket slot (connect and HELLO wait). On a USB3 slot it is the time `libusb` takes to list the devices and read the serial string of each `1e10:4000` device, which the component does not limit (3.2); `CM-3` measures it with no camera of that serial on the bus. Each instance has its own thread and transport, so a failed open delays no other slot.
+
+The component has no parameter or command that marks a slot unfitted: the enabled-slot set of the coordinator decides which slots are asked to capture. An enabled slot without a camera raises one `CameraOpenFailed` per capture start.
+
+### 3.12 Tick period
+
+`schedIn` does four things, and only the first counts ticks:
+
+| Use of the tick | Time kept when the period changes |
+|---|---|
+| Image timeout | counted as `IMAGE_TIMEOUT` divided by `tickPeriodMs`, rounded up: the fault comes between `IMAGE_TIMEOUT` and `IMAGE_TIMEOUT` plus one period after the last image, at every period (REQ-CamMgr-018, REQ-CamMgr-052). A dropped tick (REQ-CamMgr-044) adds one period |
+| Buffer request after a refusal | repeated at the next tick: after at most one period (REQ-CamMgr-029) |
+| `startStep` message lost to a full queue | sent again at the next tick: after at most one period |
+| Telemetry, drop report | written at each tick when changed |
+
+The steps of a capture start and of a capture stop are not counted in ticks: their waits are transport waits and clock time in milliseconds (`START_BUDGET_MS`, `START_SLICE_MS`, `ACK_WAIT_MAX_MS`, `STOP_MAX_MS`, the wait of REQ-CamMgr-045), so they do not change with the tick period. `ACK_TIMEOUT` is not counted in ticks either.
+
+At a period of 100 ms the component thread can be busy for longer than a period: up to 1350 ms in a start slice and 1400 ms in a stop (3.10), 1500 ms by REQ-CamMgr-049. Ticks arrive meanwhile and wait in the queue. The queue must keep room for the messages whose port asserts when the queue is full:
+
+| Message that can wait while the thread is busy for 1500 ms | Count at 100 ms |
+|---|---|
+| Ticks (dropped once the queue is full) | 16 |
+| Pings (dropped once the queue is full) | 2 |
+| `startStep`, `frameReceived`, `streamFailed`, `framesDropped`, one command | 5 |
+| Capture requests (`captureIn`, asserts when full) | 4 |
+| Buffer answer (`productRecvIn`, asserts when full; one request is unanswered at a time) | 1 |
+| Spare | 4 |
+| Total | 32 |
+
+The count of four capture requests assumes that the coordinator sends one slot at most four requests in 1500 ms; the coordinator's design sends one start per sequence and one stop per stop command. With the queue at 32 the ticks and pings alone cannot fill it within 1500 ms, so a capture request or buffer answer always finds room (REQ-CamMgr-053). After the busy time the waiting ticks are handled one after the other; each counts toward the image timeout, so the timeout is not lengthened by them.
+
+`ImagesDroppedNoBuffer` is raised at most once per tick and throttled at 10, so at 100 ms the throttle is reached after 1 s of continuous drops; the `ImagesDropped` channel carries the count.
 
 ## 4. Data Product Format
 
@@ -320,7 +372,7 @@ Image metadata (`Blackfly.ImageInfo`):
 
 | Field | Type | Value |
 |---|---|---|
-| `slot` | `U8` | slot of the component, 0 to 9 |
+| `slot` | `U8` | slot of the component, 0 to 11 |
 | `sequence` | `U32` | sequence number of the capture start request |
 | `imageIndex` | `U32` | index within the sequence, from 0 |
 | `captureTime` | `Fw.TimeValue` | system time when the trailer arrived |
@@ -530,7 +582,9 @@ sequenceDiagram
 | Parameter file missing | `Svc.PrmDb`: defaults apply |
 | Component thread not answering | `Svc.Health` ping |
 | USB bus shared by several cameras over its capacity | operations |
-| Full queue on a capture request or buffer answer | F Prime queue overflow assertion; the deployment gives the queue at least 10 messages (3.5), which cannot fill at one request per coordinator tick |
+| Full queue on a capture request or buffer answer | F Prime queue overflow assertion; the deployment gives the queue the size of 3.5 (32 messages at a 100 ms tick), which the messages of 3.12 cannot fill |
+| `tickPeriodMs` that differs from the period of the rate group | the deployment; the image timeout is scaled by the error (3.5) |
+| Which slots have a camera | the deployment and the coordinator's enabled-slot set; a slot without one is faulted at each capture start (3.11) |
 | `IMAGE_TIMEOUT` not above the frame period | operations; the slot faults per REQ-CamMgr-018 |
 | Memory taken inside `libusb` calls | `libusb`; the component's own code takes none after `configure` |
 | Camera feature value the camera refuses | reported and faults the slot; no range table is kept in flight software |
@@ -548,16 +602,19 @@ _Generated by `fth render-sdd-tests` from the plan — do not edit by hand; the 
 |---|---|---|
 | L0-1 | The built image runs and exchanges commands, events and telemetry packets over TCP, each decoded with the dictionary. | — |
 | L0-2 | The deployment loads only libusb 1.0 and the C and C++ standard libraries and stores products under its startup directory. | REQ-CamMgr-022 |
-| L2-1 | With all ten slots enabled by mask, one capture sequence stores RAW products from every slot, each at its own frame rate within 5 percent, and stops on command. | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043 |
+| L2-1 | With all twelve slots enabled by mask, one capture sequence stores RAW products from every slot, each at its own frame rate within 5 percent, and stops on command. | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043, REQ-CamMgr-051 |
 | L2-2 | Two slots enabled one by one store images at their own frame rates within 5 percent over 60 s. | REQ-CamMgr-006, REQ-CamMgr-034 |
 | L2-3 | With its frame-rate parameter at 15, the USB3 slot stores every full-resolution BayerRG8 image for 60 s. | REQ-CamMgr-001, REQ-CamMgr-034 |
 | L2-6 | A camera parameter set by command is reported back by the camera after the next capture start. | REQ-CamMgr-006, REQ-CamMgr-008 |
+| L2-19 | A stop of selected slots ends capture on those slots within 2 s while the other slots keep their rates and indexes. | REQ-CamMgr-013, REQ-CamMgr-043 |
+| L2-21 | With no camera on slots 10 and 11 the system starts, the two slots become faulted at capture start and the ten others keep their rates and indexes. | REQ-CamMgr-020, REQ-CamMgr-050 |
 | L3-1 | Saved camera parameters and the saved enabled-slot set are restored after reboot, with time tags back in boot time. | REQ-CamMgr-006, REQ-CamMgr-008 |
 | L3-2 | With capture-on-boot saved true and slots enabled, capture begins within 30 s of startup without a command, in boot time, in a new higher sequence. | REQ-CamMgr-012, REQ-CamMgr-046 |
 | L3-4 | After the process is killed during capture and transmit, the incomplete product is gone at startup, the products ImageCatalog had recorded remain, the transmit does not resume, and capture-on-boot starts capture again. | REQ-CamMgr-012 |
 | L5-1 | A camera that disconnects and a camera that fails to start fault only their slots, the other slots keep their rates and indexes, and the next capture start tries the faulted slots again. | REQ-CamMgr-019, REQ-CamMgr-021 |
 | L5-2 | On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the other slot keeps its rate, and the next start recovers the slot. | REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021 |
-| L7-1 | A last ten-slot sequence with automatic JPEG is stored, and its RAW products are received by index, byte-identical. | REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023 |
+| L5-9 | With no camera on any slot the system starts and answers commands, and every enabled slot becomes faulted at capture start. | REQ-CamMgr-020, REQ-CamMgr-050 |
+| L7-1 | A last twelve-slot sequence with automatic JPEG is stored, and its RAW products are received by index, byte-identical. | REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023, REQ-CamMgr-051 |
 <!-- fth:tests:end -->
 
 Component tests (hand-maintained, outside the derived table):
@@ -599,6 +656,12 @@ Component tests (hand-maintained, outside the derived table):
 | StartRefused | A refused AcquisitionStart faults the slot. | REQ-CamMgr-017 |
 | PendingAckInBudget | A success after pending acknowledgements inside the timeout starts capture. | REQ-CamMgr-002, REQ-CamMgr-017 |
 | ImageTimeout | No frame for the timeout's ticks faults the slot, one tick fewer does not. | REQ-CamMgr-018 |
+| ImageTimeoutAtTickPeriods | With `IMAGE_TIMEOUT` 5000 the slot faults at tick 50 and not at tick 49 when configured with a 100 ms period, and at tick 5 and not at tick 4 with 1000 ms; with `IMAGE_TIMEOUT` 5050 at 100 ms, at tick 51 and not at tick 50; the event carries the parameter value in each case. | REQ-CamMgr-018, REQ-CamMgr-052 |
+| StartIndependentOfTicks | A capture start with the camera answering each exchange after 40 ms makes the same exchanges and ends after the same sum of waits when 0, 1 and 20 ticks are sent between its `startStep` messages, at a 100 ms period. | REQ-CamMgr-046, REQ-CamMgr-052 |
+| TickFloodWhileBusy | With a queue of 32 messages and a 100 ms period: 16 ticks, 2 pings, a start request, a stop request and a buffer answer sent while one `startStep` message is held for 1500 ms are all accepted without an assertion; the stop ends the start, the buffer is returned, and the ticks handled afterwards raise no `ImageTimeout`. A seventeenth to fortieth tick sent in the same hold is dropped without an assertion. | REQ-CamMgr-044, REQ-CamMgr-053 |
+| UnfittedSlotStartup | An instance configured for a socket path that does not exist, and one for a USB serial string no device carries, start idle: no transport call, no event, no state report, `State` idle; ticks, a ping, a stop request and `DUMP_CONTROL_TRACE` are answered as for an idle slot. | REQ-CamMgr-038, REQ-CamMgr-050 |
+| UnfittedSlotStart | On each of the two instances of `UnfittedSlotStartup` a start request raises one `CameraOpenFailed` with its backend, reports faulted, sends no product and no buffer request; a second start request does the same; after the far end appears (socket) or the device is listed (USB call table) a third start captures. | REQ-CamMgr-010, REQ-CamMgr-020, REQ-CamMgr-021 |
+| SlotRange | An instance configured with slot 11 reports slot 11 on `statusOut`, on `imageStoredOut` and in the `Info` record of its product, and names slot 11 in its trace file; `configure` with slot 12 asserts. | REQ-CamMgr-051, REQ-CamMgr-024, REQ-CamMgr-030 |
 | DisconnectDuringCapture | A disconnect reported by the stream faults the slot with its event. | REQ-CamMgr-019 |
 | OpenFailure | A transport that does not open faults the slot. | REQ-CamMgr-020 |
 | FaultedUntilStart | After a fault of each of five kinds (open, control, stream, disconnect, image timeout) the slot stays faulted, and a new start captures. | REQ-CamMgr-021 |
@@ -653,7 +716,7 @@ Component tests (hand-maintained, outside the derived table):
 | GeometryNotRead | A start in which the width cannot be read back fails with `ControlFailed` at the width address, and `AcquisitionStart` is not written. | REQ-CamMgr-010 |
 | DropsHoldTimeout | While frames arrive and are dropped for lack of a buffer the image timeout is not raised; it is raised after the frames end. | REQ-CamMgr-018 |
 
-Coverage target: 95 percent of lines of the component, the layers, `SocketTransport` and `UsbTransport`. Not counted in the figure: `UsbCallsLibusb.cpp` (188 lines, the component's own calls into `libusb`; 0 percent unit coverage) and `RegisterTableData.cpp` (generated constant data). `CameraManagerParams.cpp` is generated and counted; `docs/coverage/lines.txt` gives the figure with and without it. No unit test runs the component with the USB3 back end selected; `UsbTransport` is tested by itself over a scripted call table. `UsbCallsLibusb.cpp` and the `libusb` library are covered on a camera by `CM-1` and the system tests (target there: 75 percent of `UsbTransport` lines). REQ-CamMgr-003 is also inspected: the table is regenerated from the device description and compared. REQ-CamMgr-042 is inspected: no allocation call is reachable after `configure`. REQ-CamMgr-043: the unit test shows the sum of the scripted waits; real time is shown by L2-1, whose bound is the system's 2 s.
+Coverage target: 95 percent of lines of the component, the layers, `SocketTransport` and `UsbTransport`. Not counted in the figure: `UsbCallsLibusb.cpp` (188 lines, the component's own calls into `libusb`; 0 percent unit coverage) and `RegisterTableData.cpp` (generated constant data). `CameraManagerParams.cpp` is generated and counted; `docs/coverage/lines.txt` gives the figure with and without it. No unit test runs the component with the USB3 back end selected; `UsbTransport` is tested by itself over a scripted call table. `UsbCallsLibusb.cpp` and the `libusb` library are covered on a camera by `CM-1` and the system tests (target there: 75 percent of `UsbTransport` lines). REQ-CamMgr-003 is also inspected: the table is regenerated from the device description and compared. REQ-CamMgr-042 is inspected: no allocation call is reachable after `configure`. REQ-CamMgr-043: the unit test shows the sum of the scripted waits; real time is shown by L2-1 and L2-19, whose bound is the system's 2 s. The component tests are run at a tick period of 100 ms unless the test names another; `ImageTimeoutAtTickPeriods` runs both periods. REQ-CamMgr-051 is shown by `SlotRange` and, for slots 10 and 11 in the deployment, by L2-1.
 
 ## 9. Tests
 
@@ -663,17 +726,20 @@ Coverage target: 95 percent of lines of the component, the layers, `SocketTransp
 |---|---|---|
 | CM-1 | Control traces of a USB3 slot and a socket slot agree in command, address, status and length, and the captured USB bytes of the USB3 slot parse as GenCP 1.0 and USB3 Vision 1.0. | REQ-CamMgr-001, REQ-CamMgr-002, REQ-CamMgr-032 |
 | CM-2 | Each socket slot's stored image equals the image sent to it. | REQ-CamMgr-001, REQ-CamMgr-023 |
-| CM-3 | Start time, resident memory per slot and processor time per image are recorded for a USB3 slot at 15 frames per second and a socket slot at 1 frame per second. | REQ-CamMgr-046 |
+| CM-3 | Start time, resident memory per slot and processor time per image are recorded for a USB3 slot at 15 frames per second and a socket slot at 1 frame per second, with `schedIn` driven every 100 ms; the time of a failed open is recorded for a USB3 slot whose serial string no device carries. | REQ-CamMgr-046, REQ-CamMgr-020 |
 | L0-2 | Products of a short capture are stored under the startup directory. | REQ-CamMgr-022 |
-| L2-1 | Ten slots capture in one sequence and stop on command within 2 s (the 1500 ms of REQ-CamMgr-043 per slot is shown by unit test `StopBounded`; this test shows the stop of ten slots at the coordinator). | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043 |
+| L2-1 | Twelve slots capture in one sequence and stop on command within 2 s (the 1500 ms of REQ-CamMgr-043 per slot is shown by unit test `StopBounded`; this test shows the stop of twelve slots at the coordinator). | REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043, REQ-CamMgr-051 |
 | L2-2 | Two slots store images at their own frame rates within 5 percent. | REQ-CamMgr-006, REQ-CamMgr-034 |
 | L2-3 | The USB3 slot stores every full-resolution image at 15 frames per second. | REQ-CamMgr-001, REQ-CamMgr-034 |
 | L2-6 | A parameter set by command while capture is stopped is read back from the camera after the next start (a set during a sequence, REQ-CamMgr-007: unit test `ParameterDuringCapture`). | REQ-CamMgr-006, REQ-CamMgr-008 |
+| L2-19 | A stop of slots 1 and 3 ends their capture within 2 s while the ten other slots keep their rates and indexes. | REQ-CamMgr-013, REQ-CamMgr-043 |
+| L2-21 | With no camera on slots 10 and 11 the deployment starts; at capture start the two slots raise `CameraOpenFailed` and are faulted, and the ten others capture at their rates. | REQ-CamMgr-020, REQ-CamMgr-050 |
 | L3-1 | A saved parameter is read back from the camera after reboot. | REQ-CamMgr-006, REQ-CamMgr-008 |
 | L3-2 | Capture begins within 30 s of startup without a command when capture-on-boot is saved (REQ-CamMgr-046 in part: the start ends; its 10 s budget is shown by unit test `StartBudget` and measured by CM-3). | REQ-CamMgr-012, REQ-CamMgr-046 |
 | L3-4 | Capture starts again after the process was killed during capture. | REQ-CamMgr-012 |
 | L5-1 | A camera that disconnects and a camera that fails to start fault only their slots; the next start recovers. | REQ-CamMgr-019, REQ-CamMgr-021 |
-| L5-2 | A start not acknowledged in time (shown through `ControlFailed` of the first exchange of the start) and a silent stream each fault the slot. | REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021 |
-| L7-1 | A last ten-slot sequence with a full-rate burst is stored and transmitted; each transmitted simulator product equals the image the simulator made. | REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023 |
+| L5-2 | A start not acknowledged in time (shown through `ControlFailed` of the first exchange of the start) and a silent stream each fault the slot; the silent stream is judged on the 100 ms tick of the deployment. | REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021 |
+| L5-9 | With no camera on any slot, the USB3 slot included, the deployment starts and answers commands; at capture start every slot raises `CameraOpenFailed` and is faulted, and no ping is late. | REQ-CamMgr-020, REQ-CamMgr-050 |
+| L7-1 | A last twelve-slot sequence is stored and transmitted; each transmitted simulator product equals the image the simulator made. | REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023, REQ-CamMgr-051 |
 
 Component Development Checklist: [checklist.md](checklist.md)

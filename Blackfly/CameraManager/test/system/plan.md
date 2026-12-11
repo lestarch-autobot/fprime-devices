@@ -1,8 +1,8 @@
 # Blackfly CameraManager — component plan
 
 ## 0 Scope
-- UUT: `Blackfly.CameraManager`, SHAs in the manifest, as the ten camera instances of the Ldc deployment.
-- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168) over USB3, slots 1 to 9 CameraSimulator processes over local sockets. Fault bench (L5-1 only): slot 1 on the broken camera.
+- UUT: `Blackfly.CameraManager`, SHAs in the manifest, as the twelve camera instances of the Ldc deployment (Delta 2), on its 10 Hz capture rate group.
+- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168) over USB3, slots 1 to 11 CameraSimulator processes over local sockets. L2-21 restarts the bench without the simulators of slots 10 and 11, L5-9 with no simulator and the USB port of slot 0's camera unbound (the project's bench actions `restart_no_camera_10_11` and `restart_no_camera_all`). Fault bench (L5-1 only): slot 1 on the broken camera.
 - Flight-like limits: those of the system plan (4 GB scope, all threads capped at 1.9 GHz).
 - Out of scope: every requirement the SDD verifies by unit test, component test (CM-1 to CM-3) or inspection only.
 
@@ -26,7 +26,7 @@ ID:        L0-1
 Title:     Image identity and command round trip
 Purpose:   The built image runs and exchanges commands, events and telemetry packets over TCP, each decoded with the dictionary.
 Covers:    —
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(800); action: provenance; bracket (2 Health samples); version.VERSION(ALL); wait 12 s; bracket (2 Health samples); action: ground_packets; MARK(801).
 Window:    Marker(id=800) … Marker(id=801)
 Pass rule: named checks declared in the integration test (test_L0_1).
@@ -37,7 +37,7 @@ ID:        L0-2
 Title:     Deployment provenance
 Purpose:   The deployment loads only libusb 1.0 and the C and C++ standard libraries and stores products under its startup directory.
 Covers:    REQ-CamMgr-022
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(810); action: provenance; cameraCoordinator.SET_ENABLE_MASK(0x004); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); action: products; MARK(811).
 Window:    Marker(id=810) … Marker(id=811)
 Pass rule: named checks declared in the integration test (test_L0_2).
@@ -45,21 +45,21 @@ Evidence:  Requires: STD. Checks: provenance row: Linux x86_64; provenance row: 
 Planted faults:none
 
 ID:        L2-1
-Title:     Ten-slot capture at ten rates
-Purpose:   With all ten slots enabled by mask, one capture sequence stores RAW products from every slot, each at its own frame rate within 5 percent, and stops on command.
-Covers:    REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
-Procedure: MARK(820); camera0.FRAME_RATE_PRM_SET(1.0); camera1.FRAME_RATE_PRM_SET(1.0); camera2.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); camera4.FRAME_RATE_PRM_SET(1.0); camera5.FRAME_RATE_PRM_SET(1.2); camera6.FRAME_RATE_PRM_SET(1.4); camera7.FRAME_RATE_PRM_SET(1.6); camera8.FRAME_RATE_PRM_SET(1.8); camera9.FRAME_RATE_PRM_SET(2.0); cameraCoordinator.SET_ENABLE_MASK(0x3FF); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); bracket (2 Health samples); action: products; action: ground_packets; action: memory_peak; camera0.FRAME_RATE_PRM_SET(1.0); camera1.FRAME_RATE_PRM_SET(1.0); camera2.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); camera4.FRAME_RATE_PRM_SET(1.0); camera5.FRAME_RATE_PRM_SET(1.0); camera6.FRAME_RATE_PRM_SET(1.0); camera7.FRAME_RATE_PRM_SET(1.0); camera8.FRAME_RATE_PRM_SET(1.0); camera9.FRAME_RATE_PRM_SET(1.0); MARK(821).
+Title:     Twelve-slot capture at twelve rates
+Purpose:   With all twelve slots enabled by mask, one capture sequence stores RAW products from every slot, each at its own frame rate within 5 percent, and stops on command.
+Covers:    REQ-CamMgr-001, REQ-CamMgr-012, REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-022, REQ-CamMgr-043, REQ-CamMgr-051
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Procedure: MARK(820); camera0.FRAME_RATE_PRM_SET(1.0); camera1.FRAME_RATE_PRM_SET(1.0); camera2.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); camera4.FRAME_RATE_PRM_SET(1.0); camera5.FRAME_RATE_PRM_SET(1.2); camera6.FRAME_RATE_PRM_SET(1.4); camera7.FRAME_RATE_PRM_SET(1.6); camera8.FRAME_RATE_PRM_SET(1.8); camera9.FRAME_RATE_PRM_SET(2.0); camera10.FRAME_RATE_PRM_SET(2.2); camera11.FRAME_RATE_PRM_SET(2.4); cameraCoordinator.SET_ENABLE_MASK(0xFFF); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); bracket (2 Health samples); action: products; action: ground_packets; action: memory_peak; camera0.FRAME_RATE_PRM_SET(1.0); camera1.FRAME_RATE_PRM_SET(1.0); camera2.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); camera4.FRAME_RATE_PRM_SET(1.0); camera5.FRAME_RATE_PRM_SET(1.0); camera6.FRAME_RATE_PRM_SET(1.0); camera7.FRAME_RATE_PRM_SET(1.0); camera8.FRAME_RATE_PRM_SET(1.0); camera9.FRAME_RATE_PRM_SET(1.0); camera10.FRAME_RATE_PRM_SET(1.0); camera11.FRAME_RATE_PRM_SET(1.0); MARK(821).
 Window:    Marker(id=820) … Marker(id=821)
 Pass rule: named checks declared in the integration test (test_L2_1). metrics: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s.
-Evidence:  Requires: STD; ground packet rows: no gap in the per-APID sequence counts since the test began. Checks: product files stored by slots == 10; last(cameraCoordinator.EnabledMask) == 0x3FF; event cameraCoordinator.CaptureStarted count == 1; cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it; per slot: mean capture interval within 5 percent of 1/rate; per slot: image indexes 0..n-1 with no gap; per slot: newest capture time <= t(STOP_CAPTURE dispatched) + 2 s; event cameraCoordinator.StopTimeout count == 0; event cameraCoordinator.CaptureStopped reason == ALL_REPORTED; every packet id of the packet list received, and no other id; provenance row: VmHWM of the flight software process <= 4000000000 bytes and oom_kill of its control group == 0, in every boot since the bench started; t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s; event cmdDisp.OpCodeError count == 0; ABS.
+Evidence:  Requires: STD; ground packet rows: no gap in the per-APID sequence counts since the test began. Checks: product files stored by slots == 12; last(cameraCoordinator.EnabledMask) == 0xFFF; event cameraCoordinator.CaptureStarted count == 1; cameraCoordinator.SlotStates: twelve slots CAPTURING before the stop and IDLE after it; per slot: mean capture interval within 5 percent of 1/rate; per slot: image indexes 0..n-1 with no gap; per slot: newest capture time <= t(STOP_CAPTURE dispatched) + 2 s; event cameraCoordinator.StopTimeout count == 0; event cameraCoordinator.CaptureStopped reason == ALL_REPORTED; every packet id of the packet list received, and no other id; provenance row: VmHWM of the flight software process <= 4000000000 bytes and oom_kill of its control group == 0, in every boot since the bench started; t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s; event cmdDisp.OpCodeError count == 0; ABS.
 Planted faults:mask_one_short
 
 ID:        L2-2
 Title:     Independent rates on two slots
 Purpose:   Two slots enabled one by one store images at their own frame rates within 5 percent over 60 s.
 Covers:    REQ-CamMgr-006, REQ-CamMgr-034
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(830); cameraCoordinator.SET_ENABLE_MASK(0x000); cameraCoordinator.ENABLE_SLOT(0, True); cameraCoordinator.ENABLE_SLOT(3, True); camera0.FRAME_RATE_PRM_SET(2.0); camera3.FRAME_RATE_PRM_SET(5.0); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); action: products; camera0.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); MARK(831).
 Window:    Marker(id=830) … Marker(id=831)
 Pass rule: named checks declared in the integration test (test_L2_2). metrics: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s.
@@ -70,7 +70,7 @@ ID:        L2-3
 Title:     Full rate on the USB3 slot
 Purpose:   With its frame-rate parameter at 15, the USB3 slot stores every full-resolution BayerRG8 image for 60 s.
 Covers:    REQ-CamMgr-001, REQ-CamMgr-034
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(840); cameraCoordinator.SET_ENABLE_MASK(0x001); camera0.FRAME_RATE_PRM_SET(15.0); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); action: products; camera0.FRAME_RATE_PRM_SET(1.0); MARK(841).
 Window:    Marker(id=840) … Marker(id=841)
 Pass rule: named checks declared in the integration test (test_L2_3).
@@ -81,18 +81,40 @@ ID:        L2-6
 Title:     Camera parameters by command
 Purpose:   A camera parameter set by command is reported back by the camera after the next capture start.
 Covers:    REQ-CamMgr-006, REQ-CamMgr-008
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(850); camera0.EXPOSURE_TIME_PRM_SET(20000.0); camera4.EXPOSURE_TIME_PRM_SET(20000.0); camera0.GAIN_PRM_SET(6.0); camera4.GAIN_PRM_SET(6.0); cameraCoordinator.SET_ENABLE_MASK(0x011); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); action: products; bracket (2 Health samples); camera4.EXPOSURE_TIME_PRM_SET(1000.0); camera0.GAIN_PRM_SET(0.0); camera0.EXPOSURE_TIME_PRM_SET(1000.0); camera4.GAIN_PRM_SET(0.0); MARK(851).
 Window:    Marker(id=850) … Marker(id=851)
 Pass rule: named checks declared in the integration test (test_L2_6).
 Evidence:  Requires: STD. Checks: last(camera0.ExposureTime) within 1 percent of 20000.0; last(camera4.Gain) within 0.1 of 6.0; cameraCoordinator.SlotStates: slots 0 and 4 CAPTURING, all others DISABLED; event cmdDisp.OpCodeError count == 0; ABS.
 Planted faults:gain_three
 
+ID:        L2-19
+Title:     Delta 2: stop of selected slots
+Purpose:   A stop of selected slots ends capture on those slots within 2 s while the other slots keep their rates and indexes.
+Covers:    REQ-CamMgr-013, REQ-CamMgr-043
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Procedure: MARK(920); camera0.FRAME_RATE_PRM_SET(1.0); camera1.FRAME_RATE_PRM_SET(1.0); camera2.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); camera4.FRAME_RATE_PRM_SET(1.0); camera5.FRAME_RATE_PRM_SET(1.0); camera6.FRAME_RATE_PRM_SET(1.0); camera7.FRAME_RATE_PRM_SET(1.0); camera8.FRAME_RATE_PRM_SET(1.0); camera9.FRAME_RATE_PRM_SET(1.0); camera10.FRAME_RATE_PRM_SET(1.0); camera11.FRAME_RATE_PRM_SET(1.0); cameraCoordinator.SET_ENABLE_MASK(0xFFF); cameraCoordinator.START_CAPTURE(); wait 10 s; cameraCoordinator.STOP_SLOTS(0x00A); wait 62 s; cameraCoordinator.STOP_CAPTURE(); action: products; MARK(921).
+Window:    Marker(id=920) … Marker(id=921)
+Pass rule: named checks declared in the integration test (test_L2_19). metrics: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s.
+Evidence:  Requires: STD. Checks: slots 1 and 3: newest capture time <= t(STOP_SLOTS dispatched) + 2 s; cameraCoordinator.SlotStates: slots 1 and 3 IDLE within 2 s of STOP_SLOTS, the other ten CAPTURING until STOP_CAPTURE; each other slot: mean capture interval over the 60 s after STOP_SLOTS within 5 percent of 1/rate; each other slot: image indexes 0..n-1 with no gap; event cameraCoordinator.CaptureStarted count == 1; t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s; event cmdDisp.OpCodeError count == 0; ABS.
+Planted faults:stop_one_slot_only
+
+ID:        L2-21
+Title:     Delta 2: twelve slots enabled, ten cameras
+Purpose:   With no camera on slots 10 and 11 the system starts, the two slots become faulted at capture start and the ten others keep their rates and indexes.
+Covers:    REQ-CamMgr-020, REQ-CamMgr-050
+Setup:     Normal bench restarted by the test without the simulators of slots 10 and 11; window W2 restores the normal bench.
+Procedure: MARK(930); action: restart_no_camera_10_11; version.VERSION(ALL); camera0.FRAME_RATE_PRM_SET(1.0); camera1.FRAME_RATE_PRM_SET(1.0); camera2.FRAME_RATE_PRM_SET(1.0); camera3.FRAME_RATE_PRM_SET(1.0); camera4.FRAME_RATE_PRM_SET(1.0); camera5.FRAME_RATE_PRM_SET(1.0); camera6.FRAME_RATE_PRM_SET(1.0); camera7.FRAME_RATE_PRM_SET(1.0); camera8.FRAME_RATE_PRM_SET(1.0); camera9.FRAME_RATE_PRM_SET(1.0); camera10.FRAME_RATE_PRM_SET(1.0); camera11.FRAME_RATE_PRM_SET(1.0); cameraCoordinator.SET_ENABLE_MASK(0xFFF); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); action: products; MARK(931); action: restart; MARK(932).
+Window:    W1 = Marker(id=930) … Marker(id=931) (reset window); W2 = Marker(id=931) … Marker(id=932) (reset window)
+Pass rule: named checks declared in the integration test (test_L2_21).
+Evidence:  Requires: STD. Checks: W1: version.VERSION completed; W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI; W1: event cameraCoordinator.SlotFaulted(slot=10) count == 1 and event cameraCoordinator.SlotFaulted(slot=11) count == 1; W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED; W1: event camera10.CaptureStarted count == 0 and event camera11.CaptureStarted count == 0; W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop; W1: product files stored by slots == 10; W1: per slot: mean capture interval within 5 percent of 1/rate; W1: per slot: image indexes 0..n-1 with no gap; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS.
+Planted faults:unfitted_not_enabled
+
 ID:        L3-1
 Title:     Parameters across reboot
 Purpose:   Saved camera parameters and the saved enabled-slot set are restored after reboot, with time tags back in boot time.
 Covers:    REQ-CamMgr-006, REQ-CamMgr-008
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(860); camera5.GAIN_PRM_SET(3.0); camera5.GAIN_PRM_SAVE(); cameraCoordinator.SET_ENABLE_MASK(0x120); cameraCoordinator.ENABLED_MASK_PRM_SAVE(); prmDb.PRM_SAVE_FILE(); action: ground_time; timeSync.TIME_SYNC($now_s, $now_us); cmdDisp.CMD_NO_OP(); MARK(861); action: restart; MARK(862); bracket (2 Health samples); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); bracket (2 Health samples); camera5.GAIN_PRM_SET(0.0); camera5.GAIN_PRM_SAVE(); cameraCoordinator.SET_ENABLE_MASK(0x000); cameraCoordinator.ENABLED_MASK_PRM_SAVE(); prmDb.PRM_SAVE_FILE(); MARK(863).
 Window:    W1 = Marker(id=860) … Marker(id=861); R = Marker(id=861) … Marker(id=862) (reset window); W2 = Marker(id=862) … Marker(id=863)
 Pass rule: named checks declared in the integration test (test_L3_1).
@@ -103,7 +125,7 @@ ID:        L3-2
 Title:     Capture on boot
 Purpose:   With capture-on-boot saved true and slots enabled, capture begins within 30 s of startup without a command, in boot time, in a new higher sequence.
 Covers:    REQ-CamMgr-012, REQ-CamMgr-046
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(870); cameraCoordinator.SET_ENABLE_MASK(0x003); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); action: products; cameraCoordinator.ENABLED_MASK_PRM_SAVE(); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SET(True); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SAVE(); prmDb.PRM_SAVE_FILE(); action: ground_time; timeSync.TIME_SYNC($now_s, $now_us); MARK(871); action: restart; MARK(872); wait 40 s; cameraCoordinator.STOP_CAPTURE(); action: products; imageSender.SEND_BY_INDEX(RAW, 0x003, $seq, 0, 2); wait for imageSender.RequestDone (timeout 300 s); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SET(False); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SAVE(); cameraCoordinator.SET_ENABLE_MASK(0x000); cameraCoordinator.ENABLED_MASK_PRM_SAVE(); prmDb.PRM_SAVE_FILE(); action: ground_files; MARK(873).
 Window:    W1 = Marker(id=870) … Marker(id=871); R = Marker(id=871) … Marker(id=872) (reset window); W2 = Marker(id=872) … Marker(id=873)
 Pass rule: named checks declared in the integration test (test_L3_2).
@@ -114,7 +136,7 @@ ID:        L3-4
 Title:     Power-off during capture and transmit
 Purpose:   After the process is killed during capture and transmit, the incomplete product is gone at startup, the products ImageCatalog had recorded remain, the transmit does not resume, and capture-on-boot starts capture again.
 Covers:    REQ-CamMgr-012
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(880); cameraCoordinator.SET_ENABLE_MASK(0x001); cameraCoordinator.ENABLED_MASK_PRM_SAVE(); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SET(True); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SAVE(); prmDb.PRM_SAVE_FILE(); camera0.FRAME_RATE_PRM_SET(15.0); cameraCoordinator.START_CAPTURE(); wait 5 s; action: products; imageSender.SEND_BY_INDEX(RAW, 0x001, $seq, 0, 50); MARK(881); action: kill; action: restart; MARK(882); wait 40 s; cameraCoordinator.STOP_CAPTURE(); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SET(False); cameraCoordinator.CAPTURE_ON_BOOT_PRM_SAVE(); cameraCoordinator.SET_ENABLE_MASK(0x000); cameraCoordinator.ENABLED_MASK_PRM_SAVE(); prmDb.PRM_SAVE_FILE(); action: products; MARK(883).
 Window:    W1 = Marker(id=880) … Marker(id=881); R = Marker(id=881) … Marker(id=882) (reset window); W2 = Marker(id=882) … Marker(id=883)
 Pass rule: named checks declared in the integration test (test_L3_4).
@@ -136,22 +158,33 @@ ID:        L5-2
 Title:     Camera does not acknowledge or stays silent
 Purpose:   On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the other slot keeps its rate, and the next start recovers the slot.
 Covers:    REQ-CamMgr-017, REQ-CamMgr-018, REQ-CamMgr-021
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
 Procedure: MARK(900); cameraCoordinator.SET_ENABLE_MASK(0x009); camera0.ACK_TIMEOUT_PRM_SET(1); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); camera0.ACK_TIMEOUT_PRM_SET(1000); camera0.TRIGGER_MODE_PRM_SET(On); camera0.TRIGGER_SOURCE_PRM_SET(Line0); cameraCoordinator.START_CAPTURE(); wait 62 s; cameraCoordinator.STOP_CAPTURE(); camera0.TRIGGER_MODE_PRM_SET(Off); camera0.TRIGGER_SOURCE_PRM_SET(Software); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); action: products; MARK(901).
 Window:    Marker(id=900) … Marker(id=901)
 Pass rule: named checks declared in the integration test (test_L5_2).
 Evidence:  Requires: STD. Checks: event camera0.ControlFailed count == 1; event camera0.ImageTimeout count == 1; event cameraCoordinator.SlotFaulted(slot=0) count == 2; slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot 0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS.
 Planted faults:ack_timeout_long
 
+ID:        L5-9
+Title:     Delta 2: no camera on any slot
+Purpose:   With no camera on any slot the system starts and answers commands, and every enabled slot becomes faulted at capture start.
+Covers:    REQ-CamMgr-020, REQ-CamMgr-050
+Setup:     Normal bench restarted by the test with no simulator and the USB port of the camera of slot 0 unbound; window W2 restores the normal bench.
+Procedure: MARK(940); action: restart_no_camera_all; version.VERSION(ALL); cameraCoordinator.SET_ENABLE_MASK(0xFFF); cameraCoordinator.START_CAPTURE(); wait 15 s; cameraCoordinator.STOP_CAPTURE(); action: products; version.VERSION(ALL); MARK(941); action: restart; MARK(942).
+Window:    W1 = Marker(id=940) … Marker(id=941) (reset window); W2 = Marker(id=941) … Marker(id=942) (reset window)
+Pass rule: named checks declared in the integration test (test_L5_9).
+Evidence:  Requires: STD. Checks: W1: version.VERSION completed twice; W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI; W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each; W1: last(camera0.State) to last(camera11.State) == FAULTED; W1: event health.HLTH_PING_LATE count == 0; W1: cameraCoordinator.SlotStates: twelve slots FAULTED; W1: product files stored by slots == 0; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS.
+Planted faults:none_one_not_enabled
+
 ID:        L7-1
 Title:     Final state for independent check
-Purpose:   A last ten-slot sequence with automatic JPEG is stored, and its RAW products are received by index, byte-identical.
-Covers:    REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023
-Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-9 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
-Procedure: MARK(910); action: restart; MARK(911); action: provenance; jpegGenerator.AUTO_PRM_SET(True); cameraCoordinator.SET_ENABLE_MASK(0x3FF); camera0.FRAME_RATE_PRM_SET(3.0); cameraCoordinator.START_CAPTURE(); wait 20 s; cameraCoordinator.STOP_CAPTURE(); wait for jpegGenerator.Backlog == 0 (timeout 1800 s); jpegGenerator.AUTO_PRM_SET(False); camera0.FRAME_RATE_PRM_SET(1.0); action: products; imageSender.SEND_BY_INDEX(RAW, 0x3FF, $seq, 0, 1); wait for imageSender.RequestDone (timeout 600 s); action: simulator_logs; action: ground_files; action: ground_packets; action: memory_peak; MARK(912).
+Purpose:   A last twelve-slot sequence with automatic JPEG is stored, and its RAW products are received by index, byte-identical.
+Covers:    REQ-CamMgr-012, REQ-CamMgr-022, REQ-CamMgr-023, REQ-CamMgr-051
+Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
+Procedure: MARK(910); action: restart; MARK(911); action: provenance; jpegGenerator.AUTO_PRM_SET(True); cameraCoordinator.SET_ENABLE_MASK(0xFFF); camera0.FRAME_RATE_PRM_SET(3.0); cameraCoordinator.START_CAPTURE(); wait 20 s; cameraCoordinator.STOP_CAPTURE(); wait for jpegGenerator.Backlog == 0 (timeout 1800 s); jpegGenerator.AUTO_PRM_SET(False); camera0.FRAME_RATE_PRM_SET(1.0); action: products; imageSender.SEND_BY_INDEX(RAW, 0xFFF, $seq, 0, 1, 0); wait for imageSender.RequestDone (timeout 600 s); action: simulator_logs; action: ground_files; action: ground_packets; action: memory_peak; MARK(912).
 Window:    R = Marker(id=910) … Marker(id=911) (reset window); W = Marker(id=911) … Marker(id=912)
 Pass rule: named checks declared in the integration test (test_L7_1).
-Evidence:  Requires: STD; ground packet rows: no gap in the per-APID sequence counts since the test began. Checks: product files stored by slots == 10; slot 0 products in the first 20 s >= 57; provenance row: VmHWM of the flight software process <= 4000000000 bytes and oom_kill of its control group == 0, in every boot since the bench started; JPEG files + delta(jpegGenerator.Skipped) == RAW files of the sequence; event imageSender.RequestDone(sent=20, failed=0) count == 1; ground files == stored products of the selection, byte-identical; provenance row: NEEDED entries of the binary (readelf -d) are a subset of libusb-1.0, libstdc++, libgcc_s, libm, libc; provenance row: every library in /proc/<pid>/maps is one of those, the loader, the vdso, or in the ldd closure of libusb-1.0; every dictionary channel of the packet list has a ground sample; final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS.
+Evidence:  Requires: STD; ground packet rows: no gap in the per-APID sequence counts since the test began. Checks: product files stored by slots == 12; slot 0 products in the first 20 s >= 57; provenance row: VmHWM of the flight software process <= 4000000000 bytes and oom_kill of its control group == 0, in every boot since the bench started; JPEG files + delta(jpegGenerator.Skipped) == RAW files of the sequence; event imageSender.RequestDone(sent=24, failed=0) count == 1; ground files == stored products of the selection, byte-identical; provenance row: NEEDED entries of the binary (readelf -d) are a subset of libusb-1.0, libstdc++, libgcc_s, libm, libc; provenance row: every library in /proc/<pid>/maps is one of those, the loader, the vdso, or in the ldd closure of libusb-1.0; every dictionary channel of the packet list has a ground sample; final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS.
 Planted faults:final_one_slot_off
 
 ## 4 Traceability
@@ -169,14 +202,14 @@ Planted faults:final_one_slot_off
 | REQ-CamMgr-010 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-011 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-012 | L2-1, L3-2, L3-4, L7-1 + unit test |  |
-| REQ-CamMgr-013 | L2-1 + unit test | One system test: L2-1 checks the stop of ten slots; the unit tests cover the cases. |
+| REQ-CamMgr-013 | L2-1, L2-19 + unit test | L2-1 checks the stop of twelve slots, L2-19 the stop of two slots while ten go on; the unit tests cover the cases. |
 | REQ-CamMgr-014 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-015 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-016 | L2-1 + unit test | One system test: L2-1 reads the slot states before and after the stop. |
 | REQ-CamMgr-017 | L5-2 + unit test | One system test: L5-2. The ground cannot delay `AcquisitionStart` alone, so the time-out seen is that of the first control exchange (`ControlFailed`, project amendment A10); the `AcquisitionStart` case is a unit test. |
 | REQ-CamMgr-018 | L5-2 + unit test | One system test: L5-2 (trigger mode on, no trigger). |
 | REQ-CamMgr-019 | L5-1 + unit test | One system test: L5-1 (the simulator of slot 2 killed during capture). |
-| REQ-CamMgr-020 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-020 | L2-21, L5-9 + unit test | L2-21 (slots 10 and 11 without a simulator) and L5-9 (no camera on any slot, the USB3 slot included): `CameraOpenFailed` and the slot faulted. |
 | REQ-CamMgr-021 | L5-1, L5-2 + unit test |  |
 | REQ-CamMgr-022 | L0-2, L2-1, L7-1 + unit test |  |
 | REQ-CamMgr-023 | L7-1 + unit test | One system test: L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component). |
@@ -199,20 +232,25 @@ Planted faults:final_one_slot_off
 | REQ-CamMgr-040 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-041 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-042 | waived: inspection | Verified by unit test, component test or inspection in the SDD; no system test. |
-| REQ-CamMgr-043 | L2-1 + unit test | One system test: L2-1, stop answered within 2 s by all ten slots at the coordinator (the 1500 ms of one slot is the unit test). |
+| REQ-CamMgr-043 | L2-1, L2-19 + unit test | L2-1, stop answered within 2 s by all twelve slots at the coordinator; L2-19, by the two slots of a stop of selected slots (the 1500 ms of one slot is the unit test). |
 | REQ-CamMgr-044 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-045 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-046 | L3-2 + unit test | One system test: L3-2, first product within 30 s of the process start; the budget of waits is unit-tested and CM-3 measures the start time. |
 | REQ-CamMgr-047 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-048 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 | REQ-CamMgr-049 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-050 | L2-21, L5-9 + unit test | L2-21 and L5-9: the deployment starts and answers commands with slots that have no camera; the slot idle at startup is the unit test `UnfittedSlotStartup`. |
+| REQ-CamMgr-051 | L2-1, L7-1 + unit test | L2-1 and L7-1: slots 10 and 11 store products that carry their slot numbers. |
+| REQ-CamMgr-052 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
+| REQ-CamMgr-053 | waived: unit test (SDD section 9) | Verified by unit test, component test or inspection in the SDD; no system test. |
 
 ## 5 Metrics
 - L2-1: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s
 - L2-2: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s
+- L2-19: t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s
 
 ## 6 Fault menu
-Generated from `tests/planted_faults.py` planted fault declarations (`fth planted-faults-menu`): ack_timeout_long (stimulus; L5-2); final_one_slot_off (uut-state; L7-1); gain_three (stimulus; L2-6); mask_one_short (stimulus; L2-1); rate_four (stimulus; L2-2); rate_fourteen (stimulus; L2-3); saved_gain_one (stimulus; L3-1).
+Generated from `tests/planted_faults.py` planted fault declarations (`fth planted-faults-menu`): ack_timeout_long (stimulus; L5-2); final_one_slot_off (uut-state; L7-1); gain_three (stimulus; L2-6); mask_one_short (stimulus; L2-1); none_one_not_enabled (stimulus; L5-9); rate_four (stimulus; L2-2); rate_fourteen (stimulus; L2-3); saved_gain_one (stimulus; L3-1); stop_one_slot_only (stimulus; L2-19); unfitted_not_enabled (stimulus; L2-21).
 
 ## 7 Not covered
 - Two or more hardware cameras streaming at once: one camera streams on this bench.
@@ -223,3 +261,5 @@ Generated from `tests/planted_faults.py` planted fault declarations (`fth plante
 2. release lane — each test keeps the procedure and every check of the project's test of the same id, so a check of another component's behaviour in it (storage, transmission, JPEG) is kept and not weakened.
 3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.
 4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.
+5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; reported to the project campaign.
+6. designer, Delta 2 — the tick period of 100 ms is not judged by a test of its own in this plan: L5-2 judges the image timeout on the 10 Hz rate group (one `ImageTimeout` in a 62 s window with `IMAGE_TIMEOUT` 5000 ms), and the unit tests `ImageTimeoutAtTickPeriods` and `TickFloodWhileBusy` judge the tick count and the queue.

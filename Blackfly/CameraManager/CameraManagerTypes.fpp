@@ -63,7 +63,7 @@ module Blackfly {
 
   @ Metadata record of one image product
   struct ImageInfo {
-    slot: U8                   @< Camera slot, 0 to 9
+    slot: U8                   @< Camera slot, 0 to 11
     sequence: U32              @< Capture sequence number
     imageIndex: U32            @< Index of the image within the sequence, from 0
     captureTime: Fw.TimeValue  @< System time when the image trailer arrived
@@ -85,13 +85,13 @@ module Blackfly {
 
   @ State of one slot
   port SlotStatus(
-    slot: U8             @< Camera slot, 0 to 9
+    slot: U8             @< Camera slot, 0 to 11
     slotState: SlotState @< New state
   )
 
   @ One image product about to be handed to the data product writer (not yet on disk)
   port ImageStored(
-    slot: U8             @< Camera slot, 0 to 9
+    slot: U8             @< Camera slot, 0 to 11
     sequence: U32        @< Capture sequence number
     index: U32           @< Image index within the sequence
     captureTime: Fw.Time @< Capture time: the time tag of the product

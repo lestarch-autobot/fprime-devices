@@ -3,19 +3,19 @@ from fth.registry import planted_fault
 
 MASK = "cameraCoordinator.SET_ENABLE_MASK"
 INTERVAL = "per slot: mean capture interval within 5 percent of 1/rate"
-L2_1 = ["product files stored by slots == 10", "last(cameraCoordinator.EnabledMask) == 0x3FF",
-        "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it",
-        "every packet id of the packet list received, and no other id"]  # slot 9 never captures: no packet of its camera
-L7_1 = ["product files stored by slots == 10", "event imageSender.RequestDone(sent=20, failed=0) count == 1",
+L2_1 = ["product files stored by slots == 12", "last(cameraCoordinator.EnabledMask) == 0xFFF",
+        "cameraCoordinator.SlotStates: twelve slots CAPTURING before the stop and IDLE after it",
+        "every packet id of the packet list received, and no other id"]  # slot 11 never captures: no packet of its camera
+L7_1 = ["product files stored by slots == 12", "event imageSender.RequestDone(sent=24, failed=0) count == 1",
         "ground files == stored products of the selection, byte-identical",
         "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"]
 
 
 @planted_fault("mask_one_short", applies_to=["L2-1"], fails={"L2-1": L2_1},
-               cls="stimulus", mechanism="SET_ENABLE_MASK sent with bit 9 cleared")
+               cls="stimulus", mechanism="SET_ENABLE_MASK sent with bit 11 cleared")
 def mask_one_short(test_id, command_name, args):
     if command_name == MASK:
-        return [args[0] & 0x1FF]
+        return [args[0] & 0x7FF]
     return None
 
 
@@ -63,8 +63,44 @@ def ack_timeout_long(test_id, command_name, args):
 
 @planted_fault("final_one_slot_off", applies_to=["L7-1"], fails={"L7-1": L7_1},
                cls="uut-state", kind="insert",
-               mechanism="slot 9 disabled after the mask command, so the final sequence holds nine slots")
+               mechanism="slot 11 disabled after the mask command, so the final sequence holds eleven slots")
 def final_one_slot_off(test_id, command_name, args):
     if command_name == MASK:
-        return [(command_name, list(args)), ("cameraCoordinator.ENABLE_SLOT", [9, False])]
+        return [(command_name, list(args)), ("cameraCoordinator.ENABLE_SLOT", [11, False])]
+    return None
+
+
+L2_19 = ["slots 1 and 3: newest capture time <= t(STOP_SLOTS dispatched) + 2 s",
+         "cameraCoordinator.SlotStates: slots 1 and 3 IDLE within 2 s of STOP_SLOTS, the other ten CAPTURING until STOP_CAPTURE"]
+L2_21 = ["W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI",
+         "W1: event cameraCoordinator.SlotFaulted(slot=10) count == 1 and event cameraCoordinator.SlotFaulted(slot=11) count == 1",
+         "W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED",
+         "W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop"]
+L5_9 = ["W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI",
+        "W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each",
+        "W1: last(camera0.State) to last(camera11.State) == FAULTED",
+        "W1: cameraCoordinator.SlotStates: twelve slots FAULTED"]
+
+
+@planted_fault("stop_one_slot_only", applies_to=["L2-19"], fails={"L2-19": L2_19},
+               cls="stimulus", mechanism="cameraCoordinator.STOP_SLOTS sent with mask 0x002 instead of 0x00A, so slot 3 goes on capturing")
+def stop_one_slot_only(test_id, command_name, args):
+    if test_id == "L2-19" and command_name == "cameraCoordinator.STOP_SLOTS":
+        return [args[0] & 0x002]
+    return None
+
+
+@planted_fault("unfitted_not_enabled", applies_to=["L2-21"], fails={"L2-21": L2_21},
+               cls="stimulus", mechanism="SET_ENABLE_MASK sent with bits 10 and 11 cleared, so the slots without a camera are never started")
+def unfitted_not_enabled(test_id, command_name, args):
+    if test_id == "L2-21" and command_name == MASK:
+        return [args[0] & 0x3FF]
+    return None
+
+
+@planted_fault("none_one_not_enabled", applies_to=["L5-9"], fails={"L5-9": L5_9},
+               cls="stimulus", mechanism="SET_ENABLE_MASK sent with bit 0 cleared, so slot 0 is never started and is not faulted")
+def none_one_not_enabled(test_id, command_name, args):
+    if test_id == "L5-9" and command_name == MASK:
+        return [args[0] & 0xFFE]
     return None

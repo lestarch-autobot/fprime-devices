@@ -26,13 +26,13 @@
       ],
       "fails": {
         "L7-1": [
-          "product files stored by slots == 10",
-          "event imageSender.RequestDone(sent=20, failed=0) count == 1",
+          "product files stored by slots == 12",
+          "event imageSender.RequestDone(sent=24, failed=0) count == 1",
           "ground files == stored products of the selection, byte-identical",
           "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"
         ]
       },
-      "mechanism": "slot 9 disabled after the mask command, so the final sequence holds nine slots",
+      "mechanism": "slot 11 disabled after the mask command, so the final sequence holds eleven slots",
       "kind": "insert",
       "ripples_to": {}
     },
@@ -59,13 +59,31 @@
       ],
       "fails": {
         "L2-1": [
-          "product files stored by slots == 10",
-          "last(cameraCoordinator.EnabledMask) == 0x3FF",
-          "cameraCoordinator.SlotStates: ten slots CAPTURING before the stop and IDLE after it",
+          "product files stored by slots == 12",
+          "last(cameraCoordinator.EnabledMask) == 0xFFF",
+          "cameraCoordinator.SlotStates: twelve slots CAPTURING before the stop and IDLE after it",
           "every packet id of the packet list received, and no other id"
         ]
       },
-      "mechanism": "SET_ENABLE_MASK sent with bit 9 cleared",
+      "mechanism": "SET_ENABLE_MASK sent with bit 11 cleared",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "none_one_not_enabled",
+      "class": "stimulus",
+      "applies_to": [
+        "L5-9"
+      ],
+      "fails": {
+        "L5-9": [
+          "W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI",
+          "W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each",
+          "W1: last(camera0.State) to last(camera11.State) == FAULTED",
+          "W1: cameraCoordinator.SlotStates: twelve slots FAULTED"
+        ]
+      },
+      "mechanism": "SET_ENABLE_MASK sent with bit 0 cleared, so slot 0 is never started and is not faulted",
       "kind": "rewrite",
       "ripples_to": {}
     },
@@ -114,15 +132,52 @@
       "mechanism": "camera5.GAIN_PRM_SET sent with 1.0 instead of 3.0 before the save",
       "kind": "rewrite",
       "ripples_to": {}
+    },
+    {
+      "name": "stop_one_slot_only",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-19"
+      ],
+      "fails": {
+        "L2-19": [
+          "slots 1 and 3: newest capture time <= t(STOP_SLOTS dispatched) + 2 s",
+          "cameraCoordinator.SlotStates: slots 1 and 3 IDLE within 2 s of STOP_SLOTS, the other ten CAPTURING until STOP_CAPTURE"
+        ]
+      },
+      "mechanism": "cameraCoordinator.STOP_SLOTS sent with mask 0x002 instead of 0x00A, so slot 3 goes on capturing",
+      "kind": "rewrite",
+      "ripples_to": {}
+    },
+    {
+      "name": "unfitted_not_enabled",
+      "class": "stimulus",
+      "applies_to": [
+        "L2-21"
+      ],
+      "fails": {
+        "L2-21": [
+          "W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI",
+          "W1: event cameraCoordinator.SlotFaulted(slot=10) count == 1 and event cameraCoordinator.SlotFaulted(slot=11) count == 1",
+          "W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED",
+          "W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop"
+        ]
+      },
+      "mechanism": "SET_ENABLE_MASK sent with bits 10 and 11 cleared, so the slots without a camera are never started",
+      "kind": "rewrite",
+      "ripples_to": {}
     }
   ],
   "tests_covered": [
     "L2-1",
+    "L2-19",
     "L2-2",
+    "L2-21",
     "L2-3",
     "L2-6",
     "L3-1",
     "L5-2",
+    "L5-9",
     "L7-1"
   ]
 }
