@@ -29,7 +29,8 @@
           "product files stored by slots == 12",
           "event imageSender.RequestDone(sent=24, failed=0) count == 1",
           "ground files == stored products of the selection, byte-identical",
-          "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"
+          "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time",
+          "every dictionary channel of the packet list has a ground sample"
         ]
       },
       "mechanism": "slot 11 disabled after the mask command, so the final sequence holds eleven slots",

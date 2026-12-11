@@ -8,7 +8,8 @@ L2_1 = ["product files stored by slots == 12", "last(cameraCoordinator.EnabledMa
         "every packet id of the packet list received, and no other id"]  # slot 11 never captures: no packet of its camera
 L7_1 = ["product files stored by slots == 12", "event imageSender.RequestDone(sent=24, failed=0) count == 1",
         "ground files == stored products of the selection, byte-identical",
-        "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time"]
+        "final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time",
+        "every dictionary channel of the packet list has a ground sample"]  # slot 11 never captures after the restart
 
 
 @planted_fault("mask_one_short", applies_to=["L2-1"], fails={"L2-1": L2_1},

@@ -110,7 +110,7 @@
   "REQ-CamMgr-007": {
    "tests": [],
    "verification": "unit test (SDD section 9)",
-   "note": "One system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`."
+   "note": "No system test: L2-6 sets the values while capture is stopped; the set during a sequence is the unit test `ParameterDuringCapture`."
   },
   "REQ-CamMgr-008": {
    "tests": [
@@ -165,31 +165,34 @@
   },
   "REQ-CamMgr-016": {
    "tests": [
-    "L2-1"
+    "L2-1",
+    "L2-19",
+    "L2-21",
+    "L5-9"
    ],
-   "verification": "L2-1 + unit test",
-   "note": "One system test: L2-1 reads the slot states before and after the stop."
+   "verification": "L2-1, L2-19, L2-21, L5-9 + unit test",
+   "note": "L2-1 reads the slot states before and after the stop, L2-19 after a stop of two slots, L2-21 and L5-9 the faulted state of slots without a camera."
   },
   "REQ-CamMgr-017": {
    "tests": [
     "L5-2"
    ],
-   "verification": "L5-2 + unit test",
-   "note": "One system test: L5-2. The ground cannot delay `AcquisitionStart` alone, so the time-out seen is that of the first control exchange (`ControlFailed`, project amendment A10); the `AcquisitionStart` case is a unit test."
+   "verification": "unit test (SDD section 9)",
+   "note": "Waiver of the second system test: a start that is not acknowledged can be made on this bench by `ACK_TIMEOUT` of 1 ms only, which is L5-2 (supplementary evidence). The ground cannot delay `AcquisitionStart` alone, so the time-out seen is that of the first control exchange (`ControlFailed`, project amendment A10); the `AcquisitionStart` case is a unit test."
   },
   "REQ-CamMgr-018": {
    "tests": [
     "L5-2"
    ],
-   "verification": "L5-2 + unit test",
-   "note": "One system test: L5-2 (trigger mode on, no trigger)."
+   "verification": "unit test (SDD section 9)",
+   "note": "Waiver of the second system test: a stream with no image can be made on this bench by trigger mode without a trigger only, which is L5-2 (supplementary evidence, with the time of the fault); the tick counts are the unit tests `ImageTimeoutAtTickPeriods` and `TicksBeforeArmNotCounted`."
   },
   "REQ-CamMgr-019": {
    "tests": [
     "L5-1"
    ],
-   "verification": "L5-1 + unit test",
-   "note": "One system test: L5-1 (the simulator of slot 2 killed during capture)."
+   "verification": "unit test (SDD section 9)",
+   "note": "Waiver of the second system test: a disconnect during capture is made by killing a simulator, which is L5-1 (supplementary evidence); the camera of slot 0 is not unplugged in a run. Read errors are unit tests."
   },
   "REQ-CamMgr-020": {
    "tests": [
@@ -220,8 +223,8 @@
    "tests": [
     "L7-1"
    ],
-   "verification": "L7-1 + unit test",
-   "note": "One system test: L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component)."
+   "verification": "unit test (SDD section 9)",
+   "note": "Waiver of the second system test: byte equality needs the image the simulator made, which the final-state check of L7-1 alone regenerates (supplementary evidence). L7-1 compares each transmitted simulator product with the image the simulator made; L2-3 checks size and format of every product of the camera; byte equality at the component is CM-2 (test/component)."
   },
   "REQ-CamMgr-024": {
    "tests": [],
@@ -278,7 +281,7 @@
     "L2-2",
     "L2-3"
    ],
-   "verification": "L2-2, L2-3 + unit test",
+   "verification": "L2-2, L2-3",
    "note": ""
   },
   "REQ-CamMgr-035": {
@@ -341,10 +344,11 @@
   },
   "REQ-CamMgr-046": {
    "tests": [
+    "L2-21",
     "L3-2"
    ],
-   "verification": "L3-2 + unit test",
-   "note": "One system test: L3-2, first product within 30 s of the process start; the budget of waits is unit-tested and CM-3 measures the start time."
+   "verification": "L2-21, L3-2 + unit test",
+   "note": "L3-2, first product within 30 s of the process start; L2-21, capturing and faulted reports of twelve slots after one start; the budget of waits is unit-tested and CM-3 measures the start time."
   },
   "REQ-CamMgr-047": {
    "tests": [],
@@ -359,7 +363,7 @@
   "REQ-CamMgr-049": {
    "tests": [],
    "verification": "unit test (SDD section 9)",
-   "note": "Verified by unit test, component test or inspection in the SDD; no system test."
+   "note": "Integration test CM-3 (test/component): a ping answered within 1500 ms during a failed USB3 open; no system test times one slot."
   },
   "REQ-CamMgr-050": {
    "tests": [
@@ -386,6 +390,16 @@
    "tests": [],
    "verification": "unit test (SDD section 9)",
    "note": "Verified by unit test, component test or inspection in the SDD; no system test."
+  },
+  "REQ-CamMgr-054": {
+   "tests": [],
+   "verification": "unit test (SDD section 9)",
+   "note": "Verified by unit test, component test or inspection in the SDD; no system test."
+  },
+  "REQ-CamMgr-055": {
+   "tests": [],
+   "verification": "unit test (SDD section 9)",
+   "note": "Integration test CM-3 (test/component) and unit test `OpenWaitBounded`; on the bench a failed open returns at once, so no system test reaches the wait limit."
   }
  },
  "not_covered": [
@@ -398,7 +412,8 @@
   "3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.",
   "4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.",
   "5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; reported to the project campaign.",
-  "6. designer, Delta 2 — the tick period of 100 ms is not judged by a test of its own in this plan: L5-2 judges the image timeout on the 10 Hz rate group (one `ImageTimeout` in a 62 s window with `IMAGE_TIMEOUT` 5000 ms), and the unit tests `ImageTimeoutAtTickPeriods` and `TickFloodWhileBusy` judge the tick count and the queue."
+  "6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 5.0 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.",
+  "7. designer, Delta 2, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails."
  ],
  "tests": [
   {
@@ -522,7 +537,16 @@
    "metrics": [
     "t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 s"
    ],
-   "rationale": [],
+   "rationale": [
+    {
+     "pred": "per slot: image indexes 0..n-1 with no gap",
+     "text": "The twelve rates are those of the project's test of this id and sum to 17.6 images/s, 431 MB/s. No measured write rate of the store with twelve slots exists (SSDD red flag \"Twelve slots: memory and storage rate\"); a gap that comes from the store and not from CameraManager would show as `ImagesDropped` of the slot, and is reported to the project campaign as a risk of this test."
+    },
+    {
+     "pred": "every packet id of the packet list received, and no other id",
+     "text": "Judged over the window W of this test only, so the result does not depend on the tests run before it."
+    }
+   ],
    "knobs": [
     "mask_one_short"
    ],
@@ -657,6 +681,7 @@
    "purpose": "A stop of selected slots ends capture on those slots within 2 s while the other slots keep their rates and indexes.",
    "covers": [
     "REQ-CamMgr-013",
+    "REQ-CamMgr-016",
     "REQ-CamMgr-043"
    ],
    "setup": "Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.",
@@ -705,7 +730,9 @@
    "title": "Delta 2: twelve slots enabled, ten cameras",
    "purpose": "With no camera on slots 10 and 11 the system starts, the two slots become faulted at capture start and the ten others keep their rates and indexes.",
    "covers": [
+    "REQ-CamMgr-016",
     "REQ-CamMgr-020",
+    "REQ-CamMgr-046",
     "REQ-CamMgr-050"
    ],
    "setup": "Normal bench restarted by the test without the simulators of slots 10 and 11; window W2 restores the normal bench.",
@@ -726,6 +753,7 @@
     "camera10.FRAME_RATE_PRM_SET(1.0)",
     "camera11.FRAME_RATE_PRM_SET(1.0)",
     "cameraCoordinator.SET_ENABLE_MASK(0xFFF)",
+    "bracket (2 Health samples)",
     "cameraCoordinator.START_CAPTURE()",
     "wait 62 s",
     "cameraCoordinator.STOP_CAPTURE()",
@@ -758,7 +786,7 @@
    "knobs": [
     "unfitted_not_enabled"
    ],
-   "evidence": "Requires: STD. Checks: W1: version.VERSION completed; W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI; W1: event cameraCoordinator.SlotFaulted(slot=10) count == 1 and event cameraCoordinator.SlotFaulted(slot=11) count == 1; W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED; W1: event camera10.CaptureStarted count == 0 and event camera11.CaptureStarted count == 0; W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop; W1: product files stored by slots == 10; W1: per slot: mean capture interval within 5 percent of 1/rate; W1: per slot: image indexes 0..n-1 with no gap; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS."
+   "evidence": "Requires: STD. Checks: W1: cameraCoordinator.SlotStates before START_CAPTURE: twelve slots IDLE; W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 0 before START_CAPTURE dispatched; W1: version.VERSION completed; W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI; W1: event cameraCoordinator.SlotFaulted(slot=10) count == 1 and event cameraCoordinator.SlotFaulted(slot=11) count == 1; W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED; W1: event camera10.CaptureStarted count == 0 and event camera11.CaptureStarted count == 0; W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop; W1: product files stored by slots == 10; W1: per slot: mean capture interval within 5 percent of 1/rate; W1: per slot: image indexes 0..n-1 with no gap; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS."
   },
   {
    "id": "L3-1",
@@ -1005,7 +1033,7 @@
   {
    "id": "L5-2",
    "title": "Camera does not acknowledge or stays silent",
-   "purpose": "On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the other slot keeps its rate, and the next start recovers the slot.",
+   "purpose": "On the USB3 slot a start not acknowledged in time and a stream with no image each fault the slot with a warning, the second 5.0 to 5.3 s after the start, the other slot keeps its rate, and the next start recovers the slot.",
    "covers": [
     "REQ-CamMgr-017",
     "REQ-CamMgr-018",
@@ -1046,18 +1074,23 @@
     {
      "pred": "event camera0.ControlFailed count == 1",
      "text": "`ACK_TIMEOUT` is set to 1 ms, shorter than any answer of the camera, so the first control exchange of the start (step FIXED, before `AcquisitionStart`) times out: CameraManager reports that as `ControlFailed` with status TIMEOUT and faults the slot (amendment A10; `CaptureStartNotAcknowledged` is raised for the `AcquisitionStart` write alone, which the ground cannot delay by itself). Line0 has no signal on this bench."
+    },
+    {
+     "pred": "t(event camera0.ImageTimeout) - t(event camera0.CaptureStarted of the second sequence) within [5.0, 5.3] s",
+     "text": "`IMAGE_TIMEOUT` is 5000 ms and the deployment ticks the camera managers every 100 ms: the fault is raised by tick 51 after the `ARM` step, 5.0 to 5.1 s after `CaptureStarted` (SDD 3.12); 0.2 s is allowed for the time between `CaptureStarted` and the `ARM` step and for late ticks. A timeout counted at a wrong tick period (0.5 s or 50 s) fails. Both times are the event time tags of the flight software."
     }
    ],
    "knobs": [
     "ack_timeout_long"
    ],
-   "evidence": "Requires: STD. Checks: event camera0.ControlFailed count == 1; event camera0.ImageTimeout count == 1; event cameraCoordinator.SlotFaulted(slot=0) count == 2; slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot 0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS."
+   "evidence": "Requires: STD. Checks: event camera0.ControlFailed count == 1; event camera0.ImageTimeout count == 1; t(event camera0.ImageTimeout) - t(event camera0.CaptureStarted of the second sequence) within [5.0, 5.3] s; event cameraCoordinator.SlotFaulted(slot=0) count == 2; slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot 0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS."
   },
   {
    "id": "L5-9",
    "title": "Delta 2: no camera on any slot",
    "purpose": "With no camera on any slot the system starts and answers commands, and every enabled slot becomes faulted at capture start.",
    "covers": [
+    "REQ-CamMgr-016",
     "REQ-CamMgr-020",
     "REQ-CamMgr-050"
    ],
@@ -1067,6 +1100,7 @@
     "action: restart_no_camera_all",
     "version.VERSION(ALL)",
     "cameraCoordinator.SET_ENABLE_MASK(0xFFF)",
+    "bracket (2 Health samples)",
     "cameraCoordinator.START_CAPTURE()",
     "wait 15 s",
     "cameraCoordinator.STOP_CAPTURE()",
@@ -1095,12 +1129,16 @@
     {
      "pred": "W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI",
      "text": "As L2-21: `CameraOpenFailed` stands for the `SlotFaulted` the project's test names on the camera instances. Slot 0 is a USB3 slot with no device of its serial on the bus; the eleven others are socket slots with no far end."
+    },
+    {
+     "pred": "W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each",
+     "text": "The wait of 15 s after the start: a socket open fails within 1 s and a USB3 open is given up after `OPEN_WAIT_MAX_MS`, 1000 ms (SDD 3.2, 3.11), so every slot has reported within 1.5 s; 15 s leaves the coordinator and the ground link ten times that."
     }
    ],
    "knobs": [
     "none_one_not_enabled"
    ],
-   "evidence": "Requires: STD. Checks: W1: version.VERSION completed twice; W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI; W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each; W1: last(camera0.State) to last(camera11.State) == FAULTED; W1: event health.HLTH_PING_LATE count == 0; W1: cameraCoordinator.SlotStates: twelve slots FAULTED; W1: product files stored by slots == 0; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS."
+   "evidence": "Requires: STD. Checks: W1: cameraCoordinator.SlotStates before START_CAPTURE: twelve slots IDLE; W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 0 before START_CAPTURE dispatched; W1: version.VERSION completed twice; W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI; W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each; W1: last(camera0.State) to last(camera11.State) == FAULTED; W1: event health.HLTH_PING_LATE count == 0; W1: cameraCoordinator.SlotStates: twelve slots FAULTED; W1: product files stored by slots == 0; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS."
   },
   {
    "id": "L7-1",
@@ -1120,7 +1158,7 @@
     "action: provenance",
     "jpegGenerator.AUTO_PRM_SET(True)",
     "cameraCoordinator.SET_ENABLE_MASK(0xFFF)",
-    "camera0.FRAME_RATE_PRM_SET(3.0)",
+    "camera0.FRAME_RATE_PRM_SET(1.0)",
     "cameraCoordinator.START_CAPTURE()",
     "wait 20 s",
     "cameraCoordinator.STOP_CAPTURE()",
@@ -1153,14 +1191,14 @@
    "metrics": [],
    "rationale": [
     {
-     "pred": "slot 0 products in the first 20 s >= 57",
-     "text": "3 frames/s x 20 s less 5 percent (amendment A17: the load of this test is 12 images/s, 294 MB/s, at or below 300 MB/s; the full rate of one slot is L2-3)."
+     "pred": "slot 0 products in the first 20 s >= 19",
+     "text": "1 frame/s x 20 s less 5 percent. Every slot runs at 1 frame/s, so the load of this test is 12 images/s of 24.5 MB, 294 MB/s, at or below the 300 MB/s of the project's amendment A17. The project's test of this id keeps slot 0 at 3 frames/s, which with twelve slots is 14 images/s, 343 MB/s, above that figure; the component plan does not take that load, and the full rate of one slot is L2-3."
     }
    ],
    "knobs": [
     "final_one_slot_off"
    ],
-   "evidence": "Requires: STD; ground packet rows: no gap in the per-APID sequence counts since the test began. Checks: product files stored by slots == 12; slot 0 products in the first 20 s >= 57; provenance row: VmHWM of the flight software process <= 4000000000 bytes and oom_kill of its control group == 0, in every boot since the bench started; JPEG files + delta(jpegGenerator.Skipped) == RAW files of the sequence; event imageSender.RequestDone(sent=24, failed=0) count == 1; ground files == stored products of the selection, byte-identical; provenance row: NEEDED entries of the binary (readelf -d) are a subset of libusb-1.0, libstdc++, libgcc_s, libm, libc; provenance row: every library in /proc/<pid>/maps is one of those, the loader, the vdso, or in the ldd closure of libusb-1.0; every dictionary channel of the packet list has a ground sample; final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS."
+   "evidence": "Requires: STD; ground packet rows: no gap in the per-APID sequence counts since the test began. Checks: product files stored by slots == 12; slot 0 products in the first 20 s >= 19; provenance row: VmHWM of the flight software process <= 4000000000 bytes and oom_kill of its control group == 0, in every boot since the bench started; JPEG files + delta(jpegGenerator.Skipped) == RAW files of the sequence; event imageSender.RequestDone(sent=24, failed=0) count == 1; ground files == stored products of the selection, byte-identical; provenance row: NEEDED entries of the binary (readelf -d) are a subset of libusb-1.0, libstdc++, libgcc_s, libm, libc; provenance row: every library in /proc/<pid>/maps is one of those, the loader, the vdso, or in the ldd closure of libusb-1.0; every dictionary channel of the packet list has a ground sample; final state: each sent simulator product equals the image regenerated from its slot, index and simulator-log time; each restart window: the flight software booted once in this window; each other window without a check of its own: no command of this window answered with an error; event cmdDisp.OpCodeError count == 0; ABS."
   }
  ]
 }
