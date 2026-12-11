@@ -397,7 +397,7 @@ The gate did not approve at 0b4367c and asked for one revision pass. fprime-devi
 | R-17 | `MAX_SLOT` 11: as designed. |
 | R-18 | no change: the model holds no stand-in of an `Ldc` type; its shared types are `Blackfly` types of its own (R-1). The model is checked with the project's `docs/design-record/sketch/check.sh`. |
 | R-19, R-20 | CameraManager is not a critical component and gets no `stopIn`. SDD section 7: the shutdown command does not end the process and does not reach `stopReader`; row for a camera switched off while idle. |
-| R-21 | queue size 32 set by the project: closes D2-1. |
+| R-21 | queue size 32 set by the project: closes D2-1 once the topology carries it (`sketch/Capture.fpp` still has `queue size 10` at f65568f). |
 | R-22 | the limit of four capture requests per 1500 ms is the coordinator's: closes D2-7; `captureIn` unchanged. |
 | R-31 | no `NOT_FOUND` (closes the disagreement jpl:DR-4.4.6.4); `IMAGE_TIMEOUT` in ms; P1 to P4 accepted. The project corrects L2-21 and L5-9 and allocates REQ-LDC-112: closes D2-2, D2-3, D2-6 once done (not yet in `test/system/plan.json` and `allocation.md` at f65568f). |
 
