@@ -476,15 +476,16 @@ Both wait for the camera in slot 0 on the bench. The baseline is `d3`; the eight
 - Could fix taken: C-03 (README), C-04 (the known-answer tests fail, not skip, outside the project clone or without `fth`), C-07 (DISABLED case), C-08 (tool revision above), C-09 (regenerated from 7bf57d1). Declined, plan matter of the approved plan, decided not asked: C-01 (lower limit 4.9 s of L5-2; the unit tests hold the tick-N defect), C-02 (REQ-CamMgr-050 judged on `CameraOpenFailed` only), C-05 (L5-2 does not set `IMAGE_TIMEOUT`; it is the project's test function), C-06 (fault bodies that do not test `test_id`; the plugin applies a fault to its drawn test only).
 
 - Round 2 (277bb88) [V]: pass with must fix; M-02, M-03, M-04 fixed, nothing broken; acceptable as "ready for bench". Open: M-01 (the two vectors, bench) and M-05, new: the checker accepted a baseline with failed tests. Fixed: a baseline test that is not PASS refuses the baseline, so the stored one (L3-2, L5-1, L5-2 FAIL off the bench) is refused and the checker stays at exit 1 until the bench baseline passes fifteen of fifteen. The reviewer's objection to "the simulator skips": answered with the simulator log above.
-- Gates before any seed or draw, on the bench: baseline 15 of 15 PASS; `ack_timeout_long` and `rate_fourteen` accepted, `check_vectors.py` exit 0; the cause of the late frames at 14 frames/s settled.
+- Round 3 (1710f4d) [V]: pass with must fix, ready for bench; the review bound is used. M-05 fixed. Open: M-01, bench only (below). New could fix, declined: C-13, `check_vectors.py <name>` exits 0 beside a refused baseline; only the run without names is the gate. The reviewer could not see the simulator log; the frames it names are the block ids missing in the stored record.
+- Gates before any seed or draw, on the bench: baseline 15 of 15 PASS; the ten vectors recorded there against that baseline (the eight of the development machine are replaced), `check_vectors.py` exit 0; the cause of the late frames at 14 frames/s settled.
 
 ### Checklist and close-out
 
 Implementation stage carried forward unchanged (52 YES, 13 NO, 3 N/A, 5 UNCHECKED); no close-out pass in this lane.
 
-### Needs the bench (about 150 minutes) [I for the minutes]
+### Needs the bench (about 180 minutes) [I for the minutes]
 
-Build and capped dry run of the fifteen tests (45 min); L5-2, L3-2 and L5-1 on the camera and the fault bench (in the dry run); the baseline and the vectors `ack_timeout_long` and `rate_fourteen`, with the cause of the late frames at 14 frames/s (15 min); CM-1 to CM-3, the open time of the fitted camera against `OPEN_WAIT_MAX_MS` 1000 ms and the twelve-instance load under the flight limits (30 min); rehearsal with a throwaway seed: draw, run, audit, unseal (60 min).
+Build and capped dry run of the fifteen tests (45 min); L5-2, L3-2 and L5-1 on the camera and the fault bench (in the dry run); the ten vectors against the bench baseline, with the cause of the late frames at 14 frames/s (45 min); CM-1 to CM-3, the open time of the fitted camera against `OPEN_WAIT_MAX_MS` 1000 ms and the twelve-instance load under the flight limits (30 min); rehearsal with a throwaway seed: draw, run, audit, unseal (60 min).
 
 ### Commands for the project (not run here)
 
@@ -502,5 +503,7 @@ fth deliver --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fpri
   --dictionary uut/build-artifacts/Linux/Ldc_Deployment/dict/LdcTopologyDictionary.json \
   --ut-coverage uut/lib/fprime-devices/Blackfly/CameraManager/docs/coverage --dev-evidence dev-evidence -o rfr-input
 ```
+
+The project branch moved again after the package was generated (`system-harness-final` 909aaca: `tests/ldc.py`, L2-24, L5-4, L5-8, none a test of this plan). At the freeze the package is regenerated on the frozen project head (`python3 gen_plan.py`, `fth planted-faults-menu`, `fth render-plan`), which the known-answer test `test_helper_is_the_projects` enforces.
 
 Bench state: not touched in this section.
