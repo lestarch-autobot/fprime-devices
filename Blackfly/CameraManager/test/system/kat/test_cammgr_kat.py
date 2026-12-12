@@ -23,6 +23,16 @@ import cammgr  # noqa: E402
 import names  # noqa: E402
 from record import BASE, Ctx, Window, holds  # noqa: E402
 
+
+def keyed(window, epoch=1):
+    """The ordering key `t` of the exported record on every row of a hand-built window (one boot)."""
+    for row in window.ev + [r for rows in window.samples.values() for r in rows]:
+        row.epoch, row.t = epoch, epoch * 1e6 + row.fsw
+    for rows in window.samples.values():
+        for row in rows:
+            del row.recv  # a channel row of the exported record has no receive time
+    return window
+
 GEN = runpy.run_path(str(SYSTEM / "gen_plan.py"), run_name="gen_plan")
 IDLE, FAULTED = ["IDLE"] * 12, ["FAULTED"] * 12
 
@@ -79,7 +89,7 @@ def started(states=IDLE, early=None, late=False):
         w.s("cameraCoordinator.SlotStates", str(states), 0.5)
     if not late:
         w.c("START_CAPTURE")
-    return w
+    return keyed(w)
 
 
 def test_idle_before_start():
@@ -88,8 +98,11 @@ def test_idle_before_start():
     assert not holds(cammgr.idle_before_start()(Ctx(started(None))))                       # only the sample before the mask
     assert not holds(cammgr.idle_before_start()(Ctx(started(late=True))))                  # the sample came after the start
     old = started()
-    old.samples["cameraCoordinator.SlotStates"][0].fsw = -5.0                              # a sample of the boot before
+    old.samples["cameraCoordinator.SlotStates"][0].fsw = 0.15                              # a sample of the boot before:
+    old.samples["cameraCoordinator.SlotStates"][0].value = str(IDLE)                       # flight time in range, epoch not
     old.samples["cameraCoordinator.SlotStates"].pop()
+    first = old.samples["cameraCoordinator.SlotStates"][0]
+    first.epoch, first.t = 0, first.fsw
     assert not holds(cammgr.idle_before_start()(Ctx(old)))
 
 

@@ -37,9 +37,10 @@ def replay(vdir, meta):
                 "--fth-dry-run", "--fth-allow-partial", f"--fth-replay-record={vdir / 'record'}",
                 f"--junitxml={junit}", "-o", "junit_family=xunit1", "-p", "no:cacheprovider"]
         args += [f"--fth-plant={test}={fault}" for test, fault in meta.get("plant", {}).items()]
-        names = ["test_" + t.replace("-", "_") for t in meta.get("tests", [])]
+        # the order of the plan, which is the order of the run: the replay takes the recorded commands in sequence
+        names = ["test_" + t.replace("-", "_") for t in meta.get("tests") or load_plan(SYSTEM / "plan.json").test_ids]
         args += pytest_isolation_args(SYSTEM / "tests")
-        args += [f"{SYSTEM / 'tests' / (n + '.py')}::{n}" for n in names] or [str(SYSTEM / "tests")]
+        args += [f"{SYSTEM / 'tests' / (n + '.py')}::{n}" for n in names]
         env = dict(pytest_clean_env(), PYTHONPATH=str(Path(fth.__file__).resolve().parents[1]),  # fth only
                    LDC_PROFILE=meta.get("profile", "full"))
         run = subprocess.run(args, cwd=td, capture_output=True, text=True, env=env)

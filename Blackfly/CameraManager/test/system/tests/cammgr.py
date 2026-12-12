@@ -7,11 +7,12 @@ import names
 
 
 def idle_before_start(w=None):
-    """The last SlotStates sample between the dispatch of SET_ENABLE_MASK and of START_CAPTURE: twelve slots IDLE."""
+    """The last SlotStates sample between the dispatch of SET_ENABLE_MASK and of START_CAPTURE (ordering key `t` of
+    the record: boot epoch, then flight time): twelve slots IDLE."""
     def fn(h):
         window = ldc.win(h, w)
         mask, start = ldc.dispatch_time(window, "SET_ENABLE_MASK"), ldc.dispatch_time(window, "START_CAPTURE", 0)
-        rows = [ldc.states(r) for r in window.channel("cameraCoordinator.SlotStates") if r.recv >= mask.recv and r.fsw < start.fsw]
+        rows = [ldc.states(r) for r in window.channel("cameraCoordinator.SlotStates") if mask.t <= r.t < start.t]
         if not rows or len(rows[-1]) != ldc.SLOTS:
             return False, "no sample between the mask and the start"
         return all(state == "IDLE" for state in rows[-1]), f"before the start {rows[-1]}"
