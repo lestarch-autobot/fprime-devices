@@ -37,6 +37,7 @@ DisconnectDuringCapture
 OpenFailure
 FaultedUntilStart
 IdentityMismatch
+ManifestEntryReadWhole
 ImageProduct
 ImageMetadata
 CaptureTime
@@ -86,3 +87,13 @@ StartAbandonedReaderBusy
 GeometryNotRead
 DropsHoldTimeout
 SocketConnectBounded
+ImageTimeoutAtTickPeriods
+TicksBeforeArmNotCounted
+StartIndependentOfTicks
+TickFloodWhileBusy
+OpenWaitBounded
+ConfigureAsserts
+UnfittedSlotStartup
+UnfittedSlotStart
+CameraLostWhileIdle
+SlotRange

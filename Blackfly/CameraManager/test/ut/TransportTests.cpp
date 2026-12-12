@@ -776,6 +776,113 @@ void CameraManagerTester::SocketCapture() {
     other.component.stopReader();
 }
 
+void CameraManagerTester::UnfittedSlotStartup() {
+    // A socket path nobody listens on, and a USB serial string no device carries
+    UsbFixture usb;
+    UsbTransport transport;
+    transport.setup("99999999", SCRIPTED_USB);
+    const std::string path = this->traceDirectory + "/peer.sock";
+    for (U32 i = 0; i < 2; i++) {
+        CameraManagerTester other(false);
+        if (i == 0) {
+            other.component.configure(SLOT, Backend::SOCKET, path.c_str(), other.traceDirectory.c_str(), TICK_MS,
+                                      MAX_PAYLOAD);
+        } else {
+            other.component.configureWithTransport(SLOT, Backend::USB3, transport, other.traceDirectory.c_str(),
+                                                   TICK_MS, MAX_PAYLOAD);
+        }
+        ASSERT_EQ(other.state(), SlotState::IDLE);
+        ASSERT_EQ(other.eventsSize, 0u);
+        ASSERT_EQ(other.fromPortHistory_statusOut->size(), 0u);
+        ASSERT_EQ(usb.script.opened, 0u);
+        ASSERT_FALSE(other.component.m_transport->isOpen());
+        // Answered as by an idle slot
+        other.tick(3);
+        ASSERT_EQ(other.tlmHistory_State->at(other.tlmHistory_State->size() - 1).arg, SlotState::IDLE);
+        ASSERT_EQ(other.eventsSize, 0u);
+        other.invoke_to_pingIn(0, 0x31);
+        other.requestStop();
+        ASSERT_EQ(other.fromPortHistory_pingOut->size(), 1u);
+        ASSERT_EQ(other.eventHistory_CaptureStopIgnored->size(), 1u);
+        ASSERT_EQ(other.eventHistory_CaptureStopIgnored->at(0).slotState, SlotState::IDLE);
+        other.sendCmd_DUMP_CONTROL_TRACE(TEST_INSTANCE_ID, 9);
+        other.dispatchAll();
+        ASSERT_EQ(other.cmdResponseHistory->size(), 1u);
+        ASSERT_EQ(other.cmdResponseHistory->at(0).response, Fw::CmdResponse::OK);
+        ASSERT_EQ(other.fromPortHistory_statusOut->size(), 0u);
+        ASSERT_EQ(usb.script.opened, 0u);
+        ASSERT_FALSE(other.component.m_transport->isOpen());
+        other.component.stopReader();
+    }
+}
+
+void CameraManagerTester::UnfittedSlotStart() {
+    UsbFixture usb;
+    UsbTransport transport;
+    transport.setup("99999999", SCRIPTED_USB);
+    const std::string path = this->traceDirectory + "/peer.sock";
+    for (U32 i = 0; i < 2; i++) {
+        const Backend::T backend = (i == 0) ? Backend::SOCKET : Backend::USB3;
+        CameraManagerTester other(false);
+        if (i == 0) {
+            other.component.configure(SLOT, Backend::SOCKET, path.c_str(), other.traceDirectory.c_str(), TICK_MS,
+                                      MAX_PAYLOAD);
+        } else {
+            other.component.configureWithTransport(SLOT, Backend::USB3, transport, other.traceDirectory.c_str(),
+                                                   TICK_MS, MAX_PAYLOAD);
+        }
+        // Two starts with no camera: each faults the slot, and only reports
+        for (U32 start = 1; start <= 2; start++) {
+            other.requestStart(start);
+            other.expectFaulted();
+            ASSERT_EQ(other.eventHistory_CameraOpenFailed->size(), start);
+            ASSERT_EQ(other.eventHistory_CameraOpenFailed->at(start - 1).backend, backend);
+            ASSERT_EQ(other.eventsSize, start);
+            ASSERT_EQ(other.productSendHistory->size(), 0u);
+            ASSERT_EQ(other.productRequestHistory->size(), 0u);
+        }
+        if (i == 0) {
+            // The far end appears: the next start captures
+            Peer peer(this->traceDirectory);
+            ASSERT_EQ(peer.path, path);
+            other.seedCamera(other.camera);
+            ASSERT_EQ(other.camera.open(), TransportStatus::OK);
+            std::atomic<bool> running{true};
+            std::thread bridge([&]() {
+                peer.accepted();
+                while (running) {
+                    Record record;
+                    if ((not peer.receive(record, 20)) || (record.channel != SocketTransport::CONTROL) ||
+                        (record.kind != SocketTransport::DATA)) {
+                        continue;
+                    }
+                    (void)other.camera.controlWrite(record.payload.data(), static_cast<U32>(record.payload.size()));
+                    U8 ack[Cfg::CONTROL_TRANSFER_MAX];
+                    U32 length = 0;
+                    U32 waited = 0;
+                    if (other.camera.controlRead(ack, sizeof ack, 1000, length, waited) == TransportStatus::OK) {
+                        peer.send(SocketTransport::CONTROL, SocketTransport::DATA, std::vector<U8>(ack, ack + length));
+                    }
+                }
+            });
+            other.requestStart(3);
+            running = false;
+            bridge.join();
+            ASSERT_EQ(other.state(), SlotState::CAPTURING);
+            ASSERT_EQ(other.eventHistory_CameraOpenFailed->size(), 2u);
+            other.requestStop();
+            other.component.stopReader();
+        } else {
+            // The device is listed: the next start opens it (its exchanges are those of UsbControl)
+            usb.script.devices.push_back({0x1E10, 0x4000, "99999999"});
+            other.requestStart(3);
+            ASSERT_TRUE(transport.isOpen() || (other.eventHistory_ControlFailed->size() == 1u));
+            ASSERT_EQ(other.eventHistory_CameraOpenFailed->size(), 2u);
+            other.component.stopReader();
+        }
+    }
+}
+
 void CameraManagerTester::SocketHoldingFull() {
     Peer peer(this->traceDirectory);
     Socket socket(peer);

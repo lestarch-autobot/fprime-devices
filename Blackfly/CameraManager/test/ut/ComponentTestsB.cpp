@@ -275,7 +275,8 @@ void CameraManagerTester::ImageTimeout() {
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     // A frame restarts the count
     this->storeFrame(FrameSpec());
-    this->tick(2);
+    // Three ticks cover the timeout; the fault is raised by the tick after them
+    this->tick(3);
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     ASSERT_EVENTS_ImageTimeout_SIZE(0);
     this->tick();
@@ -316,7 +317,7 @@ void CameraManagerTester::FaultedUntilStart() {
         },
         [this]() {  // image timeout
             this->startCapture(102);
-            this->tick(5);
+            this->tick(6);
         },
         [this]() {  // disconnect
             this->startCapture(103);

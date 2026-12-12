@@ -21,7 +21,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
   public:
     static constexpr FwSizeType MAX_HISTORY_SIZE = 2000;
     static constexpr FwEnumStoreType TEST_INSTANCE_ID = 0;
-    static constexpr FwSizeType TEST_INSTANCE_QUEUE_DEPTH = 10;
+    static constexpr FwSizeType TEST_INSTANCE_QUEUE_DEPTH = 32;
     static constexpr U8 SLOT = 3;
     static constexpr U32 WIDTH = 64;
     static constexpr U32 HEIGHT = 48;
@@ -56,7 +56,6 @@ class CameraManagerTester : public CameraManagerGTestBase {
     // Tests of SDD section 8
     void StartupIdle();
     void BackendChannel();
-    void SlotBounds();
     void StartCaptures();
     void StartStopsRunningCamera();
     void StartChannels();
@@ -144,6 +143,16 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void StartAbandonedReaderBusy();
     void GeometryNotRead();
     void DropsHoldTimeout();
+    void ImageTimeoutAtTickPeriods();
+    void TicksBeforeArmNotCounted();
+    void StartIndependentOfTicks();
+    void TickFloodWhileBusy();
+    void OpenWaitBounded();
+    void ConfigureAsserts();
+    void UnfittedSlotStartup();
+    void UnfittedSlotStart();
+    void CameraLostWhileIdle();
+    void SlotRange();
     void Measure();              //!< not a test: prints memory and time figures
     static void BenchCapture();  //!< component tests CM-1 to CM-3 on a real transport (BenchTests.cpp)
 
@@ -165,11 +174,19 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void requestStop();
     void tick(U32 count = 1);
     void giveBuffer();                         //!< answer the pending buffer request
+    void sendBuffer();                         //!< the same, the answer left in the queue
     void fillQueue();                          //!< pings until the queue is full
     void queueFrame(const FrameSpec& spec);    //!< leader, payload and trailer on the stream
     void storeFrame(const FrameSpec& spec);    //!< queue a frame and wait for its product
     void discardFrame(const FrameSpec& spec);  //!< queue a frame and wait for its discard
     bool waitReaderParked();
+    bool waitReaderCallEnded();  //!< wait until the reader has ended a transport call handed to it
+    //! Configure with the scripted camera at a tick period
+    void configureAt(U32 tickMs, Backend::T backend = Backend::USB3, U8 slot = SLOT);
+    //! Set IMAGE_TIMEOUT
+    void setImageTimeout(U32 timeoutMs);
+    //! With no frame after a capture start, the slot captures through tick faultTick - 1 and faults at faultTick
+    void expectTimeoutAtTick(U32 faultTick, U32 timeoutMs, U32 stored);
     //! Wait until the reader has counted a dropped frame and sent its report
     void waitDropReported();
     //! Name of the read-back channel of parameter-table row index (generated from the model)

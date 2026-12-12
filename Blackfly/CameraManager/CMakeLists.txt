@@ -43,6 +43,7 @@ register_fprime_ut(
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/BenchTests.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/ParameterCases.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/ReviewTests.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/TickTests.cpp"
     DEPENDS
         Blackfly_CameraManager
         STest

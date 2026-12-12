@@ -17,19 +17,6 @@ void CameraManagerTester::BackendChannel() {
     ASSERT_EQ(other.tlmHistory_SlotBackend->at(0).arg, Backend::SOCKET);
 }
 
-void CameraManagerTester::SlotBounds() {
-    CameraManagerTester other(false);
-    ASSERT_DEATH(other.component.configureWithTransport(static_cast<U8>(Cfg::MAX_SLOT + 1), Backend::USB3, other.camera,
-                                                        other.traceDirectory.c_str(), TICK_MS, MAX_PAYLOAD),
-                 "");
-    this->component.configureWithTransport(static_cast<U8>(Cfg::MAX_SLOT), Backend::USB3, this->camera,
-                                           this->traceDirectory.c_str(), TICK_MS, MAX_PAYLOAD);
-    this->requestStart(1);
-    ASSERT_EQ(this->state(), SlotState::CAPTURING);
-    ASSERT_GT(this->fromPortHistory_statusOut->size(), 0u);
-    ASSERT_EQ(this->fromPortHistory_statusOut->at(this->fromPortHistory_statusOut->size() - 1).slot, 11);
-}
-
 void CameraManagerTester::StartStopsRunningCamera() {
     this->startCapture(1);
     const std::vector<ScriptedTransport::Write> writes = this->camera.writes();
@@ -141,6 +128,29 @@ void CameraManagerTester::StartStepResent() {
     this->tick();
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     ASSERT_EVENTS_CaptureStarted_SIZE(1);
+    // The same for the ARM message: refused by a full queue, sent again at the next tick
+    CameraManagerTester other(false);
+    other.configureAt(100);
+    other.setImageTimeout(1000);
+    // No buffer answer: it would meet the full queue
+    other.autoBuffer = false;
+    bool otherFilled = false;
+    other.camera.onControl = [&other, &otherFilled]() {
+        if ((not otherFilled) && (other.component.m_start.step == StartStep::START)) {
+            otherFilled = true;
+            other.fillQueue();
+        }
+    };
+    other.requestStart(1);
+    other.camera.onControl = nullptr;
+    ASSERT_TRUE(otherFilled);
+    ASSERT_EQ(other.state(), SlotState::CAPTURING);
+    ASSERT_TRUE(other.component.m_start.armPending);
+    ASSERT_TRUE(other.component.m_start.stepLost);
+    ASSERT_FALSE(other.component.m_armed);
+    other.tick();
+    ASSERT_TRUE(other.component.m_armed);
+    other.expectTimeoutAtTick(11, 1000, 0);
 }
 
 void CameraManagerTester::StopDuringStart() {

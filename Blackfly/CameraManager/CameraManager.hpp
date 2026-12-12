@@ -15,6 +15,7 @@
 #include "Blackfly/CameraManager/UsbTransport.hpp"
 #include "Fw/Types/FileNameString.hpp"
 #include "Os/Condition.hpp"
+#include "Os/CountingSemaphore.hpp"
 #include "Os/Mutex.hpp"
 #include "Os/Task.hpp"
 
@@ -71,6 +72,7 @@ class CameraManager final : public CameraManagerComponentBase {
     struct Start {
         bool active;                      //!< a start is running
         bool stepLost;                    //!< a startStep message met a full queue
+        bool armPending;                  //!< the ARM message is on its way
         bool justOpened;                  //!< the transport was opened by this start
         bool sliceEnd;                    //!< the slice in progress ends after this step
         bool offsetsZeroed;               //!< OffsetX and OffsetY were written to 0
@@ -101,12 +103,19 @@ class CameraManager final : public CameraManagerComponentBase {
         U32 trailerSize;                     //!< trailer transfer size
     };
 
+    //! Transport call the reader task makes for the component thread
+    enum class ReaderCall : U8 { NONE, OPEN, RECOVER };
+
     //! Shared with the stream reader task, under m_readerLock
     struct Reader {
         bool release;                      //!< the reader may read
         bool stop;                         //!< the reader must park
         bool exit;                         //!< the reader task must end
         bool armed;                        //!< pixels points at a buffer the reader may fill
+        ReaderCall call;                   //!< transport call handed to the reader, until the reader has ended it
+        bool waiting;                      //!< the component thread waits for the result of the call
+        bool resultReady;                  //!< result holds the status of the call
+        TransportStatus result;            //!< status of the call
         U8* pixels;                        //!< where the payload goes
         U32 sequence;                      //!< sequence being read
         U32 pendingDrops;                  //!< drops not yet taken by the component
@@ -227,7 +236,17 @@ class CameraManager final : public CameraManagerComponentBase {
     // ----------------------------------------------------------------------
 
     static void readerEntry(void* self);
+
+    //! Have the parked reader make a transport call and wait for it at most OPEN_WAIT_MAX_MS.
+    //! False: the call has not returned, the reader closes the transport when it does.
+    bool callInReader(ReaderCall call, TransportStatus& status);
+
+    //! Fault the start after a handed call that has not returned: no transport call is made
+    void faultStartHandedOver();
     void readerLoop();
+
+    //! Make a transport call handed over by the component thread
+    void readerCall(ReaderCall call);
 
     //! Read frames until told to stop or the stream fails
     void readFrames(U32 sequence);
@@ -265,7 +284,8 @@ class CameraManager final : public CameraManagerComponentBase {
     U32 m_sequence;          //!< sequence of the current or last capture
     U32 m_imageIndex;        //!< index of the next product
     Start m_start;           //!< capture start in progress
-    U32 m_ticksSinceImage;   //!< ticks since capture start or the last frame
+    U32 m_ticksSinceImage;   //!< ticks since the ARM step or the last frame
+    bool m_armed;            //!< the image timeout counts ticks
     bool m_bufferRequested;  //!< a buffer request is unanswered
     bool m_haveBuffer;       //!< m_buffer is held
     Fw::Buffer m_buffer;     //!< image buffer held
@@ -296,6 +316,9 @@ class CameraManager final : public CameraManagerComponentBase {
     bool m_readerStarted;                //!< the task was started
     Os::Mutex m_readerLock;              //!< guards m_reader
     Os::ConditionVariable m_readerWake;  //!< wakes the parked reader
+    Os::CountingSemaphore m_readerDone;  //!< given by the reader when a handed call has returned
+    void (*m_waitHook)(void*);           //!< unit tests: called when the wait for a handed call has ended
+    void* m_waitHookArgument;            //!< its argument
     Reader m_reader;                     //!< shared with the reader
     U8 m_leader[STREAM_HEADER_MAX];      //!< leader transfer (reader only)
     U8 m_trailer[STREAM_HEADER_MAX];     //!< trailer transfer (reader only)

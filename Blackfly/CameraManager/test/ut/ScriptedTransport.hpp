@@ -52,7 +52,7 @@ class ScriptedTransport : public CameraTransport {
                                       U32 timeoutMs,
                                       U32& length) override;
     TransportStatus streamReset() override;
-    TransportStatus streamRecover() override { return TransportStatus::OK; }
+    TransportStatus streamRecover() override;
     void setStreamStopping(bool stopping) override;
     const char* info() const override;
 
@@ -77,6 +77,13 @@ class ScriptedTransport : public CameraTransport {
     U32 totalWaitMs = 0;              //!< sum of the waits reported by control reads
     U32 answerDelayMs;                //!< wait reported for each acknowledgement
     std::atomic<bool> holdStream;     //!< stream reads block (a reader that does not park)
+    std::atomic<bool> holdOpen;       //!< open() does not return while set
+    std::atomic<bool> holdRecover;    //!< streamRecover() does not return while set
+    std::atomic<U32> openHoldMs;      //!< real time each open() takes
+    std::atomic<U32> opensReturned;   //!< open() calls that have returned
+    std::atomic<U32> recoverCalls;    //!< streamRecover() calls
+    std::atomic<U32> writesAtOpen;    //!< control writes seen when the last open() returned
+    std::atomic<bool> lost;           //!< the camera is gone: control writes report it
     std::function<void()> onControl;  //!< called at each control write
     U32 openCalls;
     U32 closeCalls;

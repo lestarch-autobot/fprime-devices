@@ -2,8 +2,8 @@
 // \title  CameraManager.cpp
 // \brief  Controls one camera slot: capture start, image products, capture stop
 // ======================================================================
-#include "Os/RawTime.hpp"
 #include "Blackfly/CameraManager/CameraManager.hpp"
+#include "Os/RawTime.hpp"
 
 #include <cstring>
 
@@ -116,6 +116,7 @@ CameraManager::CameraManager(const char* const compName)
       m_sequence(0),
       m_imageIndex(0),
       m_ticksSinceImage(0),
+      m_armed(false),
       m_bufferRequested(false),
       m_haveBuffer(false),
       m_stored(0),
@@ -138,7 +139,10 @@ CameraManager::CameraManager(const char* const compName)
       m_resultingFrameRate(nullptr),
       m_offsetX(nullptr),
       m_offsetY(nullptr),
-      m_readerStarted(false) {
+      m_readerStarted(false),
+      m_readerDone(0),
+      m_waitHook(nullptr),
+      m_waitHookArgument(nullptr) {
     (void)std::memset(&this->m_start, 0, sizeof this->m_start);
     this->m_start.step = StartStep::OPEN;
     this->m_start.failResult.status = ControlStatus::OK;
@@ -199,6 +203,11 @@ void CameraManager::configureWithTransport(U8 slot,
               Fw::FileNameString::STRING_SIZE);
     FW_ASSERT(tickPeriodMs > 0);
     FW_ASSERT(maxPayloadBytes > 0);
+    // The ticks that arrive while the thread is busy must leave room for the messages whose port asserts when full
+    const U32 ticksWhileBusy =
+        (Cfg::BUSY_MAX_MS / tickPeriodMs) + (((Cfg::BUSY_MAX_MS % tickPeriodMs) != 0) ? 1u : 0u) + 1u;
+    FW_ASSERT(this->m_queue.getDepth() >= (static_cast<FwSizeType>(ticksWhileBusy) + Cfg::QUEUE_RESERVE),
+              static_cast<FwAssertArgType>(this->m_queue.getDepth()), static_cast<FwAssertArgType>(tickPeriodMs));
     this->m_slot = slot;
     this->m_backend = backend;
     this->m_transport = &transport;
@@ -228,15 +237,19 @@ void CameraManager::stopReader() {
         this->m_reader.stop = true;
         this->m_reader.exit = true;
         this->m_readerWake.notifyAll();
+        const bool inCall = this->m_reader.call != ReaderCall::NONE;
         this->m_readerLock.unLock();
-        if ((this->m_transport != nullptr) && this->m_transport->isOpen()) {
-            this->m_transport->setStreamStopping(true);
-            (void)this->m_transport->streamReset();
-        }
-        (void)this->m_readerTask.join();
-        this->m_readerStarted = false;
-        if (this->m_transport != nullptr) {
-            this->m_transport->close();
+        // A reader inside a handed call has the transport: it is left there, and a later stopReader() joins it
+        if (not inCall) {
+            if ((this->m_transport != nullptr) && this->m_transport->isOpen()) {
+                this->m_transport->setStreamStopping(true);
+                (void)this->m_transport->streamReset();
+            }
+            (void)this->m_readerTask.join();
+            this->m_readerStarted = false;
+            if (this->m_transport != nullptr) {
+                this->m_transport->close();
+            }
         }
     }
 }
@@ -256,6 +269,10 @@ U32 CameraManager::ackTimeoutMs() {
 
 void CameraManager::setState(SlotState::T state) {
     this->m_state = state;
+    if (state != SlotState::CAPTURING) {
+        this->m_armed = false;
+        this->m_start.armPending = false;
+    }
     this->statusOut_out(0, this->m_slot, state);
     this->tlmWrite_State(state);
 }
@@ -435,7 +452,7 @@ void CameraManager::pingIn_handler(FwIndexType portNum, U32 key) {
 void CameraManager::schedIn_handler(FwIndexType portNum, U32 context) {
     (void)portNum;
     (void)context;
-    if (this->m_start.active && this->m_start.stepLost) {
+    if ((this->m_start.active || this->m_start.armPending) && this->m_start.stepLost) {
         this->m_start.stepLost = false;
         this->startStep_internalInterfaceInvoke(this->m_sequence);
     }
@@ -446,8 +463,11 @@ void CameraManager::schedIn_handler(FwIndexType portNum, U32 context) {
         const U32 timeoutMs = this->paramGet_IMAGE_TIMEOUT(valid);
         // Ticks of the timeout, rounded up
         const U32 limit = (timeoutMs / this->m_tickPeriodMs) + (((timeoutMs % this->m_tickPeriodMs) != 0) ? 1u : 0u);
-        count(this->m_ticksSinceImage, 1);
-        if (this->m_ticksSinceImage >= limit) {
+        if (this->m_armed) {
+            count(this->m_ticksSinceImage, 1);
+        }
+        // The fault is raised by the tick after the limit: never before the timeout has passed
+        if (this->m_armed && (this->m_ticksSinceImage > limit)) {
             this->log_WARNING_HI_ImageTimeout(timeoutMs, this->m_stored);
             this->shutStream();
             this->setState(SlotState::FAULTED);
@@ -547,6 +567,15 @@ void CameraManager::startStep_overflowHook(U32 sequence) {
 }
 
 void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
+    if (this->m_start.armPending && (sequence == this->m_sequence)) {
+        // ARM: the ticks queued during the start were handled before this message
+        this->m_start.armPending = false;
+        if (this->m_state == SlotState::CAPTURING) {
+            this->m_ticksSinceImage = 0;
+            this->m_armed = true;
+        }
+        return;
+    }
     if ((not this->m_start.active) || (sequence != this->m_sequence)) {
         return;
     }
@@ -557,9 +586,9 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
     Os::RawTime begin;
     const bool clock = begin.now() == Os::RawTime::OP_OK;
     U32 elapsedUs = 0;
-    for (U32 op = 0; (op < MAX_OPS_PER_SLICE) && this->m_start.active && (not this->m_start.sliceEnd) &&
-                     ((this->m_start.waitedMs - before) < Cfg::START_SLICE_MS) &&
-                     (elapsedUs < (Cfg::START_SLICE_MS * 1000u));
+    for (U32 op = 0;
+         (op < MAX_OPS_PER_SLICE) && this->m_start.active && (not this->m_start.sliceEnd) &&
+         ((this->m_start.waitedMs - before) < Cfg::START_SLICE_MS) && (elapsedUs < (Cfg::START_SLICE_MS * 1000u));
          op++) {
         this->advance();
         Os::RawTime now;
@@ -709,6 +738,14 @@ void CameraManager::faultStart() {
     this->writeChannels();
 }
 
+void CameraManager::faultStartHandedOver() {
+    this->m_start.active = false;
+    this->m_closePending = false;
+    this->returnBuffer();
+    this->setState(SlotState::FAULTED);
+    this->writeChannels();
+}
+
 void CameraManager::failStart() {
     const GenCpControl::Result& result = this->m_start.failResult;
     if (this->m_start.step == StartStep::START) {
@@ -763,9 +800,14 @@ void CameraManager::advance() {
 void CameraManager::stepOpen() {
     this->m_readerLock.lock();
     const bool parked = not this->m_reader.release;
+    const bool inCall = this->m_reader.call != ReaderCall::NONE;
     this->m_readerLock.unLock();
     TransportStatus status = TransportStatus::OK;
-    if (not parked) {
+    bool handedOver = inCall;
+    if (inCall) {
+        // The reader is still in a call handed to it by an earlier start: the transport is the reader's
+        status = TransportStatus::TIMEOUT;
+    } else if (not parked) {
         // The reader of the last capture has not parked: the transport cannot be used
         status = TransportStatus::TIMEOUT;
     } else {
@@ -775,7 +817,10 @@ void CameraManager::stepOpen() {
             this->m_closePending = false;
         }
         if (not this->m_transport->isOpen()) {
-            status = this->m_transport->open();
+            if (not this->callInReader(ReaderCall::OPEN, status)) {
+                handedOver = true;
+                status = TransportStatus::TIMEOUT;
+            }
             this->m_start.justOpened = true;
             // An open can take as long as a slice: the slice ends here
             this->m_start.sliceEnd = true;
@@ -785,7 +830,11 @@ void CameraManager::stepOpen() {
         this->nextStep(this->m_start.justOpened ? StartStep::BOOTSTRAP : StartStep::RESET);
     } else {
         this->log_WARNING_HI_CameraOpenFailed(this->m_backend, fromTransport(status));
-        this->faultStart();
+        if (handedOver) {
+            this->faultStartHandedOver();
+        } else {
+            this->faultStart();
+        }
     }
 }
 
@@ -875,6 +924,7 @@ void CameraManager::stepBootstrap() {
 
 void CameraManager::stepReset() {
     bool ok = true;
+    bool handedOver = false;
     if (this->m_start.position == 0) {
         // Stream transfers of a capture left running are not kept
         this->m_transport->setStreamStopping(true);
@@ -885,7 +935,10 @@ void CameraManager::stepReset() {
             TransportStatus status = this->m_transport->streamReset();
             if (status == TransportStatus::OK) {
                 // Its time is the far end's: the slice ends here
-                status = this->m_transport->streamRecover();
+                if (not this->callInReader(ReaderCall::RECOVER, status)) {
+                    handedOver = true;
+                    status = TransportStatus::TIMEOUT;
+                }
                 this->m_start.sliceEnd = true;
             }
             if (status != TransportStatus::OK) {
@@ -894,7 +947,11 @@ void CameraManager::stepReset() {
             }
         }
     }
-    if (not ok) {
+    if (handedOver) {
+        this->log_WARNING_HI_ControlFailed(this->m_start.step, this->m_start.failAddress,
+                                           this->m_start.failResult.status, this->m_start.failResult.gencpStatus);
+        this->faultStartHandedOver();
+    } else if (not ok) {
         this->failStart();
     } else if (this->m_start.position >= 1) {
         this->nextStep(StartStep::FIXED);
@@ -1219,6 +1276,8 @@ void CameraManager::stepStart() {
         this->log_ACTIVITY_HI_CaptureStarted(this->m_sequence, this->m_frame.payloadSize, this->m_start.frameRate);
         this->requestBuffer();
         this->writeChannels();
+        this->m_start.armPending = true;
+        this->startStep_internalInterfaceInvoke(this->m_sequence);
     } else {
         this->failStart();
     }
@@ -1239,13 +1298,16 @@ void CameraManager::readerLoop() {
     while (running) {
         this->m_readerLock.lock();
         // Parked: waits for the release of the next capture
-        while ((not this->m_reader.release) && (not this->m_reader.exit)) {
+        while ((not this->m_reader.release) && (not this->m_reader.exit) && (this->m_reader.call == ReaderCall::NONE)) {
             (void)this->m_readerWake.pend(this->m_readerLock);
         }
         running = not this->m_reader.exit;
         const U32 sequence = this->m_reader.sequence;
+        const ReaderCall call = this->m_reader.call;
         this->m_readerLock.unLock();
-        if (running) {
+        if (running && (call != ReaderCall::NONE)) {
+            this->readerCall(call);
+        } else if (running) {
             this->readFrames(sequence);
             // The release is cleared only after the capture it started: one given before the task first ran is kept
             this->m_readerLock.lock();
@@ -1253,6 +1315,61 @@ void CameraManager::readerLoop() {
             this->m_readerLock.unLock();
         }
     }
+}
+
+void CameraManager::readerCall(ReaderCall call) {
+    const TransportStatus status =
+        (call == ReaderCall::OPEN) ? this->m_transport->open() : this->m_transport->streamRecover();
+    this->m_readerLock.lock();
+    const bool waiting = this->m_reader.waiting;
+    if (waiting) {
+        this->m_reader.result = status;
+        this->m_reader.resultReady = true;
+        this->m_reader.waiting = false;
+        // Ended with the result: the component thread may hand the next call as soon as it has this one
+        this->m_reader.call = ReaderCall::NONE;
+        const Os::CountingSemaphoreInterface::Status given = this->m_readerDone.post();
+        FW_ASSERT(given == Os::CountingSemaphoreInterface::OP_OK, static_cast<FwAssertArgType>(given));
+    }
+    this->m_readerLock.unLock();
+    if (not waiting) {
+        // The component thread gave the wait up and makes no transport call until the call is ended here
+        this->m_transport->close();
+        this->m_readerLock.lock();
+        this->m_reader.call = ReaderCall::NONE;
+        this->m_readerLock.unLock();
+    }
+}
+
+bool CameraManager::callInReader(ReaderCall call, TransportStatus& status) {
+    this->m_readerLock.lock();
+    FW_ASSERT(this->m_reader.call == ReaderCall::NONE);
+    FW_ASSERT(not this->m_reader.release);
+    this->m_reader.call = call;
+    this->m_reader.waiting = true;
+    this->m_reader.resultReady = false;
+    this->m_readerWake.notifyAll();
+    this->m_readerLock.unLock();
+    const Os::CountingSemaphoreInterface::Status waited = this->m_readerDone.waitTimeout(
+        Fw::TimeInterval(Cfg::OPEN_WAIT_MAX_MS / 1000u, (Cfg::OPEN_WAIT_MAX_MS % 1000u) * 1000u));
+    if (this->m_waitHook != nullptr) {
+        this->m_waitHook(this->m_waitHookArgument);
+    }
+    this->m_readerLock.lock();
+    const bool have = this->m_reader.resultReady;
+    if (have) {
+        status = this->m_reader.result;
+        this->m_reader.resultReady = false;
+        if (waited != Os::CountingSemaphoreInterface::OP_OK) {
+            // The result came as the wait ended: its give is taken, so the count is zero for the next call
+            (void)this->m_readerDone.tryWait();
+        }
+    } else {
+        // The reader closes the transport when the call returns
+        this->m_reader.waiting = false;
+    }
+    this->m_readerLock.unLock();
+    return have;
 }
 
 bool CameraManager::readerStopped() {

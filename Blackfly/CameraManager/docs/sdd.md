@@ -663,6 +663,7 @@ Component tests (hand-maintained, outside the derived table):
 | OpenFailure | A transport that does not open faults the slot. | REQ-CamMgr-020 |
 | FaultedUntilStart | After a fault of each of five kinds (open, control, stream, disconnect, image timeout) the slot stays faulted, and a new start captures. | REQ-CamMgr-021 |
 | IdentityMismatch | Each identity item that differs faults the slot and names the item. | REQ-CamMgr-004 |
+| ManifestEntryReadWhole | The device description is checked by one read of the whole manifest entry, from its start. | REQ-CamMgr-004 |
 | ImageProduct | Three frames of distinct bytes give three products, each byte-equal to its frame, and `ImagesStored` reads 3. Each container is read record by record: `Info`, then `Pixels` with its size, and nothing after. | REQ-CamMgr-022, REQ-CamMgr-023 |
 | ImageMetadata | The metadata record holds every Image metadata field of the frame. | REQ-CamMgr-024 |
 | CaptureTime | Capture time and product time tag equal the time at the trailer; the time is moved on before the frame message is dispatched. | REQ-CamMgr-025 |

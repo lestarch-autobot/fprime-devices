@@ -21,13 +21,6 @@ TEST(CameraManager, BackendChannel) {
     tester.BackendChannel();
 }
 
-TEST(CameraManager, SlotBounds) {
-    REQUIREMENT("REQ-CamMgr-051");
-    COMMENT("Configuring slot 12 asserts; slot 11 is configured, captures and is the slot of the status.");
-    Blackfly::CameraManagerTester tester(false);
-    tester.SlotBounds();
-}
-
 TEST(CameraManager, StartCaptures) {
     REQUIREMENT("REQ-CamMgr-012");
     REQUIREMENT("REQ-CamMgr-016");
@@ -67,14 +60,15 @@ TEST(CameraManager, StartSlices) {
 
 TEST(CameraManager, StartStepResent) {
     REQUIREMENT("REQ-CamMgr-046");
-    COMMENT("A startStep message refused by a full queue is sent again at the next tick and the start completes.");
+    REQUIREMENT("REQ-CamMgr-018");
+    COMMENT("A startStep message refused by a full queue is sent again at the next tick and the start completes; the same for the ARM message: with no frame the slot then faults at tick N + 1 after the ARM step.");
     Blackfly::CameraManagerTester tester;
     tester.StartStepResent();
 }
 
 TEST(CameraManager, StopDuringStart) {
     REQUIREMENT("REQ-CamMgr-048");
-    COMMENT("A stop request during a start makes no further exchange, closes the transport, raises CaptureStartAbandoned and reports idle.");
+    COMMENT("A stop request during a start makes no further exchange, closes the transport, raises CaptureStartAbandoned and reports idle; with the stop sent at the beginning of a slice of 1350 ms, the idle report comes within 1500 ms of the request.");
     Blackfly::CameraManagerTester tester;
     tester.StopDuringStart();
 }
@@ -262,7 +256,7 @@ TEST(CameraManager, PendingAckInBudget) {
 
 TEST(CameraManager, ImageTimeout) {
     REQUIREMENT("REQ-CamMgr-018");
-    COMMENT("No frame for the timeout's ticks faults the slot, one tick fewer does not.");
+    COMMENT("No frame for the timeout's ticks plus one faults the slot, one tick fewer does not.");
     Blackfly::CameraManagerTester tester;
     tester.ImageTimeout();
 }
@@ -288,18 +282,18 @@ TEST(CameraManager, FaultedUntilStart) {
     tester.FaultedUntilStart();
 }
 
-TEST(CameraManager, ManifestEntryReadWhole) {
-    REQUIREMENT("REQ-CamMgr-004");
-    COMMENT("The device description is checked by one read of the whole manifest entry, from its start.");
-    Blackfly::CameraManagerTester tester;
-    tester.ManifestEntryReadWhole();
-}
-
 TEST(CameraManager, IdentityMismatch) {
     REQUIREMENT("REQ-CamMgr-004");
     COMMENT("Each identity item that differs faults the slot and names the item.");
     Blackfly::CameraManagerTester tester;
     tester.IdentityMismatch();
+}
+
+TEST(CameraManager, ManifestEntryReadWhole) {
+    REQUIREMENT("REQ-CamMgr-004");
+    COMMENT("The device description is checked by one read of the whole manifest entry, from its start.");
+    Blackfly::CameraManagerTester tester;
+    tester.ManifestEntryReadWhole();
 }
 
 TEST(CameraManager, ImageProduct) {
@@ -653,6 +647,89 @@ TEST(CameraManager, SocketConnectBounded) {
     COMMENT("An open to a far end that listens and accepts no connection fails after SOCKET_HELLO_WAIT_MS (1000 ms), not later than 400 ms after it; a RESET record that cannot be sent is reported.");
     Blackfly::CameraManagerTester tester;
     tester.SocketConnectBounded();
+}
+
+TEST(CameraManager, ImageTimeoutAtTickPeriods) {
+    REQUIREMENT("REQ-CamMgr-018");
+    REQUIREMENT("REQ-CamMgr-052");
+    COMMENT("With IMAGE_TIMEOUT 5000 the slot faults at tick 51 and not at tick 50 after the ARM step when configured with a 100 ms period, and at tick 6 and not at tick 5 with 1000 ms; with IMAGE_TIMEOUT 5050 at 100 ms, at tick 52 and not at tick 51; with 4294967295 at 100 ms, no fault at tick 100; a frame at tick 30 moves the fault to 51 ticks after it; IMAGE_TIMEOUT set to 1000 at tick 20 of a capture faults at that tick's successor and the event carries 1000; the event carries the parameter value in each case.");
+    Blackfly::CameraManagerTester tester;
+    tester.ImageTimeoutAtTickPeriods();
+}
+
+TEST(CameraManager, TicksBeforeArmNotCounted) {
+    REQUIREMENT("REQ-CamMgr-018");
+    REQUIREMENT("REQ-CamMgr-052");
+    COMMENT("With IMAGE_TIMEOUT 1000 at a 100 ms period, 14 ticks queued while the last slice of a start is held are handled after the capturing report and raise no ImageTimeout; with no frame, the fault is raised by tick 11 sent after the ARM step and not by tick 10; a stop between the capturing report and the ARM step leaves the slot idle with CaptureStopped, not CaptureStartAbandoned, and later ticks raise nothing.");
+    Blackfly::CameraManagerTester tester;
+    tester.TicksBeforeArmNotCounted();
+}
+
+TEST(CameraManager, StartIndependentOfTicks) {
+    REQUIREMENT("REQ-CamMgr-054");
+    COMMENT("A capture start with the camera answering each exchange after 40 ms makes the same exchanges and ends after the same sum of waits when 0, 1 and 20 ticks are sent between its startStep messages, at a 100 ms period and at a 1000 ms period.");
+    Blackfly::CameraManagerTester tester;
+    tester.StartIndependentOfTicks();
+}
+
+TEST(CameraManager, TickFloodWhileBusy) {
+    REQUIREMENT("REQ-CamMgr-044");
+    REQUIREMENT("REQ-CamMgr-053");
+    COMMENT("With a queue of 32 messages and a 100 ms period: 16 ticks, 2 pings, a start request, a stop request and a buffer answer sent while one startStep message is held for 1500 ms are all accepted without an assertion; the stop ends the start, the buffer is returned, and the ticks handled afterwards raise no ImageTimeout. A seventeenth to fortieth tick sent in the same hold is dropped without an assertion.");
+    Blackfly::CameraManagerTester tester;
+    tester.TickFloodWhileBusy();
+}
+
+TEST(CameraManager, OpenWaitBounded) {
+    REQUIREMENT("REQ-CamMgr-049");
+    REQUIREMENT("REQ-CamMgr-055");
+    REQUIREMENT("REQ-CamMgr-021");
+    COMMENT("With a transport stand-in whose open() does not return, on each backend: the OPEN step ends after OPEN_WAIT_MAX_MS with CameraOpenFailed status TIMEOUT and a faulted report; a ping, a stop request and 40 ticks sent during and after the wait are handled; a second start request, the call still not returned, raises CameraOpenFailed TIMEOUT at once and makes no transport call; when the call returns the reader closes the transport and parks, and a third start opens and captures, waiting for that open: with the stand-in holding the third open() for 200 ms, no exchange is made before it returns. The same for a streamRecover() that does not return, with ControlFailed: the component thread makes no transport call after the timeout, and the reader closes the transport when the call returns. stopReader with the call not returned comes back within STOP_MAX_MS. With the stand-in's open() returning as the wait ends (the stand-in semaphore of the test build calls the test back when waitTimeout returns, and the test releases the open() there, before the component thread takes the mutex; the test is run for both orders of the reader and the component thread at the mutex), the start either goes on with the open result or faults with the reader closing the transport; in both cases a following start, with the stand-in holding its open() for 200 ms, makes no exchange before that call returns.");
+    Blackfly::CameraManagerTester tester;
+    tester.OpenWaitBounded();
+}
+
+TEST(CameraManager, ConfigureAsserts) {
+    REQUIREMENT("REQ-CamMgr-052");
+    REQUIREMENT("REQ-CamMgr-053");
+    COMMENT("configure asserts with tickPeriodMs 0, with maxPayloadBytes 0, with a queue of 31 messages at 100 ms and with a queue of 18 at 1000 ms; it does not with 32 at 100 ms and 19 at 1000 ms.");
+    Blackfly::CameraManagerTester tester;
+    tester.ConfigureAsserts();
+}
+
+TEST(CameraManager, UnfittedSlotStartup) {
+    REQUIREMENT("REQ-CamMgr-038");
+    REQUIREMENT("REQ-CamMgr-050");
+    COMMENT("An instance configured for a socket path that does not exist, and one for a USB serial string no device carries, start idle: no transport call, no event, no state report, State idle; ticks, a ping, a stop request and DUMP_CONTROL_TRACE are answered as for an idle slot.");
+    Blackfly::CameraManagerTester tester;
+    tester.UnfittedSlotStartup();
+}
+
+TEST(CameraManager, UnfittedSlotStart) {
+    REQUIREMENT("REQ-CamMgr-010");
+    REQUIREMENT("REQ-CamMgr-020");
+    REQUIREMENT("REQ-CamMgr-021");
+    COMMENT("On each of the two instances of UnfittedSlotStartup a start request raises one CameraOpenFailed with its backend, reports faulted, sends no product and no buffer request; a second start request does the same; after the far end appears (socket) or the device is listed (USB call table) a third start captures.");
+    Blackfly::CameraManagerTester tester;
+    tester.UnfittedSlotStart();
+}
+
+TEST(CameraManager, CameraLostWhileIdle) {
+    REQUIREMENT("REQ-CamMgr-010");
+    REQUIREMENT("REQ-CamMgr-021");
+    REQUIREMENT("REQ-CamMgr-040");
+    COMMENT("After a capture and a stop, the transport stand-in reports disconnected on the next call; ticks raise no event and no report; a start request raises ControlFailed, reports faulted, sends no product and closes the transport; after the stand-in is restored a second start opens and captures.");
+    Blackfly::CameraManagerTester tester;
+    tester.CameraLostWhileIdle();
+}
+
+TEST(CameraManager, SlotRange) {
+    REQUIREMENT("REQ-CamMgr-051");
+    REQUIREMENT("REQ-CamMgr-024");
+    REQUIREMENT("REQ-CamMgr-030");
+    COMMENT("An instance configured with slot 11 reports slot 11 on statusOut, on imageStoredOut and in the Info record of its product, and names slot 11 in its trace file; an instance with slot 0 reports 0 in the same places; configure with slot 12 asserts.");
+    Blackfly::CameraManagerTester tester;
+    tester.SlotRange();
 }
 
 // Not a test of SDD section 8: prints memory and time figures (--gtest_also_run_disabled_tests)

@@ -102,13 +102,17 @@ void CameraManagerTester::productSend_handler(FwDpIdType id, const Fw::Buffer& b
 }
 
 void CameraManagerTester::giveBuffer() {
+    this->sendBuffer();
+    this->dispatchAll();
+}
+
+void CameraManagerTester::sendBuffer() {
     FW_ASSERT(this->pendingRequests > 0);
     this->pendingRequests--;
     this->buffers.emplace_back(new std::vector<U8>(this->lastRequestSize, 0));
     const Fw::Buffer buffer(this->buffers.back()->data(), this->lastRequestSize, this->buffersGiven);
     this->buffersGiven++;
     this->sendProductResponse(CameraManager::ContainerId::Image, buffer, Fw::Success::SUCCESS);
-    this->dispatchAll();
 }
 
 void CameraManagerTester::from_bufferReturnOut_handler(FwIndexType portNum, Fw::Buffer& fwBuffer) {

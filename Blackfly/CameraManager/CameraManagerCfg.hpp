@@ -24,6 +24,9 @@ static constexpr U32 CONTROL_WRITE_MAX_MS = 100;       //!< time limit of one co
 static constexpr U32 STREAM_RESET_MAX_MS = 100;        //!< time limit of the waits of one stream reset
 static constexpr U32 STOP_MAX_MS = 1400;               //!< longest capture stop: write, acknowledgement, reset, park
 static constexpr U32 READER_PARK_MS = 200;             //!< wait for the reader to park
+static constexpr U32 OPEN_WAIT_MAX_MS = 1000;  //!< longest wait for an open or clear-halt made by the reader task
+static constexpr U32 BUSY_MAX_MS = 1500;       //!< longest time the component thread services no input
+static constexpr U32 QUEUE_RESERVE = 16;       //!< queue places kept beside the ticks of BUSY_MAX_MS
 
 static constexpr U32 CONTROL_TRANSFER_MAX = 1024;  //!< largest command or acknowledgement, bytes
 static constexpr U32 STREAM_STALL_WAITS = 50;      //!< empty stream waits that end a frame begun

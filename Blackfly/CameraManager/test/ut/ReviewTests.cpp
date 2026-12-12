@@ -90,8 +90,9 @@ void CameraManagerTester::DropsHoldTimeout() {
     }
     ASSERT_EVENTS_ImageTimeout_SIZE(0);
     ASSERT_EQ(this->component.m_dropped, 6u);
-    // The frames end: the tick that reported the last drop was the first of three; the third raises the timeout
-    this->tick();
+    // The frames end: the tick that reported the last drop was the first of three; the one after the third
+    // raises the timeout
+    this->tick(2);
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     this->tick();
     this->expectFaulted();

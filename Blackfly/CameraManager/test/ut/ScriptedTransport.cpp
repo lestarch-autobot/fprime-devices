@@ -16,6 +16,13 @@ ScriptedTransport::ScriptedTransport()
     : openStatus(TransportStatus::OK),
       answerDelayMs(0),
       holdStream(false),
+      holdOpen(false),
+      holdRecover(false),
+      openHoldMs(0),
+      opensReturned(0),
+      recoverCalls(0),
+      writesAtOpen(0),
+      lost(false),
       openCalls(0),
       closeCalls(0),
       resetCalls(0),
@@ -32,13 +39,32 @@ ScriptedTransport::ScriptedTransport()
       m_readStatus(TransportStatus::OK) {}
 
 TransportStatus ScriptedTransport::open() {
+    {
+        std::lock_guard<std::mutex> guard(this->m_lock);
+        this->openCalls++;
+    }
+    if (this->openHoldMs > 0) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(this->openHoldMs.load()));
+    }
+    while (this->holdOpen) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
     std::lock_guard<std::mutex> guard(this->m_lock);
-    this->openCalls++;
     if (this->openStatus == TransportStatus::OK) {
         this->m_open = true;
         this->m_aborted = false;
     }
+    this->writesAtOpen = this->controlWrites;
+    this->opensReturned++;
     return this->openStatus;
+}
+
+TransportStatus ScriptedTransport::streamRecover() {
+    this->recoverCalls++;
+    while (this->holdRecover) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return TransportStatus::OK;
 }
 
 void ScriptedTransport::close() {
@@ -131,6 +157,9 @@ TransportStatus ScriptedTransport::controlWrite(const U8* bytes, U32 length) {
     }
     std::lock_guard<std::mutex> guard(this->m_lock);
     this->controlWrites++;
+    if (this->lost) {
+        return TransportStatus::DISCONNECTED;
+    }
     if (not this->m_open) {
         return TransportStatus::ERROR;
     }
