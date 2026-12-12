@@ -483,7 +483,7 @@ Both wait for the camera in slot 0 on the bench. The baseline is `d3`; the eight
 
 Implementation stage carried forward unchanged (52 YES, 13 NO, 3 N/A, 5 UNCHECKED); no close-out pass in this lane.
 
-### Needs the bench (about 180 minutes) [I for the minutes]
+### Needs the bench (asked 180 minutes, granted budget 120) [I for the minutes]
 
 Build and capped dry run of the fifteen tests (45 min); L5-2, L3-2 and L5-1 on the camera and the fault bench (in the dry run); the ten vectors against the bench baseline, with the cause of the late frames at 14 frames/s (45 min); CM-1 to CM-3, the open time of the fitted camera against `OPEN_WAIT_MAX_MS` 1000 ms and the twelve-instance load under the flight limits (30 min); rehearsal with a throwaway seed: draw, run, audit, unseal (60 min).
 
@@ -504,6 +504,8 @@ fth deliver --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fpri
   --ut-coverage uut/lib/fprime-devices/Blackfly/CameraManager/docs/coverage --dev-evidence dev-evidence -o rfr-input
 ```
 
-The project branch moved again after the package was generated (`system-harness-final` 909aaca: `tests/ldc.py`, L2-24, L5-4, L5-8, none a test of this plan). At the freeze the package is regenerated on the frozen project head (`python3 gen_plan.py`, `fth planted-faults-menu`, `fth render-plan`), which the known-answer test `test_helper_is_the_projects` enforces.
+Regenerated on `system-harness-final` 909aaca (`python3 gen_plan.py`, `fth planted-faults-menu`, `fth render-plan`) [V]: `plan.json`, `plan.md`, `faults-menu.json`, the fifteen test files, `cammgr.py` and `planted_faults.py` are byte-identical; the copy of `tests/ldc.py` gains helpers of project tests only (`thumbnails_held`, `video_spans`, `empty_span`, `frames_known`; `lost_unchanged` and `deleted_in_order` changed), none called by a test of this plan; `bench.json` gains the `thumbnails` action. `fth verify-plan` and `verify-stimulus` pass, known-answer tests 45 passed, `check_vectors.py` as before (8 of 10, baseline refused, exit 1). No dry run was repeated on this head [V]. If the project head moves again before the freeze, the same regeneration applies; the known-answer test `test_helper_is_the_projects` enforces it.
+
+Bench budget set by the project session: 120 minutes, not 180. Decided: incremental build in an existing build directory of the box; the rehearsal starts as soon as the baseline is 15 of 15 and the ten vectors are accepted; the late frames at 14 frames/s are judged from L2-3 of the capped baseline record, with extra runs only if it fails there; CM-1 to CM-3 and the load figures come from the same runs where they can.
 
 Bench state: not touched in this section.

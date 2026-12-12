@@ -546,20 +546,31 @@ def lost_unchanged(h):
     return counts(rows[0]) == counts(rows[-1]), f"{counts(rows[0])} then {counts(rows[-1])}"
 
 
-DELETE_LAG = 1.0   # seconds: the harness's bound (plan decision 25) on the second round of removals of a product with a JPEG file
+DELETE_LAG = 1.0   # seconds: the harness's bound (plan decisions 25, 26) on the second round of removals of a product with a JPEG or thumbnail file
+
+
+def thumbnails_held(h):
+    """(slot, sequence, index) of every product the test's evidence shows with a thumbnail file: the `thumbnails` row
+    taken before the deletions and every `products` row."""
+    rows = [r for action in ("thumbnails", "products") for r in h.evidence(action)]
+    return {(r["slot"], r["sequence"], r["index"]) for r in rows if r.get("form") == "JPEG_THUMB"}
 
 
 def deleted_in_order(h):
     """One order over all slots: (sequence, index, slot) never decreases. ProductDeleted is raised when the removals of
-    the product's files are answered (ImageCatalog SDD), so the event of a product with a JPEG file, which has more
-    files to remove, can follow that of a later product: such an event counts as in order when it is raised at most
-    DELETE_LAG after the first event of a later product. The events of products without a JPEG file never go back."""
+    the product's files are answered, and the RAW file is requested only when the thumbnail and the JPEG are answered
+    (ImageCatalog SDD, removal requests), so the event of a product with a JPEG or a thumbnail file can follow that of
+    a later product: such an event counts as in order when it is raised at most DELETE_LAG after the first event of a
+    later product. The event's flag reports the JPEG only; a thumbnail is known from the bench rows. The events of
+    products with neither file never go back."""
+    thumbs = thumbnails_held(h)
     rows = [(row, f, (f["sequence"], f["index"], f["slot"])) for row, f in events(h.window, "imageCatalog.ProductDeleted")]
     back, late, highest, passed = [], 0, None, []
     for row, f, key in rows:
         if highest is not None and key < highest:
             first = next(r for r, k in passed if k > key)
-            if str(f.get("withJpeg", f.get("jpeg"))).lower() == "true" and row.fsw - first.fsw <= DELETE_LAG:
+            second_round = str(f.get("withJpeg", f.get("jpeg"))).lower() == "true" or (f["slot"], f["sequence"], f["index"]) in thumbs
+            if second_round and row.fsw - first.fsw <= DELETE_LAG:
                 late += 1
             else:
                 back.append((highest, key))
@@ -567,7 +578,7 @@ def deleted_in_order(h):
             highest = key
         passed.append((row, key))
     return not back, f"{len(rows)} ProductDeleted events, {len(back)} out of order {back[:3]}, " \
-                     f"{late} of products with a JPEG at most {DELETE_LAG} s after a later product"
+                     f"{late} of products with a JPEG or a thumbnail at most {DELETE_LAG} s after a later product"
 
 
 def restart_started_capture(w="R", later="W2"):
@@ -2031,6 +2042,44 @@ def time_of(rows, slot, index):
     sequence = sequence_of(rows)
     found = [r for r in rows if r.get("form") == "RAW" and r["sequence"] == sequence and r["slot"] == slot and r["index"] == index]
     return found[0]["sec"] if found else 0
+
+
+def video_spans(rows, slot, form):
+    """(first second, second after the last, known) of each file of the form and slot in the rows of a `products`
+    action. The frames of a MOV file are the RAW products of its sequence, slot and index range; known is false when
+    a frame's RAW product is not in the rows or its time tag is not J2000."""
+    spans = []
+    for video in (r for r in rows if r.get("form") == form and r.get("slot") == slot):
+        frames = [r for r in rows if r.get("form") == "RAW" and r.get("slot") == slot and "sequence" in video
+                  and r.get("sequence") == video["sequence"] and video["first"] <= r["index"] <= video["last"]]
+        times = [r["sec"] for r in frames]
+        # the unit compares J2000 seconds; a boot-time tag is not one (ImageCatalog SDD, REQ-ImgCat-023)
+        known = len(times) == video["last"] - video["first"] + 1 and all(r.get("time_base") == 3 for r in frames)
+        spans.append((min(times), max(times) + 1, known) if times else (0, 0, False))  # the whole second of the last frame
+    return spans
+
+
+def empty_span(rows, slot, form, before, length=50, gap=50):
+    """(from, to), whole seconds: the latest span of `length` s that ends at least `gap` s before `before` and holds no
+    frame of a file of the form and slot in the rows of a `products` action (`video_spans`)."""
+    spans = video_spans(rows, slot, form)
+    end = before - gap
+    while True:
+        hit = [low for low, high, known in spans if low <= end and high >= end - length]
+        if not hit:
+            return end - length, end
+        end = min(hit) - gap
+
+
+def frames_known(slot, form):
+    """Each file of the form and slot in the last `products` row has every RAW product of its frames in the row, with a
+    J2000 time tag: the span `empty_span` gives is then known to hold no frame of them."""
+    def fn(h):
+        listed = calls(h, "products")
+        spans = video_spans(listed[-1], slot, form) if listed else []
+        unknown = len([s for s in spans if not s[2]])
+        return bool(spans) and unknown == 0, f"{len(spans)} {form} files of slot {slot}, {unknown} with a frame's RAW product not in the row or not in J2000 time"
+    return fn
 
 
 def movs(h, where="store", call=-1):
