@@ -25,8 +25,9 @@ Slot 0 is the working USB camera, slots 1 to 11 are simulators (`restart`). L2-3
 (`restart_twelve_simulators`); every test begins with a restart, so the order of tests does not matter. Conditions are
 those of the project (`test/system/README.md`): 4 GB scope, `flight-limits.sh cap` before, `uncap` after.
 
-The records of `vectors/baseline` and `vectors/slot_nine_disabled` were taken with ten slots: `check_vectors.py`
-reports them as failing until they are recorded again on the bench with twelve.
+The four vectors were recorded off the bench with twelve slots, every slot a simulator (ledger, release lane of
+2026-12-12): the baseline therefore holds the three L2-1 checks that need the camera of slot 0 as failing. They are
+recorded again on the bench.
 
 ## Campaign directory
 

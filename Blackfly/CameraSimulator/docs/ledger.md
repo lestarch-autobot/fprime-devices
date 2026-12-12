@@ -428,3 +428,27 @@ The vectors recorded before CS-A4 and the fixes of CS-F1 no longer described the
 - 2026-12-11 twelve slots (project ledger P-29; asked by the project campaign after the human approved the unified SSDD). 9682307: `SLOT_COUNT` 12, mascots and backgrounds of slots 10 (mushroom, crosses) and 11 (anchor, sawtooth), `--slot` 0 to 11, serial `999000NN` with a two-digit slot (slots 0 to 9 keep their serials). No broken-camera behaviour added. Then: SDD, load test `ProcessElevenInstances` (eleven simulators beside the camera of slot 0), system plan, bench action `restart_twelve_simulators` (`run-fsw.sh -n 12`), enable mask 0xFFF, 66 pairs in L2-3, known-answer tests over twelve slots.
 - 2026-12-11 unit tests [V]: 49 passed, 2 skipped in the instrumented build (load tests); with the optimized program `ProcessElevenInstances` passed on the development machine (4 threads, 2.4 GHz, not for record): 13.9 to 15.4 ms of processor time per frame, mean spacing within 1 ms of each period. Coverage: lines 96.6 % (1353/1401), functions 85/86, branches 74.5 % (1154/1549). Known-answer tests 23 passed, 1 skipped.
 - 2026-12-11 NOT done, for the release lane on the bench: `SIMULATOR_SHA256` of `tests/camsim_sys.py` is the hash of the ten-slot program and must be set to the program built on the bench; `vectors/baseline` and `vectors/slot_nine_disabled` were recorded with ten slots and fail `check_vectors.py` until recorded again; the reference pictures and the load figures of the SDD for eleven instances are not measured on the box.
+
+## Release lane on the integrated head, 2026-12-12 (off the bench)
+
+Project `release/CameraSimulator` from `system-harness-final` 8bf6862; fprime-devices `release/CameraSimulator` from `blackfly-design` 4ac01eb (the component branch held nothing more: no merge). Tooling: `fprime-testing-harness` ae6ae68 (the revision of the system harness). All of this ran on the development machine (8 threads, uncapped, no camera), the deployment started by `run-fsw.sh -n 12` with the co-located ground system: every slot a simulator, slot 0 included. The LDC box was not touched. Development runs, none a record.
+
+- CS-D11 (decision): the package was already at twelve slots (29f9b0c); no test, check or planted fault changed. Changed: the pinned simulator program, the bench adapter's product listing, the vectors, the README.
+- `SIMULATOR_SHA256` = 55dd576c76c82500b7afe9b62e8371e336386406be18f0e595fee583c29a508d, the program of the development machine's build (1a6885c). It is to be set to the program of the bench build before the rehearsal, and again at the freeze (CS-D9).
+- Bench adapter (ab0fcc1): stored products are listed by the project's `ldc_bench.store_files` (session directories and staging) in place of the old `b*/Dp_*.fdp` pattern, which found no product on this head. Without it L2-1 and L2-3 failed on "no product" (run v1).
+- `fth verify-plan` with tests, bench, SDD and dictionary [V]: ok, stimulus MATCH for the four tests (1, 8, 35, 3 sends), 39 plan commands resolve. Known-answer tests: 24 passed [V].
+- Dry run v3 at fprime-devices 36f3c82 (image sha256 50eb5cfe…5f7c) [V]:
+
+  | Test | Verdict | Note |
+  |---|---|---|
+  | L0-1 | PASS | |
+  | L2-1 | FAIL | three checks that need the camera of slot 0, absent here: trace of slot 1 == trace of slot 0 (0 against 188 exchanges), one width and height of slots 0 and 1, `SlotFaulted` == 0 (1: slot 0 answers as a simulator, not as the camera of the test's configuration). The simulator's trace equals the stored `start-stop.trace` of the reference camera (188 exchanges). Needs the bench. |
+  | L2-2 | PASS | |
+  | L2-3 | PASS | twelve slots, 66 pairs |
+
+  `fth audit --tests`: replay sent exactly the recorded commands, runner junit == replay per test, no DIVERGENCE. The audit as a whole reports FAILED on one line only: flash provenance, "debugger serial devin-box is not the bench serial devin-ldc" (`bench.json` names the box; not changed for the development machine).
+- Vectors [V]: baseline = run v2 (verdicts as v3); `simulator_not_captured`, `parameters_not_started`, `slot_nine_disabled` = runs q1 to q3, each `fth run --plant` of the one target test at ab0fcc1. `check_vectors.py`: 4 ok, exit 0. Each planted fault fails every declared check, and none of the declared checks fails in the baseline. Limit of these vectors: the baseline holds the three L2-1 checks above as failing, so the L2-1 vector does not show that they pass without the fault; recorded again on the bench.
+- Tooling deviation: `fth run` refuses `--fth-allow-partial` as a pass-through, so a single-test planted development run cannot be made with the CLI. Runs q1 to q3 used a wrapper outside the repository that calls `fth.cli.main` with the pass-through filter off (development only; the judged path, plugin and tests are unchanged, and `check_vectors.py` replays each record independently).
+- Unit tests and coverage at this head [V]: 49 passed, 2 skipped (load tests, optimized program only); lines 1353/1401 (96.6 %), the figures of `docs/coverage` (unchanged, not regenerated). System coverage: not taken.
+- Checklist: implementation stage carried forward unchanged; close-out not run.
+- Needs the bench (hardware or flight limits): L2-1 against the camera of slot 0 and its entry gate; `SIMULATOR_SHA256` of the bench build; the four vectors capped; reference pictures and load figures of eleven instances (SDD); capped dry run; rehearsal with a throwaway seed.
