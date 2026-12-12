@@ -873,10 +873,13 @@ void CameraManagerTester::UnfittedSlotStart() {
             other.requestStop();
             other.component.stopReader();
         } else {
-            // The device is listed: the next start opens it (its exchanges are those of UsbControl)
+            // The device is listed: the next start opens it, and its first exchange, which the call table does
+            // not answer, fails the start (the exchanges on this transport are those of UsbControl)
             usb.script.devices.push_back({0x1E10, 0x4000, "99999999"});
             other.requestStart(3);
-            ASSERT_TRUE(transport.isOpen() || (other.eventHistory_ControlFailed->size() == 1u));
+            other.expectFaulted();
+            ASSERT_EQ(other.eventHistory_ControlFailed->size(), 1u);
+            ASSERT_EQ(other.eventHistory_ControlFailed->at(0).step, StartStep::BOOTSTRAP);
             ASSERT_EQ(other.eventHistory_CameraOpenFailed->size(), 2u);
             other.component.stopReader();
         }

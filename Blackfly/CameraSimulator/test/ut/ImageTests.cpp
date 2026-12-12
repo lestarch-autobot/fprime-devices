@@ -301,6 +301,20 @@ bool inside(const ImageRect& box, U32 x, U32 y) {
 }  // namespace
 
 TEST(Image, SlotsDiffer) {
+    {
+        // the last slot is taken, the one past it asserts
+        ImageRenderer renderer;
+        renderer.init(SLOT_COUNT - 1, &buffer()[0]);
+        static RegisterModel model;
+        model.init(SLOT_COUNT - 1);
+        EXPECT_DEATH(
+            {
+                ImageRenderer past;
+                past.init(SLOT_COUNT, &buffer()[0]);
+            },
+            "Assert");
+        EXPECT_DEATH(model.init(SLOT_COUNT), "Assert");
+    }
     const U64 blockId = 7;
     const U64 timestampNs = 1234567890ull;
     // every format at 1920 by 1200 and at full size
@@ -382,12 +396,13 @@ TEST(Image, StampReadBack) {
                             {1000000000ull, 10000000000000000ull},   // both wrap to zero
                             {0xFFFFFFFFFFFFFFFFull, 0xFFFFFFFFFFFFFFFFull}};
     U32 read = 0;
+    U32 slotsRead[FW_NUM_ARRAY_ELEMENTS(sizes)] = {};
     for (U32 s = 0; s < FW_NUM_ARRAY_ELEMENTS(sizes); s++) {
         const bool full = (sizes[s].width == SENSOR_WIDTH_PIXELS);
         for (U32 f = 0; f < FORMAT_COUNT; f++) {
             for (U32 v = 0; v < FW_NUM_ARRAY_ELEMENTS(values); v++) {
                 // every slot at the small sizes; at full size one slot per case, all slots over the cases
-                for (U32 slot = full ? ((f + v) % SLOT_COUNT) : 0; slot < SLOT_COUNT; slot += full ? SLOT_COUNT : 3) {
+                for (U32 slot = full ? ((f * FW_NUM_ARRAY_ELEMENTS(values) + v) % SLOT_COUNT) : ((f + v) % 3); slot < SLOT_COUNT; slot += full ? SLOT_COUNT : 3) {
                     ImageParams p = params(slot, values[v].blockId, values[v].timestampNs, FORMATS[f], sizes[s].width, sizes[s].height);
                     p.offsetX = sizes[s].offsetX;
                     p.offsetY = sizes[s].offsetY;
@@ -402,11 +417,16 @@ TEST(Image, StampReadBack) {
                         EXPECT_EQ(reading.lines[line], expectedLine(line, p));
                     }
                     read++;
+                    slotsRead[s] |= (1u << slot);
                 }
             }
         }
     }
     EXPECT_GT(read, 300u);
+    // every slot was read at every size
+    for (U32 s = 0; s < FW_NUM_ARRAY_ELEMENTS(sizes); s++) {
+        EXPECT_EQ(slotsRead[s], (1u << SLOT_COUNT) - 1u) << s;
+    }
 }
 
 TEST(Image, StampHeight) {

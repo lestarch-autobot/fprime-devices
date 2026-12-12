@@ -4,15 +4,15 @@
     "files": [
         {
             "filename": "Blackfly/CameraManager/CameraManager.cpp",
-            "line_total": 1121,
-            "line_covered": 1092,
-            "line_percent": 97.4,
+            "line_total": 1139,
+            "line_covered": 1108,
+            "line_percent": 97.3,
             "function_total": 60,
             "function_covered": 60,
             "function_percent": 100.0,
-            "branch_total": 1098,
-            "branch_covered": 843,
-            "branch_percent": 76.8
+            "branch_total": 1132,
+            "branch_covered": 872,
+            "branch_percent": 77.0
         },
         {
             "filename": "Blackfly/CameraManager/CameraManagerParams.cpp",
@@ -99,13 +99,13 @@
             "branch_percent": 80.6
         }
     ],
-    "line_total": 2493,
-    "line_covered": 2432,
-    "line_percent": 97.6,
+    "line_total": 2511,
+    "line_covered": 2448,
+    "line_percent": 97.5,
     "function_total": 137,
     "function_covered": 137,
     "function_percent": 100.0,
-    "branch_total": 2419,
-    "branch_covered": 1924,
-    "branch_percent": 79.5
+    "branch_total": 2453,
+    "branch_covered": 1953,
+    "branch_percent": 79.6
 }

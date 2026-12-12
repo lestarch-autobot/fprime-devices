@@ -412,8 +412,8 @@ talk to it over its socket.
 | PayloadTruncated | A payload longer than the programmed transfers is cut and its trailer reads 0xA101. | REQ-CamSim-017 |
 | ProcessSlowClient | A stalled client loses whole frames after exactly nine wait; delivered frames are complete; gaps equal the overflow count. | REQ-CamSim-018 |
 | SlotArgument | Slots 0 to 11 are accepted and shown; 12, -1 and text are refused. | REQ-CamSim-019, REQ-CamSim-031 |
-| SlotsDiffer | All 66 slot pairs differ in 25 percent of pixels outside the stamp box, full size, per format. | REQ-CamSim-003, REQ-CamSim-020 |
-| StampReadBack | Characters read equal slot, block ID and millisecond timestamp, per format, at the three Test sizes. | REQ-CamSim-004, REQ-CamSim-021, REQ-CamSim-023 |
+| SlotsDiffer | All 66 slot pairs differ in 25 percent of pixels outside the stamp box, full size, per format. The renderer and the register model take slot 11 and assert on slot 12. | REQ-CamSim-003, REQ-CamSim-020 |
+| StampReadBack | Characters read equal slot, block ID and millisecond timestamp, per format, at the three Test sizes; every slot 0 to 11 is read at every size. | REQ-CamSim-004, REQ-CamSim-021, REQ-CamSim-023 |
 | StampHeight | Measured character height is at least 64 pixels at the three Test sizes. | REQ-CamSim-004, REQ-CamSim-022 |
 | RenderPure | Equal Table 5 values give equal bytes; analog register changes alter no pixel. | REQ-CamSim-024 |
 | ProcessRenderFile | The render arguments write the streamed frame's payload; an unwritable file gives a nonzero status. | REQ-CamSim-023, REQ-CamSim-025 |

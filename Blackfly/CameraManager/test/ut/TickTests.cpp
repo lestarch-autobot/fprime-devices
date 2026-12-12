@@ -243,11 +243,27 @@ void CameraManagerTester::TickFloodWhileBusy() {
     ASSERT_EQ(other.state(), SlotState::IDLE);
 }
 
+namespace {
+
+// Releases the held calls of a stand-in when a test leaves its block, so that a failed assertion leaves no
+// reader inside a call
+struct HoldGuard {
+    explicit HoldGuard(ScriptedTransport& camera) : m_camera(camera) {}
+    ~HoldGuard() {
+        this->m_camera.holdOpen = false;
+        this->m_camera.holdRecover = false;
+    }
+    ScriptedTransport& m_camera;
+};
+
+}  // namespace
+
 void CameraManagerTester::OpenWaitBounded() {
     const Backend::T backends[] = {Backend::USB3, Backend::SOCKET};
     for (const Backend::T backend : backends) {
         CameraManagerTester other(false);
         other.configureAt(100, backend);
+        const HoldGuard guard(other.camera);
         other.camera.holdOpen = true;
         const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
         other.requestStart(1);
@@ -293,6 +309,7 @@ void CameraManagerTester::OpenWaitBounded() {
         // A clear-halt that does not return
         CameraManagerTester other(false);
         other.configureAt(100);
+        const HoldGuard guard(other.camera);
         other.camera.holdRecover = true;
         other.requestStart(1);
         other.expectFaulted();
@@ -319,6 +336,7 @@ void CameraManagerTester::OpenWaitBounded() {
         // stopReader with the call not returned
         CameraManagerTester other(false);
         other.configureAt(100);
+        const HoldGuard guard(other.camera);
         other.camera.holdOpen = true;
         other.requestStart(1);
         other.expectFaulted();
@@ -339,6 +357,7 @@ void CameraManagerTester::OpenWaitBounded() {
         // stopReader with a call that returns during its wait: the reader is joined
         CameraManagerTester other(false);
         other.configureAt(100);
+        const HoldGuard guard(other.camera);
         other.camera.holdOpen = true;
         other.requestStart(1);
         other.expectFaulted();
@@ -358,6 +377,7 @@ void CameraManagerTester::OpenWaitBounded() {
         // takes the mutex: the start goes on with the result
         CameraManagerTester other(false);
         other.configureAt(100);
+        const HoldGuard guard(other.camera);
         other.camera.holdOpen = true;
         other.component.m_waitHookArgument = &other;
         other.component.m_waitHook = [](void* argument) {

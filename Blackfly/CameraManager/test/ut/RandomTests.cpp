@@ -22,8 +22,11 @@ void CameraManagerTester::RandomCapture() {
     U32 counts[STEP_COUNT] = {};
     // The image timeout in ticks: the model counts the ticks since the last frame of a capture, and the fault is
     // raised by the tick after the limit
-    static constexpr U32 TIMEOUT_TICKS = 5;  // IMAGE_TIMEOUT 5000 ms at one tick per 1000 ms
+    static constexpr U32 TIMEOUT_TICKS = 2;  // IMAGE_TIMEOUT 2000 ms at one tick per 1000 ms
+    this->setImageTimeout(TIMEOUT_TICKS * 1000);
     U32 ticksSinceFrame = 0;
+    U32 timeouts = 0;      // image timeouts of the model
+    U32 ticksAtLimit = 0;  // ticks that reached the limit without a fault
     // The first half runs from a fixed seed, the second from the time; both are printed with a failure
     static constexpr U32 FIXED_SEED = 20261201;
     const U32 timeSeed = STest::Random::SeedValue::getFromTime();
@@ -32,9 +35,14 @@ void CameraManagerTester::RandomCapture() {
     STest::Random::SeedValue::set(FIXED_SEED);
     for (U32 step = 0; step < STEPS; step++) {
         if (step == (STEPS / 2)) {
+            // The fixed seed reaches the image timeout, and ticks short of it
+            ASSERT_GT(timeouts, 0u);
+            ASSERT_GT(ticksAtLimit, 0u);
             STest::Random::SeedValue::set(timeSeed);
         }
-        const U32 choice = STest::Pick::startLength(0, STEP_COUNT);
+        // Half of the steps are ticks, so that runs of ticks reach the image timeout
+        const U32 picked = STest::Pick::startLength(0, 2 * (STEP_COUNT - 1));
+        const U32 choice = (picked < STEP_COUNT) ? picked : static_cast<U32>(TICK);
         counts[choice]++;
         const FwSizeType productsBefore = this->productSendHistory->size();
         switch (choice) {
@@ -101,7 +109,11 @@ void CameraManagerTester::RandomCapture() {
                 if (expected == SlotState::CAPTURING) {
                     // The ticks with no frame add up to the image timeout
                     ticksSinceFrame++;
+                    if (ticksSinceFrame == TIMEOUT_TICKS) {
+                        ticksAtLimit++;
+                    }
                     if (ticksSinceFrame > TIMEOUT_TICKS) {
+                        timeouts++;
                         expected = SlotState::FAULTED;
                         ASSERT_TRUE(this->waitReaderParked()) << "step " << step;
                     }
