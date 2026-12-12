@@ -4,7 +4,7 @@
  "plant": {
   "L2-1": "simulator_not_captured"
  },
- "source": "seventh-freeze development tree (bench scratch commit a410c83 of ldc-project, not pushed) with this pin of the simulator, optimised image built from it, simulator sha256 78a4d6cf83da\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n1",
+ "source": "integrated head system-harness-final 8bf6862 with fprime-devices release/CameraSimulator ab0fcc1 (twelve slots), image and simulator built from it on the development VM (simulator sha256 55dd576c76c8\u2026), all twelve slots simulators (no reference camera: L2-1 cannot pass off the bench), uncapped; development run (not a record) q1",
  "tests": [
   "L2-1"
  ]
