@@ -1,0 +1,12 @@
+{
+ "tests": {
+  "L2-3": {
+   "verdict": "FAIL",
+   "failed": [
+    "slot 0 products in the first 60 s >= 900",
+    "per slot: mean capture interval within 5 percent of 1/rate",
+    "slot 0 camera block ids continuous"
+   ]
+  }
+ }
+}

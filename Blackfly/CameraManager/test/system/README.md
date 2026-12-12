@@ -15,7 +15,7 @@ has beyond the project's (`tests/cammgr.py`). The bench scripts and the ground s
 | `bench.json` | the project's bench description (same actions and time limits) |
 | `tests/` | one function per test, `ldc.py`, `names.py`, `profile.py` (the project's, copied), `cammgr.py` (the checks of this plan only), `planted_faults.py` |
 | `kat/` | known-answer tests of `cammgr.py`, of the fault bodies and of the derivation from the project: `python3 -m pytest kat -q`, in the project clone with `fth` installed (it fails elsewhere) |
-| `vectors/` | a baseline of the fifteen tests and one recorded mutation vector per planted fault but `ack_timeout_long` (see Vectors); `python3 vectors/check_vectors.py` |
+| `vectors/` | a baseline of the fifteen tests and one recorded mutation vector per planted fault, two of them still to be recorded on the bench (see Vectors); `python3 vectors/check_vectors.py` |
 
 CM-1, CM-2 and CM-3 of the SDD are component tests on one camera, not tests of this plan: `../component/README.md`.
 
@@ -63,5 +63,6 @@ The vectors in this directory were recorded off the bench, on a development mach
 (`run-fsw.sh -n 12`, limited profile; `vector.json` names the source). Three tests of the baseline fail there for
 reasons of that machine and pass only on the bench: L3-2 (the store deletes products on its small disk), L5-1 (needs
 the fault bench) and L5-2 `event camera0.ControlFailed count == 1` (a simulator in slot 0 answers the first exchange
-within 1 ms; the camera does not). `ack_timeout_long` has therefore no vector yet and `check_vectors.py` exits 1
-until it is recorded on the bench with the baseline of L5-2.
+within 1 ms; the camera does not). `ack_timeout_long` has therefore no vector yet. The vector of `rate_fourteen` fails a third check there,
+`slot 0 camera block ids continuous` (the simulator in slot 0 skips block ids at 14 frames/s), and is refused.
+`check_vectors.py` exits 1 until both are recorded on the bench with the camera in slot 0.
