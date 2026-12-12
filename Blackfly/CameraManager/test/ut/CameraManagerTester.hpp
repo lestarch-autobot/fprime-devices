@@ -56,6 +56,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
     // Tests of SDD section 8
     void StartupIdle();
     void BackendChannel();
+    void SlotBounds();
     void StartCaptures();
     void StartStopsRunningCamera();
     void StartChannels();

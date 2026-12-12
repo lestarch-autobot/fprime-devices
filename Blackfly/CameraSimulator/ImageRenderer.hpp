@@ -37,7 +37,7 @@ class ImageRenderer {
     static const U32 MAX_WIDTH = 5320;
     static const U32 MAX_HEIGHT = 4600;
     static const U32 MAX_IMAGE_BYTES = MAX_WIDTH * MAX_HEIGHT * 3;
-    static const U32 MAX_PERIOD = 240;  //!< background period of slot 9: 96 + 16 * 9
+    static const U32 MAX_PERIOD = 272;  //!< background period of slot 11: 96 + 16 * 11
     static const U32 STAMP_LINES = 3;
     static const U32 STAMP_COLUMNS = 13;
     static const U32 STAMP_MARGIN = 8;

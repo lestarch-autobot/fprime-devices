@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "Blackfly/CameraSimulator/Mascots.hpp"
 #include "Blackfly/CameraSimulator/RegisterAddresses.hpp"
 #include "Blackfly/CameraSimulator/Simulator.hpp"
 #include "Blackfly/CameraSimulator/test/ut/ProcessHarness.hpp"
@@ -44,7 +45,7 @@ void hello(Client& client, const std::string& socket, U32 slot) {
     EXPECT_EQ(record.channel, CHANNEL_CONTROL);
     EXPECT_EQ(record.kind, KIND_HELLO);
     char expected[64];
-    (void)::snprintf(expected, sizeof expected, "CameraSimulator slot %u serial 9990000%u", slot, slot);
+    (void)::snprintf(expected, sizeof expected, "CameraSimulator slot %u serial 999000%02u", slot, slot);
     EXPECT_EQ(std::string(record.payload.begin(), record.payload.end()), expected);
 }
 
@@ -65,12 +66,12 @@ bool parse(const std::vector<std::string>& arguments, Options& options) {
 
 TEST(Process, SlotArgument) {
     Options options;
-    for (U32 slot = 0; slot < 10; slot++) {
+    for (U32 slot = 0; slot < SLOT_COUNT; slot++) {
         ASSERT_TRUE(parse({"--slot", number(slot)}, options));
         EXPECT_EQ(options.slot, slot);
         EXPECT_EQ(std::string(options.socketPath), "/tmp/blackfly-camsim-" + number(slot) + ".sock");
     }
-    const char* const refused[] = {"10", "-1", "two", "", "1x", " 1", "99999999999999999999"};
+    const char* const refused[] = {"12", "-1", "two", "", "1x", " 1", "99999999999999999999"};
     for (U32 i = 0; i < FW_NUM_ARRAY_ELEMENTS(refused); i++) {
         EXPECT_FALSE(parse({"--slot", refused[i]}, options)) << refused[i];
     }
@@ -94,12 +95,12 @@ TEST(Process, SlotArgument) {
     EXPECT_TRUE(options.image.reverseX && options.image.reverseY);
     // the program: a refused slot ends with status 1; an accepted one is shown in the log and HELLO
     Sim bad;
-    bad.start({"--slot", "10"});
+    bad.start({"--slot", "12"});
     EXPECT_EQ(bad.wait(5000), EXIT_BAD_ARGUMENT);
-    Running running(3);
+    Running running(11);
     Client client;
-    hello(client, running.socket, 3);
-    EXPECT_TRUE(waitForLine(running.log, "START slot 3 socket "));
+    hello(client, running.socket, 11);
+    EXPECT_TRUE(waitForLine(running.log, "START slot 11 socket "));
 }
 
 TEST(Process, ProcessRenderFile) {

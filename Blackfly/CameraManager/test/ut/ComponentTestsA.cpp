@@ -17,6 +17,19 @@ void CameraManagerTester::BackendChannel() {
     ASSERT_EQ(other.tlmHistory_SlotBackend->at(0).arg, Backend::SOCKET);
 }
 
+void CameraManagerTester::SlotBounds() {
+    CameraManagerTester other(false);
+    ASSERT_DEATH(other.component.configureWithTransport(static_cast<U8>(Cfg::MAX_SLOT + 1), Backend::USB3, other.camera,
+                                                        other.traceDirectory.c_str(), TICK_MS, MAX_PAYLOAD),
+                 "");
+    this->component.configureWithTransport(static_cast<U8>(Cfg::MAX_SLOT), Backend::USB3, this->camera,
+                                           this->traceDirectory.c_str(), TICK_MS, MAX_PAYLOAD);
+    this->requestStart(1);
+    ASSERT_EQ(this->state(), SlotState::CAPTURING);
+    ASSERT_GT(this->fromPortHistory_statusOut->size(), 0u);
+    ASSERT_EQ(this->fromPortHistory_statusOut->at(this->fromPortHistory_statusOut->size() - 1).slot, 11);
+}
+
 void CameraManagerTester::StartStopsRunningCamera() {
     this->startCapture(1);
     const std::vector<ScriptedTransport::Write> writes = this->camera.writes();

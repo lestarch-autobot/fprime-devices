@@ -30,7 +30,7 @@ static constexpr U32 STREAM_STALL_WAITS = 50;      //!< empty stream waits that 
 static constexpr U32 SOCKET_LOCK_POLL_MS = 10;     //!< longest hold of the socket read lock
 static constexpr U32 SOCKET_HELLO_WAIT_MS = 1000;  //!< wait for the HELLO record at open
 static constexpr U32 DEVICE_NAME_SIZE = 108;       //!< USB serial string or socket path, with terminator
-static constexpr U32 MAX_SLOT = 9;                 //!< highest camera slot
+static constexpr U32 MAX_SLOT = 11;                //!< highest camera slot
 
 }  // namespace Cfg
 }  // namespace Blackfly

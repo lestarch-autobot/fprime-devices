@@ -8,6 +8,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "Blackfly/CameraSimulator/Mascots.hpp"
 #include "Blackfly/CameraSimulator/RegisterAddresses.hpp"
 #include "Blackfly/CameraSimulator/RegisterTable.hpp"
 #include "Blackfly/CameraSimulator/test/ut/CoreHarness.hpp"
@@ -542,13 +543,13 @@ TEST(Control, Identity) {
     EXPECT_EQ(tail.status(), STATUS_SUCCESS);
     EXPECT_EQ(0, ::memcmp(&tail.bytes[GENCP_HEADER_BYTES], &file[FILE_BYTES - 8], 8));
     EXPECT_EQ(h.read(FILE_ADDRESS + FILE_BYTES - 4, 8).status(), STATUS_INVALID_ADDRESS);
-    // ten slots: ten serial numbers
+    // every slot its own serial number
     std::vector<std::string> serials;
-    for (U32 slot = 0; slot < 10; slot++) {
+    for (U32 slot = 0; slot < SLOT_COUNT; slot++) {
         CoreHarness other(slot);
         const std::string serial = text(other.read(ABRM_SERIAL, 64));
         char expected[16];
-        (void)::snprintf(expected, sizeof expected, "9990000%u", slot);
+        (void)::snprintf(expected, sizeof expected, "999000%02u", slot);
         EXPECT_EQ(serial, expected);
         for (size_t i = 0; i < serials.size(); i++) {
             EXPECT_NE(serials[i], serial);

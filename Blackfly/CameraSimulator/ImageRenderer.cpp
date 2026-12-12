@@ -94,7 +94,8 @@ void ImageRenderer::inkColour(U32 slot, Ink ink, U8 rgb[3]) {
             break;
         case INK_BACK_B:
             rgb[0] = static_cast<U8>(245 - 9 * slot);
-            rgb[1] = static_cast<U8>(160 + 10 * slot);
+            // slots 10 and 11 fall between the steps of the others, below 255
+            rgb[1] = static_cast<U8>((slot < 10) ? (160 + 10 * slot) : (155 + 10 * (slot - 10)));
             rgb[2] = static_cast<U8>(254 - 8 * slot);
             break;
         case INK_MASCOT:
@@ -152,8 +153,14 @@ ImageRenderer::Ink ImageRenderer::backgroundInk(U32 slot, U32 sensorX, U32 senso
         case 8:  // zigzag
             on = ((v + du) % period) < half;
             break;
-        default:  // bricks: mortar lines
+        case 9:  // bricks: mortar lines
             on = ((v % half) < period / 8) || (((u + ((v < half) ? 0 : half)) % period) < period / 8);
+            break;
+        case 10:  // crosses
+            on = ((du < period / 8) && (dv < (3 * period) / 8)) || ((dv < period / 8) && (du < (3 * period) / 8));
+            break;
+        default:  // sawtooth
+            on = (u % half) < (v % half);
             break;
     }
     return on ? INK_BACK_B : INK_BACK_A;

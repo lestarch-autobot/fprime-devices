@@ -17,6 +17,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include "Blackfly/CameraSimulator/Mascots.hpp"
 
 namespace Blackfly {
 namespace CamSim {
@@ -123,7 +124,7 @@ bool parseArguments(I32 argc, char* const argv[], Options& options, char* messag
         if (!good) {
             // an argument without its value
         } else if (::strcmp(name, "--slot") == 0) {
-            good = parseNumber(value, 0, 9, number);
+            good = parseNumber(value, 0, SLOT_COUNT - 1, number);
             options.slot = static_cast<U32>(number);
             haveSlot = good;
         } else if (::strcmp(name, "--socket") == 0) {
@@ -172,7 +173,7 @@ bool parseArguments(I32 argc, char* const argv[], Options& options, char* messag
         }
     }
     if (!haveSlot) {
-        (void)::snprintf(message, messageBytes, "--slot N is required, N from 0 to 9");
+        (void)::snprintf(message, messageBytes, "--slot N is required, N from 0 to %u", SLOT_COUNT - 1);
         return false;
     }
     if ((options.image.width + options.image.offsetX > SENSOR_WIDTH_PIXELS) ||
@@ -402,7 +403,7 @@ void Simulator::acceptClient() {
     this->m_core.powerUp(this->nowNs());
     (void)::snprintf(line, sizeof line, "CLIENT CONNECTED sndbuf %d", given);
     this->logLine(line);
-    (void)::snprintf(line, sizeof line, "CameraSimulator slot %u serial 9990000%u", this->m_options.slot, this->m_options.slot);
+    (void)::snprintf(line, sizeof line, "CameraSimulator slot %u serial 999000%02u", this->m_options.slot, this->m_options.slot);
     this->queueControl(KIND_HELLO, reinterpret_cast<const U8*>(line), static_cast<U32>(::strlen(line)));
     this->pump();
 }

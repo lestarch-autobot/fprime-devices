@@ -40,7 +40,7 @@ class CameraManager final : public CameraManagerComponentBase {
     CameraManager& operator=(const CameraManager&) = delete;
 
     //! Set the slot up, take all memory and start the stream reader task, parked.
-    void configure(U8 slot,                     //!< camera slot, 0 to 9
+    void configure(U8 slot,                     //!< camera slot, 0 to Cfg::MAX_SLOT
                    Backend::T backend,          //!< transport
                    const char* device,          //!< USB serial string or socket path
                    const char* traceDirectory,  //!< where control trace files go

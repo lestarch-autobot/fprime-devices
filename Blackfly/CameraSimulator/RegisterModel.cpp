@@ -5,6 +5,7 @@
 #include "Blackfly/CameraSimulator/RegisterModel.hpp"
 #include <Fw/Types/Assert.hpp>
 #include <cstring>
+#include "Blackfly/CameraSimulator/Mascots.hpp"
 #include "Blackfly/CameraSimulator/RegisterAddresses.hpp"
 
 namespace Blackfly {
@@ -70,20 +71,21 @@ RegisterModel::RegisterModel() : m_file(nullptr), m_fileSize(0), m_slot(0), m_ac
 }
 
 void RegisterModel::init(U32 slot) {
-    FW_ASSERT(slot <= 9, static_cast<FwAssertArgType>(slot));
+    FW_ASSERT(slot < SLOT_COUNT, static_cast<FwAssertArgType>(slot));
     this->m_slot = slot;
     this->powerUp();
 }
 
 void RegisterModel::powerUp() {
     (void)::memcpy(this->m_store, POWER_UP, POWER_UP_SIZE);
-    // Serial number unique per slot: 9990000N
+    // Serial number unique per slot: 999000NN
     const U32 index = find(SERIAL_NUMBER_ADDRESS);
     FW_ASSERT(index < REG_COUNT);
     U8* const serial = &this->m_store[REG_DEFS[index].powerUpOffset];
     (void)::memset(serial, 0, REG_DEFS[index].lengthBytes);
     (void)::memcpy(serial, "99900000", 8);
-    serial[7] = static_cast<U8>('0' + this->m_slot);
+    serial[6] = static_cast<U8>('0' + this->m_slot / 10);
+    serial[7] = static_cast<U8>('0' + this->m_slot % 10);
     this->m_acquiring = false;
     this->set(Addr::TRANSFER_QUEUE_OVERFLOW_COUNT, 0);
     this->recompute();

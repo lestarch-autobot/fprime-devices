@@ -342,7 +342,7 @@ TEST(Image, SlotsDiffer) {
 }
 
 TEST(Image, ReferenceImages) {
-    // Checksums of the ten pictures in test/ut/reference, stored after a look at each picture
+    // Checksums of the pictures in test/ut/reference, stored after a look at each picture
     std::ifstream file((std::string(CAMSIM_REFERENCE_DIR) + "/checksums.txt").c_str());
     ASSERT_TRUE(file.good());
     U32 compared = 0;
@@ -386,7 +386,7 @@ TEST(Image, StampReadBack) {
         const bool full = (sizes[s].width == SENSOR_WIDTH_PIXELS);
         for (U32 f = 0; f < FORMAT_COUNT; f++) {
             for (U32 v = 0; v < FW_NUM_ARRAY_ELEMENTS(values); v++) {
-                // every slot at the small sizes; at full size one slot per case, all ten over the cases
+                // every slot at the small sizes; at full size one slot per case, all slots over the cases
                 for (U32 slot = full ? ((f + v) % SLOT_COUNT) : 0; slot < SLOT_COUNT; slot += full ? SLOT_COUNT : 3) {
                     ImageParams p = params(slot, values[v].blockId, values[v].timestampNs, FORMATS[f], sizes[s].width, sizes[s].height);
                     p.offsetX = sizes[s].offsetX;
@@ -509,7 +509,7 @@ TEST(Image, RenderPure) {
 
 TEST(Image, MascotPresent) {
     const U32 sizes[][2] = {{1920, 1200}, {SENSOR_WIDTH_PIXELS, SENSOR_HEIGHT_PIXELS}};
-    // the ten drawings differ from each other
+    // the drawings differ from each other
     for (U32 a = 0; a < SLOT_COUNT; a++) {
         for (U32 b = a + 1; b < SLOT_COUNT; b++) {
             U32 different = 0;

@@ -21,6 +21,13 @@ TEST(CameraManager, BackendChannel) {
     tester.BackendChannel();
 }
 
+TEST(CameraManager, SlotBounds) {
+    REQUIREMENT("REQ-CamMgr-051");
+    COMMENT("Configuring slot 12 asserts; slot 11 is configured, captures and is the slot of the status.");
+    Blackfly::CameraManagerTester tester(false);
+    tester.SlotBounds();
+}
+
 TEST(CameraManager, StartCaptures) {
     REQUIREMENT("REQ-CamMgr-012");
     REQUIREMENT("REQ-CamMgr-016");
