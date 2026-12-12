@@ -498,3 +498,7 @@ fth deliver --manifest rfr-input/manifest.json --plan $S/plan.json --menu $S/fau
 - Pids recorded in `~/comp/CameraSimulator/fth/pids.log` (b1 315738, m1 317308, m2 318830, m3 320221, load test 321877, d1 322403, t1 323796); nothing was killed, every process ended by itself.
 - Bench left [V]: uncapped (8 threads at 4200000), `ldc-fsw.scope` inactive, no process of this lane, ports 8090/50000/50010 closed, NVMe 37 % (333 G) as found, `rmem` values untouched.
 - For the project after its freeze: `SIMULATOR_SHA256` must equal the `blackfly-camsim` of the frozen build (9e93b9a4… if built on the box as above); then the manifest and deliver lines above. The image path is `uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment`.
+
+### Review round 3, 2026-12-12 (same reviewer, at 69cf35d, off the bench): T2 closed
+
+The reviewer confirmed T2 closed from the committed baseline and vectors (baseline: four PASS, slot 0 started as `usb:01908168`, its trace of 188 exchanges equal to slot 1's and to the reference; `simulator_not_captured`: 10 checks of L2-1 fail, the other tests pass; `check_vectors.py` 4 ok). No new finding, no plan amendment. Remaining: 0 must fix, 0 should fix, 2 could fix (T7 for the human gate, CS-D12; T8 remainder). The reviewer did not verify the bench runs themselves (d1, t1), which are not in the repository. Three rounds used.
