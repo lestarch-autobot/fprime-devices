@@ -465,3 +465,20 @@ Verdict: stage 2 not closed, 2 must fix, 3 should fix, 3 could fix; no plan amen
 - T7 (could fix), CS-D12 (decision), not done: a provenance check of the simulator of slot 0 in L2-3 and a check on `DROPPED`/`ABANDONED` log lines would be plan amendments. The program of slot 0 is the same file the manifest pins and L0-1 checks for slots 1 to 11; lost frames are judged by the project's system tests. Left for the human gate.
 - T8 (could fix), partly done: known-answer cases added for a product whose header names another slot and for one pair missing of three. Twelve-slot execution without `CAMSIM_BINARY` stays skipped where the program is absent.
 - Dry run v4 after these changes, at fprime-devices 32b2b55 (image sha256 2fa1e68b…7ce8, simulator 55dd576c…508d unchanged) [V]: L0-1 PASS, L2-1 FAIL (the same three checks that need the camera of slot 0), L2-2 PASS, L2-3 PASS; `fth audit --tests`: replay sent exactly the recorded commands, runner junit == replay per test, no DIVERGENCE; FAILED on the flash provenance line only (development machine is not the box). Known-answer tests 24 passed [V].
+
+### Review round 2, 2026-12-12 (same reviewer, at c7130a4): ready for the bench
+
+T1, T3, T4, T5, T6 closed. T2 stays must fix and open, accepted by the reviewer as not blocking the stop before the bench: it closes when the bench baseline shows L2-1 with no failed check and `simulator_not_captured` is recorded against that baseline, before the manifest of the rehearsal. T7 open (CS-D12, human gate; the reviewer confirms both amendments if taken). T8 open in part. No new finding, no plan amendment. Remaining: 1 must fix (T2, bench), 0 should fix, 2 could fix.
+
+Order on the bench once granted (about 120 minutes): clone and optimised build in `~/comp/CameraSimulator/ldc-project`; `SIMULATOR_SHA256` set to that build's `blackfly-camsim`; `flight-limits.sh cap`; clean capped dry run; baseline and three whole-plan vectors (T2); reference pictures and load figures of eleven instances; rehearsal with a throwaway seed (draw, run, audit, unseal); uncap, stop, remove the store directory on `/mnt/nvme`.
+
+Delivery, by the project after its freeze, not run by this lane (campaign directory holding `uut` = the project clone, `harness` = fprime-testing-harness ae6ae68, `S=uut/lib/fprime-devices/Blackfly/CameraSimulator/test/system`):
+
+```
+fth manifest --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices \
+  --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests \
+  --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment -o rfr-input/manifest.json
+fth deliver --manifest rfr-input/manifest.json --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests -o rfr-input
+```
+
+`SIMULATOR_SHA256` of `tests/camsim_sys.py` must equal the frozen build's `blackfly-camsim` before the manifest (CS-D9).
