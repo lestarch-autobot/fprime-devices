@@ -30,7 +30,7 @@ def test_L5_9(window, send, bench, check, require):
         check("W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 0 before START_CAPTURE dispatched",
               cammgr.none_before_start(range(12)))
         check("W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed severity WARNING_HI",
-              cammgr.severity(["camera%d.CameraOpenFailed" % slot for slot in range(12)], "warning high"))
+              cammgr.severity(["camera%d.CameraOpenFailed" % slot for slot in range(12)], "WARNING_HI"))
         check("W1: last(camera0.State) to last(camera11.State) == FAULTED",
               cammgr.camera_states(range(12), "FAULTED"))
         check("W1: event health.HLTH_PING_LATE count == 0",

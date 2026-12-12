@@ -1,0 +1,15 @@
+{
+ "tests": {
+  "L2-21": {
+   "verdict": "FAIL",
+   "failed": [
+    "W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1",
+    "W1: event cameraCoordinator.SlotFaulted count == 2, slots 10 and 11, severity WARNING_HI",
+    "W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop",
+    "W1: cameraCoordinator.SlotStates before START_CAPTURE: twelve slots IDLE",
+    "W1: event camera10.CameraOpenFailed and event camera11.CameraOpenFailed severity WARNING_HI",
+    "W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED"
+   ]
+  }
+ }
+}

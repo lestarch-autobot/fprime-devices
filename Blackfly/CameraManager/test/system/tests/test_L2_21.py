@@ -45,7 +45,7 @@ def test_L2_21(window, send, bench, check, require):
         check("W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 0 before START_CAPTURE dispatched",
               cammgr.none_before_start(range(12)))
         check("W1: event camera10.CameraOpenFailed and event camera11.CameraOpenFailed severity WARNING_HI",
-              cammgr.severity(["camera10.CameraOpenFailed", "camera11.CameraOpenFailed"], "warning high"))
+              cammgr.severity(["camera10.CameraOpenFailed", "camera11.CameraOpenFailed"], "WARNING_HI"))
         check("W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED",
               cammgr.camera_states([10, 11], "FAULTED"))
         check("W1: event camera10.CaptureStarted count == 0 and event camera11.CaptureStarted count == 0",

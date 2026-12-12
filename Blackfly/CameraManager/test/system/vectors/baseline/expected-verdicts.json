@@ -1,0 +1,72 @@
+{
+ "tests": {
+  "L0-1": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L0-2": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L2-1": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L2-2": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L2-3": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L2-6": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L2-19": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L2-21": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L3-1": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L3-2": {
+   "verdict": "FAIL",
+   "failed": [
+    "W2: no event cameraCoordinator.CaptureStarted after event systemManager.ModeChanged(from=SAFE, to=COMMAND) and products row 2 == products row 1"
+   ]
+  },
+  "L3-4": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L5-1": {
+   "verdict": "FAIL",
+   "failed": [
+    "event camera2.CameraDisconnected count == 1",
+    "event cameraCoordinator.SlotFaulted(slot=2) count == 1",
+    "cameraCoordinator.SlotStates: slots 1 and 2 FAULTED in the first sequence"
+   ]
+  },
+  "L5-2": {
+   "verdict": "FAIL",
+   "failed": [
+    "event camera0.ControlFailed count == 1"
+   ]
+  },
+  "L5-9": {
+   "verdict": "PASS",
+   "failed": []
+  },
+  "L7-1": {
+   "verdict": "PASS",
+   "failed": []
+  }
+ }
+}

@@ -58,7 +58,7 @@ ADDED = {
   ("W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 0 before START_CAPTURE dispatched",
    "cammgr.none_before_start(range(12))", None),
   ("W1: event camera10.CameraOpenFailed and event camera11.CameraOpenFailed severity WARNING_HI",
-   'cammgr.severity(["camera10.CameraOpenFailed", "camera11.CameraOpenFailed"], "warning high")', R31),
+   'cammgr.severity(["camera10.CameraOpenFailed", "camera11.CameraOpenFailed"], "WARNING_HI")', R31),
   ("W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED", 'cammgr.camera_states([10, 11], "FAULTED")', None),
   ("W1: event camera10.CaptureStarted count == 0 and event camera11.CaptureStarted count == 0",
    "cammgr.none_started([10, 11])", None)]},
@@ -69,7 +69,7 @@ ADDED = {
   ("W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 0 before START_CAPTURE dispatched",
    "cammgr.none_before_start(range(12))", None),
   ("W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed severity WARNING_HI",
-   'cammgr.severity(["camera%d.CameraOpenFailed" % slot for slot in range(12)], "warning high")',
+   'cammgr.severity(["camera%d.CameraOpenFailed" % slot for slot in range(12)], "WARNING_HI")',
    "As L2-21 (ruling R-31). Slot 0 is a USB3 slot with no device of its serial on the bus; the eleven others are socket "
    "slots with no far end. The wait of 15 s after the start: a socket open fails within 1 s and a USB3 open is given up "
    "after `OPEN_WAIT_MAX_MS`, 1000 ms (SDD 3.2, 3.11), so every slot has reported within 1.5 s."),

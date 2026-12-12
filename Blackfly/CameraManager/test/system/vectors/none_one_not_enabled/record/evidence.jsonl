@@ -1,0 +1,17 @@
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 5, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 6, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 7, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 8, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 9, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 10, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 11, "ok": true}, "test": null}
+{"action": "restart_no_camera_all", "call": 0, "data": {"describe": {"framework": "433db6e", "project": "102ed93"}, "kind": "restart", "none": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "peak_before": 35831808, "pid": 138068, "restored": [], "root": "/mnt/nvme/blackfly-dp/rtpyc0c", "sim_slots": [], "simulators": [], "start_unix": 1797111441.7001023, "stopped_alive": true, "stopped_pid": 137706, "swap": null, "time": 1797111443.756639}, "test": "L5-9"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 12, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 13, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 14, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 15, "ok": true}, "test": null}
+{"action": "products", "call": 0, "data": {"alt_root": "/mnt/sata/blackfly-dp-alt/z00", "count": 0, "fsw_pid": 138068, "fsw_start_unix": 1797111441.7001023, "hashed": 0, "kind": "summary", "root": "/mnt/nvme/blackfly-dp/rtpyc0c", "time": 1797111464.3586555}, "test": "L5-9"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 16, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 17, "ok": true}, "test": null}
+{"action": "restart", "call": 0, "data": {"command_recv": 1797111469.985019, "describe": {"framework": "433db6e", "project": "102ed93"}, "kind": "restart", "none": [], "peak_before": 35966976, "pid": 138333, "restored": [], "root": "/mnt/nvme/blackfly-dp/rtpyc0c", "sim_slots": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "simulators": [138285, 138287, 138290, 138294, 138298, 138302, 138306, 138310, 138314, 138318, 138323, 138326], "start_unix": 1797111469.8302653, "stopped_alive": true, "stopped_pid": 138068, "swap": null, "time": 1797111471.8867784}, "test": "L5-9"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 18, "ok": true}, "test": null}

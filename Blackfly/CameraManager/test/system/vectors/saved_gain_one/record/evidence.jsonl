@@ -1,0 +1,26 @@
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 5, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 6, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 7, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 8, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 9, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 10, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 11, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 12, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 13, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 14, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 15, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 16, "ok": true}, "test": null}
+{"action": "ground_time", "call": 0, "data": {"now_s": 850384179, "now_us": 54961, "plus": 0, "stamp": "2026-12-12T21:49:39.054962", "unix": 1797112179.054962}, "test": "L3-1"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 17, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 18, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 19, "ok": true}, "test": null}
+{"action": "restart", "call": 0, "data": {"command_recv": 1797112185.762646, "describe": {"framework": "433db6e", "project": "102ed93"}, "kind": "restart", "none": [], "peak_before": 36204544, "pid": 143359, "restored": [], "root": "/mnt/nvme/blackfly-dp/rtpyckq", "sim_slots": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "simulators": [143311, 143313, 143316, 143320, 143324, 143328, 143333, 143336, 143340, 143344, 143349, 143351], "start_unix": 1797112185.605315, "stopped_alive": true, "stopped_pid": 143002, "swap": null, "time": 1797112187.6686475}, "test": "L3-1"}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 20, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 21, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 22, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 23, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 24, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 25, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 26, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 27, "ok": true}, "test": null}
+{"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 28, "ok": true}, "test": null}

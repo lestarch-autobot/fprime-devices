@@ -2175,6 +2175,17 @@ def relative(h, row):
     return row["session"] + "/" + row["path"].rsplit("/", 1)[1]
 
 
+def listed_name(h, rows, name):
+    """The name `relative` gives a file for the name a listing gives it. A product is selectable before it is moved
+    and is then read at its staging path (ImageCatalog SDD, placement), so a listing made before the move names
+    `_stage/<boot>/<writer's file name>`; one made after it names the placed file."""
+    if name.startswith("_stage/"):
+        for r in rows:
+            if r.get("placed") is False and r["path"].endswith("/" + name):
+                return relative(h, r)
+    return name
+
+
 def session_files(h, session, call=-1):
     name = numbered(h) if session is None else session
     return [r for r in all_rows(h, call) if r.get("session") == name]
@@ -2184,9 +2195,11 @@ def listing_names(nth, session, slot, first, last, form="RAW", call=-1):
     """Listing `nth`: after its first line, the names of the `form` files of the slot and indexes, and nothing else."""
     def fn(h):
         lines = listing_lines(h, nth)
-        want = sorted(relative(h, r) for r in session_files(h, session, call)
+        rows = session_files(h, session, call)
+        want = sorted(relative(h, r) for r in rows
                       if r["form"] == form and r["slot"] == slot and first <= r["index"] <= last)
-        return bool(want) and len(want) == last - first + 1 and sorted(lines[1:]) == want and lines[0].startswith("session,"), \
+        got = sorted(listed_name(h, rows, line) for line in lines[1:])
+        return bool(want) and len(want) == last - first + 1 and got == want and lines[0].startswith("session,"), \
             f"{len(lines) - 1} file lines for {len(want)} files; {lines[1:3]}"
     return fn
 
@@ -2196,11 +2209,13 @@ def listing_detail(nth, session, call=-1):
     time (Table 2 of the CatalogLister SDD: path, size, slot, index, form, capture time)."""
     def fn(h):
         lines = listing_lines(h, nth)[1:]
-        files = {relative(h, r): r for r in session_files(h, session, call)}
-        bad = []
+        rows = session_files(h, session, call)
+        files = {relative(h, r): r for r in rows}
+        bad, names = [], []
         for line in lines:
             part = line.split(",")
-            row = files.get(part[0])
+            names.append(listed_name(h, rows, part[0]))
+            row = files.get(names[-1])
             if row is None or len(part) < 6:
                 bad.append(line)
                 continue
@@ -2211,7 +2226,7 @@ def listing_detail(nth, session, call=-1):
                 same_ = False
             if not same_:
                 bad.append(line)
-        return bool(files) and len(lines) == len(files) and len(set(lines)) == len(lines) and not bad, \
+        return bool(files) and sorted(names) == sorted(files) and not bad, \
             f"{len(lines)} lines for {len(files)} files, not equal to the file {bad[:2]}"
     return fn
 
@@ -2219,8 +2234,10 @@ def listing_detail(nth, session, call=-1):
 def listing_one_per_file(session, nth=-1, call=-1):
     def fn(h):
         lines = listing_lines(h, nth)[1:]
-        want = sorted(relative(h, r) for r in session_files(h, session, call))
-        return bool(want) and sorted(line.split(",")[0] for line in lines) == want, f"{len(lines)} lines for {len(want)} files left"
+        rows = session_files(h, session, call)
+        want = sorted(relative(h, r) for r in rows)
+        return bool(want) and sorted(listed_name(h, rows, line.split(",")[0]) for line in lines) == want, \
+            f"{len(lines)} lines for {len(want)} files left"
     return fn
 
 

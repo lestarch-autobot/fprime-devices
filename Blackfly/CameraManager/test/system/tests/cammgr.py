@@ -31,10 +31,11 @@ def none_before_start(slots, short="CameraOpenFailed", w=None):
 
 
 def severity(shorts, expected):
-    """The severity the model gives the events, each seen at least once in the window."""
+    """Each event seen at least once in the window, and every one of them sent with the severity `expected` (the
+    severity of the event row of the record, which is what the unit sent)."""
     def fn(h):
-        found = {short: (names.severity(short), len(h.window.events(short))) for short in shorts}
-        return all(s == expected and n >= 1 for s, n in found.values()), f"(severity, count) {found}"
+        found = {short: sorted({str(e.severity) for e in h.window.events(short)}) for short in shorts}
+        return all(seen == [expected] for seen in found.values()), f"severities seen {found}"
     return fn
 
 

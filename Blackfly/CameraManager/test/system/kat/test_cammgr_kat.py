@@ -15,8 +15,8 @@ import pytest
 
 SYSTEM = Path(__file__).resolve().parents[1]
 PROJECT = SYSTEM.parents[5] / "test" / "system"
-if not (PROJECT / "kat" / "record.py").is_file():
-    pytest.skip("not inside the ldc-project clone", allow_module_level=True)
+if not (PROJECT / "kat" / "record.py").is_file():  # a skip would read as a pass: outside the project clone this fails
+    raise RuntimeError("these tests need the ldc-project clone around the component (lib/fprime-devices of it)")
 sys.path[:0] = [str(SYSTEM / "tests"), str(PROJECT / "kat")]
 
 import cammgr  # noqa: E402
@@ -95,6 +95,7 @@ def started(states=IDLE, early=None, late=False):
 def test_idle_before_start():
     assert holds(cammgr.idle_before_start()(Ctx(started())))
     assert not holds(cammgr.idle_before_start()(Ctx(started(IDLE[:11] + ["FAULTED"]))))   # one slot not idle
+    assert not holds(cammgr.idle_before_start()(Ctx(started(IDLE[:10] + ["DISABLED"] * 2))))  # slots left out of the mask
     assert not holds(cammgr.idle_before_start()(Ctx(started(None))))                       # only the sample before the mask
     assert not holds(cammgr.idle_before_start()(Ctx(started(late=True))))                  # the sample came after the start
     old = started()
@@ -113,14 +114,24 @@ def test_none_before_start():
     assert holds(cammgr.none_before_start(range(12))(Ctx(after)))
 
 
+def with_severity(window, severity="WARNING_HI"):
+    """The severity field of the exported event rows (the hand-built rows of the project have none)."""
+    for row in window.ev:
+        row.severity = severity
+    return window
+
+
 def test_severity():
-    seen = Window().e("camera10.CameraOpenFailed", "x").e("camera11.CameraOpenFailed", "x")
     both = ["camera10.CameraOpenFailed", "camera11.CameraOpenFailed"]
-    assert names.severity("camera10.CameraOpenFailed") == "warning high"
-    assert holds(cammgr.severity(both, "warning high")(Ctx(seen)))
-    assert not holds(cammgr.severity(both, "warning low")(Ctx(seen)))
-    assert not holds(cammgr.severity(both, "warning high")(Ctx(Window().e("camera10.CameraOpenFailed", "x"))))  # one unseen
-    assert not holds(cammgr.severity(["camera0.CaptureStarted"], "warning high")(Ctx(Window().e("camera0.CaptureStarted", "x"))))
+    seen = with_severity(Window().e("camera10.CameraOpenFailed", "x").e("camera11.CameraOpenFailed", "x"))
+    assert holds(cammgr.severity(both, "WARNING_HI")(Ctx(seen)))
+    assert not holds(cammgr.severity(both, "WARNING_LO")(Ctx(seen)))
+    low = with_severity(Window().e("camera10.CameraOpenFailed", "x").e("camera11.CameraOpenFailed", "x"), "WARNING_LO")
+    assert not holds(cammgr.severity(both, "WARNING_HI")(Ctx(low)))                         # the unit sent another severity
+    mixed = with_severity(Window().e("camera10.CameraOpenFailed", "x").e("camera11.CameraOpenFailed", "x"))
+    mixed.e("camera11.CameraOpenFailed", "x").ev[-1].severity = "ACTIVITY_HI"
+    assert not holds(cammgr.severity(both, "WARNING_HI")(Ctx(mixed)))                       # one of two rows differs
+    assert not holds(cammgr.severity(both, "WARNING_HI")(Ctx(with_severity(Window().e("camera10.CameraOpenFailed", "x")))))  # one unseen
 
 
 def test_camera_states():
@@ -176,7 +187,7 @@ EXPECTED = {
 
 
 def bodies():
-    fth = pytest.importorskip("fth.registry")
+    import fth.registry as fth  # no skip: the known-answer tests need fprime-testing-harness installed
     return fth.load_helpers_module(SYSTEM / "tests" / "planted_faults.py").planted_faults
 
 

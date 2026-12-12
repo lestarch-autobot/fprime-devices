@@ -1,0 +1,12 @@
+{
+ "baseline": "baseline",
+ "kind": "single-fault",
+ "plant": {
+  "L7-1": "final_one_slot_off"
+ },
+ "profile": "limited",
+ "source": "VM dry run, twelve simulators (run-fsw.sh -n 12), limited profile, ldc-project 8bf6862 with fprime-devices release/CameraManager",
+ "tests": [
+  "L7-1"
+ ]
+}

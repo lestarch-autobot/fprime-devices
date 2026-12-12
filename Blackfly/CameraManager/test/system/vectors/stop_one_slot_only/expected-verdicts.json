@@ -1,0 +1,11 @@
+{
+ "tests": {
+  "L2-19": {
+   "verdict": "FAIL",
+   "failed": [
+    "slots 1 and 3: newest capture time <= t(STOP_SLOTS dispatched) + 2 s",
+    "cameraCoordinator.SlotStates: slots 1 and 3 IDLE within 2 s of STOP_SLOTS, the other ten CAPTURING until STOP_CAPTURE"
+   ]
+  }
+ }
+}

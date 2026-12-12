@@ -10,9 +10,10 @@ read from the replay's junit. A vector is `{record/, vector.json, expected-verdi
 profile sets the durations and counts of the stimulus and the replay must send exactly the recorded commands.
 
 * every vector: verdict and failed list of each of its tests equal expected-verdicts.json;
-* single-fault: the target is FAIL, every check of the planted fault's declared `fails` is in its failed list,
-  and any other failed check of the target also fails in the baseline vector (a flight-limit finding, not the
-  fault); every other test of the vector judges as in the baseline.
+* baseline: holds every test of the plan;
+* single-fault: the target is FAIL, its failed list is exactly the planted fault's declared `fails`, every declared
+  check holds in the baseline (a check that fails without the fault shows nothing), and every other test of the
+  vector judges as in the baseline.
 """
 import json
 import subprocess
@@ -71,10 +72,15 @@ def problems(vdir, plan, write):
         if got[target]["verdict"] != "FAIL":
             bad.append(f"{target}: planted {fault} but verdict is {got[target]['verdict']}")
         bad += [f"{target}: declared check did not fail: {c}" for c in declared if c not in failed]
-        bad += [f"{target}: failed beyond the declared set and the baseline: {c}" for c in failed
-                if c not in declared and c not in base[target]["failed"] and c not in meta.get("collateral", {})]
+        # the vector shows the fault only where the check holds without it: a declared check that the baseline already
+        # fails proves nothing (off the bench: L5-2 on a simulator in slot 0), and such a vector is refused
+        bad += [f"{target}: declared check already fails in the baseline, the vector shows nothing: {c}"
+                for c in declared if c in base.get(target, {"failed": declared})["failed"]]
+        bad += [f"{target}: failed beyond the declared set: {c}" for c in failed if c not in declared]
         bad += [f"{t}: {got[t]} differs from the baseline {base[t]}" for t in ids if t != target and got[t] != base[t]]
-    elif meta["kind"] != "baseline":
+    elif meta["kind"] == "baseline":
+        bad += [f"baseline does not hold plan test {t}" for t in plan.test_ids if t not in ids]
+    else:
         bad.append(f"unknown kind {meta['kind']}")
     return bad
 
