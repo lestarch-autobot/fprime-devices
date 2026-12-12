@@ -156,7 +156,8 @@ CameraManager::CameraManager(const char* const compName)
 
 CameraManager::~CameraManager() {
     this->stopReader();
-    if (this->m_socketHold != nullptr) {
+    // The memory of a reader that has not ended its call is left to it
+    if ((this->m_socketHold != nullptr) && (not this->m_readerStarted)) {
         Fw::MallocAllocator allocator;
         allocator.deallocate(0, this->m_socketHold);
         this->m_socketHold = nullptr;
@@ -237,9 +238,22 @@ void CameraManager::stopReader() {
         this->m_reader.stop = true;
         this->m_reader.exit = true;
         this->m_readerWake.notifyAll();
-        const bool inCall = this->m_reader.call != ReaderCall::NONE;
+        bool inCall = this->m_reader.call != ReaderCall::NONE;
         this->m_readerLock.unLock();
-        // A reader inside a handed call has the transport: it is left there, and a later stopReader() joins it
+        // A reader inside a handed call has the transport: the call is given STOP_MAX_MS by the clock to end
+        Os::RawTime begin;
+        bool clock = begin.now() == Os::RawTime::OP_OK;
+        for (U32 pass = 0; (pass <= Cfg::STOP_MAX_MS) && inCall && clock; pass++) {
+            (void)Os::Task::delay(Fw::TimeInterval(0, 1000));
+            this->m_readerLock.lock();
+            inCall = this->m_reader.call != ReaderCall::NONE;
+            this->m_readerLock.unLock();
+            Os::RawTime now;
+            U32 elapsedUs = 0;
+            clock = (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(begin, elapsedUs) == Os::RawTime::OP_OK) &&
+                    (elapsedUs < (Cfg::STOP_MAX_MS * 1000u));
+        }
+        // A call that has not ended keeps the reader and the transport: a later stopReader() joins it
         if (not inCall) {
             if ((this->m_transport != nullptr) && this->m_transport->isOpen()) {
                 this->m_transport->setStreamStopping(true);
@@ -668,7 +682,12 @@ static_assert((Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS + Cfg::STREAM_RE
                   Cfg::STOP_MAX_MS,
               "capture stop exceeds its limit");
 static_assert(Cfg::STOP_MAX_MS <= 1500, "REQ-CamMgr-043");
-static_assert((Cfg::START_SLICE_MS + Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS) <= 1500, "REQ-CamMgr-049");
+static_assert((Cfg::START_SLICE_MS + Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS + Cfg::STREAM_RESET_MAX_MS) <=
+                  Cfg::BUSY_MAX_MS,
+              "REQ-CamMgr-049");
+// A call handed to the reader task is alone in its message
+static_assert(Cfg::OPEN_WAIT_MAX_MS <= Cfg::BUSY_MAX_MS, "REQ-CamMgr-049");
+static_assert(Cfg::BUSY_MAX_MS == 1500, "REQ-CamMgr-049");
 
 // ----------------------------------------------------------------------
 // Capture start
@@ -929,22 +948,28 @@ void CameraManager::stepReset() {
         // Stream transfers of a capture left running are not kept
         this->m_transport->setStreamStopping(true);
         ok = this->writeRegister(this->m_acquisitionStop->address, this->m_acquisitionStop->commandValue);
-    } else {
+    } else if (this->m_start.position == 1) {
         ok = this->writeRegister(static_cast<U32>(this->m_sirm) + SIRM_CONTROL, 0);
         if (ok) {
-            TransportStatus status = this->m_transport->streamReset();
-            if (status == TransportStatus::OK) {
-                // Its time is the far end's: the slice ends here
-                if (not this->callInReader(ReaderCall::RECOVER, status)) {
-                    handedOver = true;
-                    status = TransportStatus::TIMEOUT;
-                }
-                this->m_start.sliceEnd = true;
-            }
+            const TransportStatus status = this->m_transport->streamReset();
             if (status != TransportStatus::OK) {
                 const GenCpControl::Result result = {fromTransport(status), 0, 0};
                 ok = this->noteExchange(static_cast<U32>(this->m_sirm) + SIRM_CONTROL, result);
             }
+        }
+        // The clear-halt that follows waits for the reader task: it is alone in the next message
+        this->m_start.sliceEnd = true;
+    } else {
+        TransportStatus status = TransportStatus::OK;
+        if (not this->callInReader(ReaderCall::RECOVER, status)) {
+            handedOver = true;
+            status = TransportStatus::TIMEOUT;
+        }
+        // Its time is the far end's: the slice ends here
+        this->m_start.sliceEnd = true;
+        if (status != TransportStatus::OK) {
+            const GenCpControl::Result result = {fromTransport(status), 0, 0};
+            ok = this->noteExchange(static_cast<U32>(this->m_sirm) + SIRM_CONTROL, result);
         }
     }
     if (handedOver) {
@@ -953,7 +978,7 @@ void CameraManager::stepReset() {
         this->faultStartHandedOver();
     } else if (not ok) {
         this->failStart();
-    } else if (this->m_start.position >= 1) {
+    } else if (this->m_start.position >= 2) {
         this->nextStep(StartStep::FIXED);
     } else {
         this->m_start.position += 1;

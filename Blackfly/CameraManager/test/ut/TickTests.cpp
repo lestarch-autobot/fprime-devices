@@ -324,11 +324,34 @@ void CameraManagerTester::OpenWaitBounded() {
         other.expectFaulted();
         const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
         other.component.stopReader();
-        ASSERT_LE(msSince(begin), static_cast<I64>(Cfg::STOP_MAX_MS));
+        // It waits STOP_MAX_MS for the call, and leaves the reader unjoined
+        ASSERT_GE(msSince(begin), static_cast<I64>(Cfg::STOP_MAX_MS) - 5);
+        ASSERT_LE(msSince(begin), static_cast<I64>(Cfg::STOP_MAX_MS) + 200);
+        ASSERT_TRUE(other.component.m_readerStarted);
         ASSERT_EQ(other.camera.closeCalls, 0u);
         other.camera.holdOpen = false;
         ASSERT_TRUE(other.pump([&other]() { return other.camera.closeCalls == 1; }));
         ASSERT_TRUE(other.waitReaderCallEnded());
+        other.component.stopReader();
+        ASSERT_FALSE(other.component.m_readerStarted);
+    }
+    {
+        // stopReader with a call that returns during its wait: the reader is joined
+        CameraManagerTester other(false);
+        other.configureAt(100);
+        other.camera.holdOpen = true;
+        other.requestStart(1);
+        other.expectFaulted();
+        std::thread release([&other]() {
+            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            other.camera.holdOpen = false;
+        });
+        const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+        other.component.stopReader();
+        release.join();
+        ASSERT_LT(msSince(begin), static_cast<I64>(Cfg::STOP_MAX_MS));
+        ASSERT_FALSE(other.component.m_readerStarted);
+        ASSERT_GE(other.camera.closeCalls, 1u);
     }
     {
         // The open returns as the wait ends, and the reader hands its result over before the component thread
