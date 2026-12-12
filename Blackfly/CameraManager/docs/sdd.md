@@ -73,7 +73,7 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-054 | A capture start shall make the same exchanges and end within one tick period of the same time at every configured tick period. | Unit Test | REQ-LDC-017 |
 | REQ-CamMgr-055 | An open of the transport whose result the component has not received when its wait of `OPEN_WAIT_MAX_MS` ends shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-026, REQ-LDC-112 |
 
-`Integration Test` is a test of section 9: a component test of this campaign or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS` also.
+`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS` also.
 
 ### External References
 
@@ -718,7 +718,7 @@ Coverage target: 95 percent of lines of the component, the layers, `SocketTransp
 
 ## 9. Tests
 
-`CM` tests are component tests run by this campaign in development, on one slot with a camera and one socket slot. Their code and commands are in `test/component/README.md`; they need a camera and are run where the cameras are. `L` tests are system tests of the deployment's plan, run by the project campaign.
+`CM` tests are component tests run in development, on one slot with a camera and one socket slot. Their code and commands are in `test/component/README.md`; they need a camera and are run where the cameras are. `L` tests are system tests of the deployment's plan, run by the project campaign.
 
 | Test | Description | Requirements |
 |---|---|---|

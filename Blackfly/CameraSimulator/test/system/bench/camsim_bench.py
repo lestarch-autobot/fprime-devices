@@ -5,8 +5,8 @@ Run from the campaign directory (uut/ = the project checkout): `python3 <this fi
 bench script is imported from uut/ and never changed; its state file, run directory and pid files are used as they
 are, so the project's `restart` and stop work after any action here. Nothing is killed by name.
 
-  restart_ten_simulators   stop the flight software and its simulators (stop-fsw.sh, by pid), start it with ten
-                           simulators, slots 0-9, and no camera (run-fsw.sh -n 10)
+  restart_twelve_simulators   stop the flight software and its simulators (stop-fsw.sh, by pid), start it with twelve
+                           simulators, slots 0-11, and no camera (run-fsw.sh -n 12)
   control_traces           the control trace files this boot of the flight software wrote, one row each
   camsim_logs              the log of every simulator of this boot, one row each
   camsim_provenance        the program file of every running simulator (/proc/<pid>/exe) and its sha256, the sha256
@@ -34,13 +34,13 @@ def evidence(data):
     print("EVIDENCE " + json.dumps(data, sort_keys=True), flush=True)
 
 
-def act_restart_ten_simulators(lb, logs, state):
+def act_restart_twelve_simulators(lb, logs, state):
     peak = lb.stop_fsw(state)  # None: stop-fsw.sh printed no memory peak (nothing was running, or it failed)
     state.setdefault("peaks", []).append(peak)
     state.pop("kill_paths", None)
     time.sleep(1)
     run = Path(state["work"]) / "run"
-    subprocess.run([str(lb.HERE / "run-fsw.sh"), "-n", "10", "-r", state["root"], "-d", str(run), "-p", str(lb.FSW_PORT)],
+    subprocess.run([str(lb.HERE / "run-fsw.sh"), "-n", "12", "-r", state["root"], "-d", str(run), "-p", str(lb.FSW_PORT)],
                    check=True, timeout=60, stdout=subprocess.DEVNULL)
     pid = int((run / "fsw.pid").read_text())
     row = {"pid": pid, "start_unix": lb.process_start(pid), "root": state["root"],
@@ -48,7 +48,7 @@ def act_restart_ten_simulators(lb, logs, state):
     state["fsw"] = row
     lb.save(logs, state)
     time.sleep(8)  # start-up, TCP connection and the first telemetry, as the project's restart
-    evidence(dict(row, kind="restart_ten_simulators", peak_before=peak))
+    evidence(dict(row, kind="restart_twelve_simulators", peak_before=peak))
 
 
 def act_control_traces(lb, logs, state):
@@ -97,7 +97,7 @@ def act_camsim_provenance(lb, logs, state):
 
 def simulator_slots(state):
     count = len(state["fsw"]["simulators"])
-    return list(range(10 - count, 10))
+    return list(range(12 - count, 12))
 
 
 def log_row(slot, pid, path):
@@ -176,7 +176,7 @@ def act_camsim_products(lb, logs, state):
     evidence({"kind": "summary", "time": time.time(), "sequence": newest, "slots": slots, "root": state["root"]})
 
 
-ACTIONS = {"restart_ten_simulators": act_restart_ten_simulators, "control_traces": act_control_traces,
+ACTIONS = {"restart_twelve_simulators": act_restart_twelve_simulators, "control_traces": act_control_traces,
            "camsim_logs": act_camsim_logs, "camsim_provenance": act_camsim_provenance, "camsim_products": act_camsim_products}
 
 

@@ -20,7 +20,8 @@ void CameraManagerTester::RandomCapture() {
     U32 storedInSequence = 0;  // products sent in the sequence
     U64 blockId = 0;
     U32 counts[STEP_COUNT] = {};
-    // The image timeout in ticks: the model counts the ticks since the last frame of a capture
+    // The image timeout in ticks: the model counts the ticks since the last frame of a capture, and the fault is
+    // raised by the tick after the limit
     static constexpr U32 TIMEOUT_TICKS = 5;  // IMAGE_TIMEOUT 5000 ms at one tick per 1000 ms
     U32 ticksSinceFrame = 0;
     // The first half runs from a fixed seed, the second from the time; both are printed with a failure
@@ -100,7 +101,7 @@ void CameraManagerTester::RandomCapture() {
                 if (expected == SlotState::CAPTURING) {
                     // The ticks with no frame add up to the image timeout
                     ticksSinceFrame++;
-                    if (ticksSinceFrame >= TIMEOUT_TICKS) {
+                    if (ticksSinceFrame > TIMEOUT_TICKS) {
                         expected = SlotState::FAULTED;
                         ASSERT_TRUE(this->waitReaderParked()) << "step " << step;
                     }

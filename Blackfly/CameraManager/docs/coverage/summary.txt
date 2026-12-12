@@ -1,10 +1,10 @@
 ------------------------------------------------------------------------------
                            GCC Code Coverage Report
-Directory: ../..
+Directory: ../lib/fprime-devices
 ------------------------------------------------------------------------------
 File                                       Lines    Exec  Cover   Missing
 ------------------------------------------------------------------------------
-Blackfly/CameraManager/CameraManager.cpp    1036    1004    96%   88,90,92,171-172,318,569,605,757-759,770,892-893,961,983,1006,1035-1037,1053,1065-1068,1085,1099,1104,1189-1190,1346,1367
+Blackfly/CameraManager/CameraManager.cpp    1121    1092    97%   88,92,175-176,335,598,634,794-796,812,1018,1040,1063,1092-1094,1110,1122-1125,1142,1156,1161,1246-1247,1463,1484
 Blackfly/CameraManager/CameraManagerParams.cpp
                                              446     440    98%   225-227,450-452
 Blackfly/CameraManager/CameraTransport.hpp
@@ -16,8 +16,8 @@ Blackfly/CameraManager/SocketTransport.cpp
 Blackfly/CameraManager/StreamFraming.cpp      34      34   100%
 Blackfly/CameraManager/UsbTransport.cpp      296     289    97%   76-77,83,182,209,347,425
 ------------------------------------------------------------------------------
-TOTAL                                       2408    2344    97%
+TOTAL                                       2493    2432    97%
 ------------------------------------------------------------------------------
-lines: 97.3% (2344 out of 2408)
-functions: 97.1% (134 out of 138)
-branches: 81.5% (1938 out of 2378)
+lines: 97.6% (2432 out of 2493)
+functions: 100.0% (137 out of 137)
+branches: 79.5% (1924 out of 2419)

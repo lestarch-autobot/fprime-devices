@@ -351,13 +351,13 @@ TEST(Process, ProcessFiveHz) {
     instance.finish(295);
 }
 
-TEST(Process, ProcessNineInstances) {
+TEST(Process, ProcessElevenInstances) {
     // A load measurement of the sanitizer build is no evidence: it needs the optimized program
     if (::getenv("CAMSIM_UT_BINARY") == nullptr) {
         GTEST_SKIP() << "set CAMSIM_UT_BINARY to an optimized blackfly-camsim";
     }
     const U32 DURATION_US = 60000000;
-    const U32 COUNT = 9;
+    const U32 COUNT = 11;
     const U32 TRIGGER_SOURCE_SOFTWARE = 31;
     const U32 payloadBytes = SENSOR_WIDTH_PIXELS * SENSOR_HEIGHT_PIXELS;
     const FourThreads pinned;
@@ -367,7 +367,7 @@ TEST(Process, ProcessNineInstances) {
     U64 nextTriggerUs[COUNT];
     U32 triggers[COUNT];
     for (U32 i = 0; i < COUNT; i++) {
-        // Slot N at 0.4 + 0.2 (N - 1) frames/s, N = 1 to 9; the instances share four hardware threads.
+        // Slot N at 0.4 + 0.2 (N - 1) frames/s, N = 1 to 11; the instances share four hardware threads.
         // The frame rate register does not go below 1 frame/s: each frame is asked for by a software trigger.
         periodUs[i] = 1000000000ull / (400 + 200 * i);
         triggers[i] = 0;

@@ -6,7 +6,7 @@ CameraSimulator is a test-support program, not an F Prime component. One process
 for one FLIR Blackfly S BFS-U3-244S8C camera (firmware 2103.0.628.0). It serves one
 client, a CameraManager socket transport, over a local socket. It answers the USB3 Vision
 control messages the camera answers, with the same status and length, and sends image frames
-as the camera does. Each instance has a slot number, 0 to 9. Its images carry a picture that
+as the camera does. Each instance has a slot number, 0 to 11. Its images carry a picture that
 is different for each slot, and the slot, the image index and the time stamp in large
 characters. An image is a function of a few values only, so a checker can compute it again.
 The program logs every message it receives. It never imitates a faulty camera. The
@@ -35,7 +35,7 @@ the simulator is built and tested against.
 | REQ-CamSim-016 | After the AcquisitionStop acknowledgement, the simulator shall send no further leader. | Unit Test, Integration Test | REQ-CamSim-001 |
 | REQ-CamSim-017 | A payload longer than the programmed transfers shall be cut short with trailer status 0xA101. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-018 | With nine frames waiting, each new frame shall be dropped whole and counted. | Unit Test | REQ-CamSim-001 |
-| REQ-CamSim-019 | Each instance shall take its slot number, 0 to 9, from a startup argument. | Unit Test | REQ-CamSim-003 |
+| REQ-CamSim-019 | Each instance shall take its slot number, 0 to 11, from a startup argument. | Unit Test | REQ-CamSim-003 |
 | REQ-CamSim-020 | Two slots' full-size images shall differ in 25 percent of pixels outside the stamp box. | Unit Test, Integration Test | REQ-CamSim-003 |
 | REQ-CamSim-021 | Each image of at least 800 by 256 pixels shall carry the Table 7 stamp. | Unit Test, Integration Test | REQ-CamSim-004 |
 | REQ-CamSim-022 | Each stamp character shall be at least 64 pixels high. | Unit Test | REQ-CamSim-004 |
@@ -56,7 +56,7 @@ the simulator is built and tested against.
 | REQ-CamSim-037 | Each slot's image of 1920 by 1200 or larger shall contain that slot's whole Table 8 mascot. | Unit Test | REQ-CamSim-003 |
 | REQ-CamSim-038 | At startup the simulator shall replace a socket file left by an ended instance. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-039 | One instance shall deliver the Table 9 one-instance load for 60 s without a drop. | Unit Test | REQ-CamSim-001 |
-| REQ-CamSim-040 | Nine instances together shall deliver the Table 9 load for 60 s without a drop. | Unit Test | REQ-CamSim-001 |
+| REQ-CamSim-040 | Eleven instances together shall deliver the Table 9 load for 60 s without a drop. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-041 | With four acknowledgements unsent, a further command shall close the connection and be logged. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-042 | After a stream reset and the next acknowledgement, no earlier acquisition's record shall be sent. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-043 | The mascot's horizontal place shall follow the leader timestamp: left to right once per 10 s, then again from the left. | Unit Test | REQ-CamSim-004 |
@@ -132,7 +132,7 @@ and reads back what was written.
 | GenCP version, USB3 Vision version | 0x00010000, 0x00010000 |
 | Manufacturer, model, family | `FLIR`, `Blackfly S BFS-U3-244S8C`, `GEN3-USB` |
 | Device version | `2103.0.628.0` |
-| Serial number | `9990000N`, N the slot |
+| Serial number | `999000NN`, NN the slot in two digits: `99900000` to `99900011` |
 | Maximum command and acknowledgement length | 1024 bytes |
 | Maximum device response time | 200 ms |
 | Manifest entry | the file size and SHA-1 of the device description in External References |
@@ -178,6 +178,8 @@ Characters are from the 5 by 7 dot font of `StampFont.hpp`.
 | 7 | snail | diamonds |
 | 8 | teapot | zigzag |
 | 9 | dinosaur | bricks |
+| 10 | mushroom | crosses |
+| 11 | anchor | sawtooth |
 
 ### Table 9 — load the instances sustain
 
@@ -187,7 +189,7 @@ and their clients on four hardware threads of a 1.9 GHz processor.
 | Case | Load |
 |---|---|
 | One instance | 5 frames/s |
-| Nine instances together | slot N at 0.4 + 0.2·(N−1) frames/s, N = 1 to 9: 0.4 to 2.0 frames/s, 10.8 frames/s in total |
+| Eleven instances together | slot N at 0.4 + 0.2·(N−1) frames/s, N = 1 to 11: 0.4 to 2.4 frames/s, 15.4 frames/s in total |
 
 ## External References
 
@@ -237,7 +239,7 @@ flowchart LR
 
 | Argument | Meaning |
 |---|---|
-| `--slot N` | slot number 0 to 9; required |
+| `--slot N` | slot number 0 to 11; required |
 | `--socket PATH` | socket path; default `/tmp/blackfly-camsim-N.sock` |
 | `--log PATH` | message log file; default standard output |
 | `--genicam-zip PATH` | optional local copy of the device description zip, served at its manifest address |
@@ -267,7 +269,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 | DATA, stream | simulator to client | one bulk IN transfer on the stream endpoint: a leader, one payload transfer, or a trailer |
 | DATA, event | simulator to client | one event transfer; never sent |
 | RESET, stream | client to simulator | clear-halt on the stream endpoint: the simulator drops queued frames and ends the acquisition |
-| HELLO, control | simulator to client, once after accept | the transport's identity text: `CameraSimulator slot N serial 9990000N` |
+| HELLO, control | simulator to client, once after accept | the transport's identity text: `CameraSimulator slot N serial 999000NN` |
 
 - The record payload is byte for byte what the camera puts on the wire. GenCP framing, request IDs, pending acknowledgements and the leader, payload, trailer sequence stay above the transport, in CameraManager.
 - The client reads one record for each transfer it would request from the camera. A record longer than the requested length is the client's overflow error, as with `libusb`.
@@ -343,18 +345,18 @@ Each line is written and flushed before the answer is sent.
 
 Budgets are the design targets. The measured column is the optimized (`Release`) program on the
 development machine, a virtual machine reporting 2400 MHz, with the unit tests `ProcessFiveHz`
-and `ProcessNineInstances`. It is above the 1.9 GHz of Table 9, so the figures are not for
+and `ProcessElevenInstances`. It is above the 1.9 GHz of Table 9, so the figures are not for
 record; they are measured again on the test setup. The limits of the flight computer (4 GB,
 four processors at 1.9 GHz) are reported against, they do not stop a run.
 
 | Resource | Budget | Measured | How measured |
 |---|---|---|---|
 | Memory taken at startup, default configuration | 73.4 MB image buffer, under 1 MB else | 78.7 MB address space, of it 73.4 MB image buffer; 4.0 MB resident before a client connects. Program file 344 kB (82 kB zero-initialized data) | `VmSize`, `VmRSS` of `/proc/<pid>/status`; `size` |
-| Resident memory, full-size BayerRG8 | 26 MB an instance, 234 MB for nine | 27.9 MB an instance, 251 MB for nine: 6 percent of 4 GB | resident size read from `/proc/self/status`, in the `EXIT` log line |
+| Resident memory, full-size BayerRG8 | 26 MB an instance, 286 MB for eleven | 27.9 MB an instance, 307 MB for eleven by that figure: 8 percent of 4 GB | resident size read from `/proc/self/status`, in the `EXIT` log line |
 | Socket send buffer | 2 MiB, set at accept | 2 MiB | `getsockopt` in the `CLIENT CONNECTED` line |
 | Processor time per full-size frame | 10 ms: redraw under 2 ms, 24.5 MB socket write under 8 ms | 12.5 ms alone, 13.3 to 14.9 ms with nine instances: over budget | process CPU time divided by frames sent, in the `EXIT` line |
 | Processor share, one instance at 5 frames/s | 5 percent of one hardware thread | 6.3 percent: over budget | same |
-| Processor share, nine instances at Table 9 load | 11 percent of one hardware thread in total | 14.3 percent of one thread, 3.6 percent of four: over budget | same |
+| Processor share, eleven instances at Table 9 load | 16 percent of one hardware thread in total | not measured with eleven; nine instances at 10.8 frames/s in total: 14.3 percent of one thread, 3.6 percent of four | same |
 
 The one processor-heavy path is sending a frame: the stamp and mascot are redrawn and
 24.5 MB are written to the socket, 12.5 ms a frame. Nothing else takes more than a millisecond.
@@ -378,7 +380,7 @@ socket and the log.
 | Pixel formats other than the six rendered | refused with INVALID_PARAMETER; not measured |
 | Images smaller than 800 by 256 | stamp is cut at the image edge |
 | Slot difference in images smaller than the full sensor | the stamp box fills nearly all of the smallest image |
-| Whole mascot in images smaller than 1920 by 1200 | the stamp box can cover it; the stamp's slot digit still tells the slot |
+| Whole mascot in images smaller than 1920 by 1200 | the stamp box can cover it; the stamp's slot number still tells the slot |
 | Hardware trigger lines | simulator has no lines; a line source gives no frames |
 | Two instances given the same slot | second fails at the socket path; the operator gives unique slots |
 | Client that never reads | frames drop; no timeout, as on the camera |
@@ -402,15 +404,15 @@ talk to it over its socket.
 | RefusalLeavesState | After each refused write, all register values equal those before it. | REQ-CamSim-009 |
 | NoAnswerTable | Each Table 3 no-answer condition, over-long commands included, gives no acknowledgement and the next command works. | REQ-CamSim-010 |
 | PendingAck | AcquisitionStart gives a pending acknowledgement, success within 250 ms, and BUSY in between. | REQ-CamSim-008, REQ-CamSim-011 |
-| Identity | Bootstrap registers hold Table 4 values and ten slots give ten serial numbers. | REQ-CamSim-012 |
+| Identity | Bootstrap registers hold Table 4 values and twelve slots give twelve serial numbers. | REQ-CamSim-012 |
 | FrameSequence | A frame is leader, programmed payload transfers and trailer, for four stream set-ups. | REQ-CamSim-013 |
 | PayloadSize | Payload length equals PayloadSize for each rendered format at the three Test sizes. | REQ-CamSim-014 |
 | ProcessFrameRate | Leader arrivals on the client's clock over 10 s have a mean spacing within 2 percent of the period at 1, 5 and the highest rate. | REQ-CamSim-015 |
 | StopEndsFrames | No leader follows the AcquisitionStop acknowledgement. | REQ-CamSim-016 |
 | PayloadTruncated | A payload longer than the programmed transfers is cut and its trailer reads 0xA101. | REQ-CamSim-017 |
 | ProcessSlowClient | A stalled client loses whole frames after exactly nine wait; delivered frames are complete; gaps equal the overflow count. | REQ-CamSim-018 |
-| SlotArgument | Slots 0 to 9 are accepted and shown; 10, -1 and text are refused. | REQ-CamSim-019, REQ-CamSim-031 |
-| SlotsDiffer | All 45 slot pairs differ in 25 percent of pixels outside the stamp box, full size, per format. | REQ-CamSim-003, REQ-CamSim-020 |
+| SlotArgument | Slots 0 to 11 are accepted and shown; 12, -1 and text are refused. | REQ-CamSim-019, REQ-CamSim-031 |
+| SlotsDiffer | All 66 slot pairs differ in 25 percent of pixels outside the stamp box, full size, per format. | REQ-CamSim-003, REQ-CamSim-020 |
 | StampReadBack | Characters read equal slot, block ID and millisecond timestamp, per format, at the three Test sizes. | REQ-CamSim-004, REQ-CamSim-021, REQ-CamSim-023 |
 | StampHeight | Measured character height is at least 64 pixels at the three Test sizes. | REQ-CamSim-004, REQ-CamSim-022 |
 | RenderPure | Equal Table 5 values give equal bytes; analog register changes alter no pixel. | REQ-CamSim-024 |
@@ -436,7 +438,7 @@ talk to it over its socket.
 | AckBacklog | With the stream write blocked, four commands leave the connection open; a fifth closes it, logged `BACKLOG`. | REQ-CamSim-041 |
 | ProcessStartupFailure | An unreadable `--genicam-zip` and a refused memory request each end startup with status 2. | REQ-CamSim-031 |
 | ProcessFiveHz | One instance, full-size BayerRG8, 5 frames/s for 60 s: every block ID arrives, overflow count 0. | REQ-CamSim-039 |
-| ProcessNineInstances | Nine instances at the Table 9 load for 60 s, each frame asked for by a software trigger at the slot's rate: every block ID arrives, overflow counts 0. | REQ-CamSim-040 |
+| ProcessElevenInstances | Eleven instances at the Table 9 load for 60 s, each frame asked for by a software trigger at the slot's rate: every block ID arrives, overflow counts 0. | REQ-CamSim-040 |
 | ProcessSigterm | SIGTERM removes the socket and ends the process with status 0 within 1 s. | REQ-CamSim-032 |
 | AcquisitionModes | `SingleFrame` sends one frame, `MultiFrame` `AcquisitionFrameCount` frames, then the acquisition ends. | REQ-CamSim-001 |
 | QueueDrops | With nine frames waiting a further frame is dropped: a block ID gap and one more in `TransferQueueOverflowCount`. | REQ-CamSim-001 |
@@ -446,11 +448,11 @@ Test sizes: 800 by 256, 1920 by 1200 and 5320 by 4600; the middle size also with
 (1000, 800) and both reverse flags set.
 
 The stamp tests read characters with a reader in the test code that holds its own copy of the
-font. `ReferenceImages` compares ten stored reference images, one per slot at 1920 by 1200,
+font. `ReferenceImages` compares twelve stored reference images, one per slot at 1920 by 1200,
 committed as picture files with their checksums after a person has looked at each one. So a
 renderer fault is not hidden by a matching fault in the checker.
 
-`ProcessFiveHz` and `ProcessNineInstances` pin the instances and their reading clients to four
+`ProcessFiveHz` and `ProcessElevenInstances` pin the instances and their reading clients to four
 hardware threads, check the mean leader interval within 2 percent, and report the Resources
 figures. They record the processor frequency limit; above 1.9 GHz the result is reported as
 not for record. `ProcessFrameRate` runs at full-size BayerRG8 and checks an overflow count of 0. Its highest rate is the
@@ -460,9 +462,9 @@ made with a process memory limit.
 The tests build with the address sanitizer. A sanitizer build of the program is several times
 slower, so the tests take the program under test from `CAMSIM_UT_BINARY` when it is set: an
 optimized build. Without it the highest rate of `ProcessFrameRate` is reported as not run, and `ProcessFiveHz` and
-`ProcessNineInstances` are skipped: a load measurement of the sanitizer build is no evidence. The
+`ProcessElevenInstances` are skipped: a load measurement of the sanitizer build is no evidence. The
 Table 9 rates are below the 1 frame/s minimum of `AcquisitionFrameRate`, so
-`ProcessNineInstances` sends one software trigger per frame, as CameraManager must at those
+`ProcessElevenInstances` sends one software trigger per frame, as CameraManager must at those
 rates. A `ProcessFrameRate` run with a `LATE` line is no evidence and is repeated, three runs at
 most. `ReferenceImages` compares slot images with checksums made by `tools/make_reference.py`;
 the pictures in `test/ut/reference/` are for a person to look at.
@@ -490,10 +492,10 @@ _Generated by `fth render-sdd-tests` from the plan — do not edit by hand; the 
 
 | Test | Purpose | Requirements |
 |---|---|---|
-| L0-1 | The built image answers with its version strings while nine simulator processes stand in for the cameras of slots 1 to 9. | REQ-CamSim-001, REQ-CamSim-026 |
+| L0-1 | The built image answers with its version strings while eleven simulator processes stand in for the cameras of slots 1 to 11. | REQ-CamSim-001, REQ-CamSim-026 |
 | L2-1 | One capture start to stop on a simulator gives the reference camera's control trace; no message rejected. | REQ-CamSim-001, REQ-CamSim-002, REQ-CamSim-005, REQ-CamSim-006, REQ-CamSim-007, REQ-CamSim-011, REQ-CamSim-013, REQ-CamSim-014, REQ-CamSim-016, REQ-CamSim-026 |
 | L2-2 | A start with the 32 parameter values the reference camera takes together, each off its default but the shutter mode, is fully accepted (CS-A4). | REQ-CamSim-001, REQ-CamSim-006, REQ-CamSim-026 |
-| L2-3 | Ten instances' stored images differ pairwise and show slot, index and capture time. | REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-023, REQ-CamSim-026 |
+| L2-3 | Twelve instances' stored images differ pairwise and show slot, index and capture time. | REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-023, REQ-CamSim-026 |
 <!-- fth:tests:end -->
 
 Other verification rows (hand-maintained, outside the derived table):
@@ -502,13 +504,13 @@ Other verification rows (hand-maintained, outside the derived table):
 |---|---|---|
 | WireComparison | One capture start to stop gives the reference camera's control trace; no message rejected. | REQ-CamSim-001, REQ-CamSim-002, REQ-CamSim-005, REQ-CamSim-006, REQ-CamSim-007, REQ-CamSim-011, REQ-CamSim-013, REQ-CamSim-014, REQ-CamSim-016, REQ-CamSim-026 |
 | AllParameters | A start with the 32 camera parameter values the reference camera and the simulator take together, each off its default but the shutter mode, is fully accepted (CS-A4). | REQ-CamSim-001, REQ-CamSim-006, REQ-CamSim-026 |
-| ImageContent | Ten instances' stored images differ pairwise and show slot, index and capture time. | REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-023, REQ-CamSim-026 |
+| ImageContent | Twelve instances' stored images differ pairwise and show slot, index and capture time. | REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-023, REQ-CamSim-026 |
 
 | Test | Procedure | Pass |
 |---|---|---|
 | WireComparison | Start one simulator. Enable its slot, start capture, wait 5 s, stop capture, dump the control trace. | Same request sequence as `start-stop.trace`. Each acknowledgement equal in status and length. Simulator log: no `REJECTED` and no `UNMODELLED` line; at least one `FRAME` line; no `LEADER` line after the `AcquisitionStop` acknowledgement. |
 | AllParameters | Start one simulator. Set every numeric camera parameter to its default plus one register increment (minus one at the maximum) and every enumerated one to its next value. The values are `test/int/all_parameters.json`, made by `tools/gen_all_parameters.py`; it lists the parameters whose range holds one value. Of its 69 values the 32 are sent that the reference camera and the simulator both write when all are set (`test/system/tests/l2_2_not_sent.json` names the others and the reason). Start capture, wait 5 s, stop. | Capture started. Simulator log: no `REJECTED` and no `UNMODELLED` line; the `AcquisitionStart` write is logged accepted. No frame is asked for: the values turn the trigger mode on with a line source. |
-| ImageContent | Start ten simulators, slots 0 to 9. Start capture on all, wait 5 s, stop. Take the first and last stored product of each slot. | Every pair of slots: images differ in 25 percent of pixels or more outside the stamp box. Characters read from each image equal the product's `slot`, `blockId` and `cameraTimestamp` in milliseconds, and are 64 pixels high or more. Ten simulator logs: no `REJECTED` and no `UNMODELLED` line. |
+| ImageContent | Start twelve simulators, slots 0 to 11. Start capture on all, wait 5 s, stop. Take the first and last stored product of each slot. | Every pair of slots: images differ in 25 percent of pixels or more outside the stamp box. Characters read from each image equal the product's `slot`, `blockId` and `cameraTimestamp` in milliseconds, and are 64 pixels high or more. Ten simulator logs: no `REJECTED` and no `UNMODELLED` line. |
 
 Test-setup note: `start-stop.trace` is recorded once, in DEVELOPMENT, by the same deployment
 with one slot on the reference camera over USB3 (Blackfly S BFS-U3-244S8C, firmware

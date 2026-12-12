@@ -9,11 +9,11 @@ LEADER = "simulator log of slot 1: no LEADER line after the AcquisitionStop ackn
 START = "simulator log of slot 1: AcquisitionStart write answered with success"
 STARTED = "event camera1.CaptureStarted count == 1"
 STOPPED = "event camera1.CaptureStopped count == 1"
-PRODUCTS = "first and last stored product of each of slots 0 to 9 read"
+PRODUCTS = "first and last stored product of each of slots 0 to 11 read"
 STAMPS = "stamp read from each picture == product slot, block ID and camera timestamp in ms"
 HEIGHT = "stamp characters measured in each picture 64 pixels high or more"
 SPOKEN = "simulator log of slot 1: one MSG line or more"
-SPOKEN10 = "simulator logs of slots 0 to 9: one MSG line or more"
+SPOKEN_ALL = "simulator logs of slots 0 to 11: one MSG line or more"
 WITHIN = "AcquisitionStart of slot 1 in its control trace: pending, then success within 250 ms"
 SAME = "first stored product of slot 0 and of slot 1: one width and height"
 WHOLE = "first and last stored product of slot 1: pixel bytes == width x height x bits of the pixel format / 8"
@@ -41,7 +41,7 @@ def parameters_not_started(test_id, command_name, args):
     return None
 
 
-@planted_fault("slot_nine_disabled", applies_to=["L2-3"], fails={"L2-3": [PRODUCTS, STAMPS, HEIGHT, PAIRS, SPOKEN10]},
+@planted_fault("slot_nine_disabled", applies_to=["L2-3"], fails={"L2-3": [PRODUCTS, STAMPS, HEIGHT, PAIRS, SPOKEN_ALL]},
                cls="uut-state", kind="insert",
                mechanism="slot 9 disabled after the mask command, so the simulator of slot 9 is not started and stores no product")
 def slot_nine_disabled(test_id, command_name, args):

@@ -2,7 +2,7 @@
 
 ## 0 Scope
 - UUT: `blackfly-camsim`, the camera simulator of `Blackfly/CameraSimulator`, SHAs in the manifest. It is test support, not flight software: this package qualifies it as the stand-in for the camera.
-- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168, the reference camera), slots 1 to 9 nine simulators. L2-3 restarts the flight software with ten simulators, slots 0 to 9, and no camera.
+- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168, the reference camera), slots 1 to 11 eleven simulators. L2-3 restarts the flight software with twelve simulators, slots 0 to 11, and no camera.
 - Evidence beside the event record: the simulator logs, CameraManager's control trace files and the stored products, read by bench actions (`bench/camsim_bench.py`) into `evidence.jsonl`.
 - Out of scope: every requirement the SDD verifies by unit test or inspection only; rates and loads (REQ-CamSim-015, 039, 040), which the unit tests measure and the system plan exercises.
 
@@ -21,12 +21,12 @@ L0 provenance and feasibility · L2 functional. No L3 (the simulator keeps nothi
 Window rule: rows from the **last** `cmdDisp.NoOpStringReceived(id=START)` row that precedes the first `cmdDisp.NoOpStringReceived(id=END)` row following it, through that END row plus the END `CdhCore.cmdDisp.CMD_NO_OP_STRING` command's own `cmdDisp` rows (at most two), inclusive; ordering key `t = epoch·1e6 + fsw`, archive index on ties. Channel rows are those with `t` between the first and last window event. `commands_sent` = commands from the matching START sending (its last sending if re-sent) through the END sending, inclusive.
 
 Standard `complete` block (STD): both markers present; commands_sent == count(event cmdDisp.OpCodeDispatched); Health samples >= 1; event comQueue.QueueOverflow count == 0.
-Standard absence block (ABS): event health.HLTH_PING_LATE count == 0; event camera1.ControlTraceDumpFailed count == 0; event camera0.ControlTraceDumpFailed count == 0; event camera0.ControlFailed count == 0; event camera1.ControlFailed count == 0; event camera2.ControlFailed count == 0; event camera3.ControlFailed count == 0; event camera4.ControlFailed count == 0; event camera5.ControlFailed count == 0; event camera6.ControlFailed count == 0; event camera7.ControlFailed count == 0; event camera8.ControlFailed count == 0; event camera9.ControlFailed count == 0.
+Standard absence block (ABS): event health.HLTH_PING_LATE count == 0; event camera1.ControlTraceDumpFailed count == 0; event camera0.ControlTraceDumpFailed count == 0; event camera0.ControlFailed count == 0; event camera1.ControlFailed count == 0; event camera2.ControlFailed count == 0; event camera3.ControlFailed count == 0; event camera4.ControlFailed count == 0; event camera5.ControlFailed count == 0; event camera6.ControlFailed count == 0; event camera7.ControlFailed count == 0; event camera8.ControlFailed count == 0; event camera9.ControlFailed count == 0; event camera10.ControlFailed count == 0; event camera11.ControlFailed count == 0.
 Packets (named channel sets for `<packet> samples >= n`): Health = cmdDisp.CommandsDispatched.
 
 ID:        L0-1
 Title:     Image identity and simulator start
-Purpose:   The built image answers with its version strings while nine simulator processes stand in for the cameras of slots 1 to 9.
+Purpose:   The built image answers with its version strings while eleven simulator processes stand in for the cameras of slots 1 to 11.
 Covers:    REQ-CamSim-001, REQ-CamSim-026
 Setup:     Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.
 Procedure: MARK(700); action: restart; action: provenance; version.VERSION(ALL); wait 3 s (the Health sample of the last command); action: camsim_provenance; action: camsim_logs; MARK(701).
@@ -59,13 +59,13 @@ Planted faults:parameters_not_started
 
 ID:        L2-3
 Title:     ImageContent
-Purpose:   Ten instances' stored images differ pairwise and show slot, index and capture time.
+Purpose:   Twelve instances' stored images differ pairwise and show slot, index and capture time.
 Covers:    REQ-CamSim-001, REQ-CamSim-003, REQ-CamSim-004, REQ-CamSim-020, REQ-CamSim-021, REQ-CamSim-023, REQ-CamSim-026
 Setup:     Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.
-Procedure: MARK(730); action: restart_ten_simulators; cameraCoordinator.SET_ENABLE_MASK(0x3FF); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); wait 3 s; wait 3 s (the Health sample of the last command); action: camsim_products; action: camsim_logs; MARK(731).
+Procedure: MARK(730); action: restart_twelve_simulators; cameraCoordinator.SET_ENABLE_MASK(0xFFF); cameraCoordinator.START_CAPTURE(); wait 5 s; cameraCoordinator.STOP_CAPTURE(); wait 3 s; wait 3 s (the Health sample of the last command); action: camsim_products; action: camsim_logs; MARK(731).
 Window:    Marker(id=730) … Marker(id=731)
 Pass rule: named checks declared in the integration test (test_L2_3). metrics: event cameraCoordinator.SlotFaulted count == 0; event cameraCoordinator.CaptureStarted count == 1.
-Evidence:  First and last stored RAW product of each slot of the capture: header fields, stamp read from the pixels, and the share of differing pixels of each of the 45 pairs of first pictures; ten simulator logs.
+Evidence:  First and last stored RAW product of each slot of the capture: header fields, stamp read from the pixels, and the share of differing pixels of each of the 66 pairs of first pictures; twelve simulator logs.
 Planted faults:slot_nine_disabled
 
 ## 4 Traceability

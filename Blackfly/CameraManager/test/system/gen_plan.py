@@ -2,7 +2,7 @@
 """Writes plan.json of the CameraManager component plan (this table is the source; plan.md is rendered by fth).
 
 The tests are the L tests of the SDD's test table (docs/sdd.md, section 9) and L0-1, the identity entry every plan
-carries. Each is the project's system test of the same id (ldc-project test/system, plan at 3a9c0cc, the Delta 2 plan) with its
+carries. Each is the project's system test of the same id (ldc-project test/system, plan at 3a9c0cc) with its
 procedure, windows, checks and rationale unchanged; markers are 800 and up, `covers` are the requirements the SDD
 gives the test, and ten tests carry a planted fault of this plan. CM-1 to CM-3 of the SDD are component tests
 (test/component), not tests of this plan.
@@ -206,7 +206,7 @@ TESTS = [{'id': 'L0-1',
   'evidence': 'Requires: STD. Checks: last(camera0.ExposureTime) within 1 percent of 20000.0; last(camera4.Gain) within 0.1 of 6.0; '
               'cameraCoordinator.SlotStates: slots 0 and 4 CAPTURING, all others DISABLED; event cmdDisp.OpCodeError count == 0; ABS.'},
  {'id': 'L2-19',
-  'title': 'Delta 2: stop of selected slots',
+  'title': 'stop of selected slots',
   'purpose': 'A stop of selected slots ends capture on those slots within 2 s while the other slots keep their rates and indexes.',
   'covers': ['REQ-CamMgr-013', 'REQ-CamMgr-016', 'REQ-CamMgr-043'],
   'setup': 'Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and '
@@ -242,7 +242,7 @@ TESTS = [{'id': 'L0-1',
               'cameraCoordinator.CaptureStarted count == 1; t(event cameraCoordinator.CaptureStopped) - t(cameraCoordinator.STOP_CAPTURE sent) <= 2 '
               's; event cmdDisp.OpCodeError count == 0; ABS.'},
  {'id': 'L2-21',
-  'title': 'Delta 2: twelve slots enabled, ten cameras',
+  'title': 'twelve slots enabled, ten cameras',
   'purpose': 'With no camera on slots 10 and 11 the system starts, the two slots become faulted at capture start and the ten others keep their rates '
              'and indexes.',
   'covers': ['REQ-CamMgr-016', 'REQ-CamMgr-020', 'REQ-CamMgr-046', 'REQ-CamMgr-050'],
@@ -498,7 +498,7 @@ TESTS = [{'id': 'L0-1',
               'slot 0 stores no product in the first two sequences; slot 3: mean capture interval within 5 percent of 1/rate in each sequence; slot '
               '0 stores products in the third sequence; event cmdDisp.OpCodeError count == 0; ABS.'},
  {'id': 'L5-9',
-  'title': 'Delta 2: no camera on any slot',
+  'title': 'no camera on any slot',
   'purpose': 'With no camera on any slot the system starts and answers commands, and every enabled slot becomes faulted at capture start.',
   'covers': ['REQ-CamMgr-016', 'REQ-CamMgr-020', 'REQ-CamMgr-050'],
   'setup': 'Normal bench restarted by the test with no simulator and the USB port of the camera of slot 0 unbound; window W2 restores the normal '
@@ -620,7 +620,7 @@ plan = dict(
            "not_covered_ack": ["Error branches of the USB3 transport that need a bus fault (unit tests with a transport stub cover them).",
                                "Unit-test lines below the 95 percent of the plan: named in docs/ledger.md (release lane)."],
            "rationale": "Baselines of the test design skill, as in the system plan. The system figure is over this component's sources as built into the Ldc deployment."},
- scope=["- UUT: `Blackfly.CameraManager`, SHAs in the manifest, as the twelve camera instances of the Ldc deployment (Delta 2), on its 10 Hz capture rate group.",
+ scope=["- UUT: `Blackfly.CameraManager`, SHAs in the manifest, as the twelve camera instances of the Ldc deployment, on its 10 Hz capture rate group.",
         "- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168) over USB3, slots 1 to 11 CameraSimulator processes over local sockets. L2-21 restarts the bench without the simulators of slots 10 and 11, L5-9 with no simulator and the USB port of slot 0's camera unbound (the project's bench actions `restart_no_camera_10_11` and `restart_no_camera_all`). Fault bench (L5-1 only): slot 1 on the broken camera.",
         "- Flight-like limits: those of the system plan (4 GB scope, all threads capped at 1.9 GHz).",
         "- Out of scope: every requirement the SDD verifies by unit test, component test (CM-1 to CM-3) or inspection only."],
@@ -637,9 +637,9 @@ plan = dict(
                "2. release lane — each test keeps the procedure and every check of the project's test of the same id, so a check of another component's behaviour in it (storage, transmission, JPEG) is kept and not weakened.",
                "3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.",
                "4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.",
-               "5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; confirmed by interface ruling R-31 of the project.",
-               "6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.",
-               "7. designer, Delta 2, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails."],
+               "5. designer — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; confirmed by interface ruling R-31 of the project.",
+               "6. designer — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.",
+               "7. designer, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails."],
  tests=TESTS)
 json.dump(plan, open("plan.json", "w"), indent=1, ensure_ascii=False); open("plan.json", "a").write("\n")
 print(len(TESTS), "tests")

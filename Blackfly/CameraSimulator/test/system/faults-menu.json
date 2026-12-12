@@ -52,11 +52,11 @@
       ],
       "fails": {
         "L2-3": [
-          "first and last stored product of each of slots 0 to 9 read",
+          "first and last stored product of each of slots 0 to 11 read",
           "stamp read from each picture == product slot, block ID and camera timestamp in ms",
           "stamp characters measured in each picture 64 pixels high or more",
           "first pictures of every pair of slots differ in 25 percent of pixels or more outside the stamp box",
-          "simulator logs of slots 0 to 9: one MSG line or more"
+          "simulator logs of slots 0 to 11: one MSG line or more"
         ]
       },
       "mechanism": "slot 9 disabled after the mask command, so the simulator of slot 9 is not started and stores no product",

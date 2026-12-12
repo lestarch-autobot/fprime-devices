@@ -81,7 +81,7 @@ def test_simulators_ran():
     assert not holds(check, changed(LOGS, "camsim_logs", 0, first_line="START slot 2 socket x zip - wall 1000.5"))
     assert not holds(check, changed(LOGS, "camsim_logs", 0, present=False))
     assert not holds(check, {"camsim_logs": LOGS["camsim_logs"]})  # no restart row
-    assert not holds(sys_checks.simulators_ran([1], "restart_ten_simulators"), LOGS)
+    assert not holds(sys_checks.simulators_ran([1], "restart_twelve_simulators"), LOGS)
 
 
 def test_log_checks():

@@ -39,9 +39,9 @@ def test_stamp_read_back(tmp_path, name):
 @needs_binary
 def test_slots_differ(tmp_path):
     levels = [checks.to_levels(render(tmp_path, slot, 3, 5000000000), checks.BAYER_RG8, 1920, 1200)
-              for slot in range(10)]
-    for a in range(10):
-        for b in range(a + 1, 10):
+              for slot in range(12)]
+    for a in range(12):
+        for b in range(a + 1, 12):
             assert checks.fraction_different(levels[a], levels[b], 1920, 1200) >= 0.25, (a, b)
     assert checks.fraction_different(levels[0], levels[0], 1920, 1200) == 0.0
 

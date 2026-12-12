@@ -1,1 +1,111 @@
-{"root": "../../../..", "gcovr/summary_format_version": "0.6", "files": [{"filename": "Blackfly/CameraSimulator/CameraCore.cpp", "line_total": 332, "line_covered": 325, "line_percent": 97.9, "function_total": 18, "function_covered": 18, "function_percent": 100.0, "branch_total": 339, "branch_covered": 282, "branch_percent": 83.2}, {"filename": "Blackfly/CameraSimulator/CameraCore.hpp", "line_total": 13, "line_covered": 10, "line_percent": 76.9, "function_total": 6, "function_covered": 5, "function_percent": 83.3, "branch_total": 16, "branch_covered": 8, "branch_percent": 50.0}, {"filename": "Blackfly/CameraSimulator/ImageRenderer.cpp", "line_total": 304, "line_covered": 303, "line_percent": 99.7, "function_total": 19, "function_covered": 19, "function_percent": 100.0, "branch_total": 320, "branch_covered": 232, "branch_percent": 72.5}, {"filename": "Blackfly/CameraSimulator/ImageRenderer.hpp", "line_total": 1, "line_covered": 1, "line_percent": 100.0, "function_total": 0, "function_covered": 0, "function_percent": null, "branch_total": 0, "branch_covered": 0, "branch_percent": null}, {"filename": "Blackfly/CameraSimulator/Main.cpp", "line_total": 17, "line_covered": 16, "line_percent": 94.1, "function_total": 1, "function_covered": 1, "function_percent": 100.0, "branch_total": 24, "branch_covered": 17, "branch_percent": 70.8}, {"filename": "Blackfly/CameraSimulator/RegisterModel.cpp", "line_total": 247, "line_covered": 244, "line_percent": 98.8, "function_total": 21, "function_covered": 21, "function_percent": 100.0, "branch_total": 271, "branch_covered": 223, "branch_percent": 82.3}, {"filename": "Blackfly/CameraSimulator/RegisterModel.hpp", "line_total": 2, "line_covered": 2, "line_percent": 100.0, "function_total": 0, "function_covered": 0, "function_percent": null, "branch_total": 0, "branch_covered": 0, "branch_percent": null}, {"filename": "Blackfly/CameraSimulator/Simulator.cpp", "line_total": 478, "line_covered": 440, "line_percent": 92.1, "function_total": 21, "function_covered": 21, "function_percent": 100.0, "branch_total": 526, "branch_covered": 366, "branch_percent": 69.6}], "line_total": 1394, "line_covered": 1341, "line_percent": 96.2, "function_total": 86, "function_covered": 85, "function_percent": 98.8, "branch_total": 1496, "branch_covered": 1128, "branch_percent": 75.4}
+{
+    "root": "../../../..",
+    "gcovr/summary_format_version": "0.6",
+    "files": [
+        {
+            "filename": "Blackfly/CameraSimulator/CameraCore.cpp",
+            "line_total": 332,
+            "line_covered": 325,
+            "line_percent": 97.9,
+            "function_total": 18,
+            "function_covered": 18,
+            "function_percent": 100.0,
+            "branch_total": 343,
+            "branch_covered": 282,
+            "branch_percent": 82.2
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/CameraCore.hpp",
+            "line_total": 8,
+            "line_covered": 8,
+            "line_percent": 100.0,
+            "function_total": 6,
+            "function_covered": 5,
+            "function_percent": 83.3,
+            "branch_total": 12,
+            "branch_covered": 6,
+            "branch_percent": 50.0
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/ImageRenderer.cpp",
+            "line_total": 307,
+            "line_covered": 306,
+            "line_percent": 99.7,
+            "function_total": 18,
+            "function_covered": 18,
+            "function_percent": 100.0,
+            "branch_total": 335,
+            "branch_covered": 242,
+            "branch_percent": 72.2
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/ImageRenderer.hpp",
+            "line_total": 1,
+            "line_covered": 1,
+            "line_percent": 100.0,
+            "function_total": 0,
+            "function_covered": 0,
+            "function_percent": null,
+            "branch_total": 0,
+            "branch_covered": 0,
+            "branch_percent": null
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/Main.cpp",
+            "line_total": 17,
+            "line_covered": 16,
+            "line_percent": 94.1,
+            "function_total": 1,
+            "function_covered": 1,
+            "function_percent": 100.0,
+            "branch_total": 24,
+            "branch_covered": 17,
+            "branch_percent": 70.8
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/RegisterModel.cpp",
+            "line_total": 258,
+            "line_covered": 255,
+            "line_percent": 98.8,
+            "function_total": 22,
+            "function_covered": 22,
+            "function_percent": 100.0,
+            "branch_total": 289,
+            "branch_covered": 241,
+            "branch_percent": 83.4
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/RegisterModel.hpp",
+            "line_total": 2,
+            "line_covered": 2,
+            "line_percent": 100.0,
+            "function_total": 0,
+            "function_covered": 0,
+            "function_percent": null,
+            "branch_total": 0,
+            "branch_covered": 0,
+            "branch_percent": null
+        },
+        {
+            "filename": "Blackfly/CameraSimulator/Simulator.cpp",
+            "line_total": 476,
+            "line_covered": 440,
+            "line_percent": 92.4,
+            "function_total": 21,
+            "function_covered": 21,
+            "function_percent": 100.0,
+            "branch_total": 546,
+            "branch_covered": 366,
+            "branch_percent": 67.0
+        }
+    ],
+    "line_total": 1401,
+    "line_covered": 1353,
+    "line_percent": 96.6,
+    "function_total": 86,
+    "function_covered": 85,
+    "function_percent": 98.8,
+    "branch_total": 1549,
+    "branch_covered": 1154,
+    "branch_percent": 74.5
+}

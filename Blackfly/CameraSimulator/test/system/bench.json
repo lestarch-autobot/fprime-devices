@@ -23,7 +23,7 @@
   "provenance_s": 60,
   "recorder_start_s": 25,
   "restart_s": 120,
-  "restart_ten_simulators_s": 120,
+  "restart_twelve_simulators_s": 120,
   "send_s": 60,
   "settle_s": 5
  },
@@ -35,6 +35,6 @@
   "ground_time": "python3 uut/test/system/bench/ldc_bench.py ground_time {logs}",
   "provenance": "python3 uut/test/system/bench/ldc_bench.py provenance {logs}",
   "restart": "python3 uut/test/system/bench/ldc_bench.py restart {logs}",
-  "restart_ten_simulators": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py restart_ten_simulators {logs}"
+  "restart_twelve_simulators": "python3 comp/lib/fprime-devices/Blackfly/CameraSimulator/test/system/bench/camsim_bench.py restart_twelve_simulators {logs}"
  }
 }

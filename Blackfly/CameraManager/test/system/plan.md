@@ -1,7 +1,7 @@
 # Blackfly CameraManager — component plan
 
 ## 0 Scope
-- UUT: `Blackfly.CameraManager`, SHAs in the manifest, as the twelve camera instances of the Ldc deployment (Delta 2), on its 10 Hz capture rate group.
+- UUT: `Blackfly.CameraManager`, SHAs in the manifest, as the twelve camera instances of the Ldc deployment, on its 10 Hz capture rate group.
 - Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168) over USB3, slots 1 to 11 CameraSimulator processes over local sockets. L2-21 restarts the bench without the simulators of slots 10 and 11, L5-9 with no simulator and the USB port of slot 0's camera unbound (the project's bench actions `restart_no_camera_10_11` and `restart_no_camera_all`). Fault bench (L5-1 only): slot 1 on the broken camera.
 - Flight-like limits: those of the system plan (4 GB scope, all threads capped at 1.9 GHz).
 - Out of scope: every requirement the SDD verifies by unit test, component test (CM-1 to CM-3) or inspection only.
@@ -89,7 +89,7 @@ Evidence:  Requires: STD. Checks: last(camera0.ExposureTime) within 1 percent of
 Planted faults:gain_three
 
 ID:        L2-19
-Title:     Delta 2: stop of selected slots
+Title:     stop of selected slots
 Purpose:   A stop of selected slots ends capture on those slots within 2 s while the other slots keep their rates and indexes.
 Covers:    REQ-CamMgr-013, REQ-CamMgr-016, REQ-CamMgr-043
 Setup:     Normal bench: slot 0 capped camera 01908168, slots 1-11 simulators; capture stopped. The test sets every parameter it relies on and restores what it saved.
@@ -100,7 +100,7 @@ Evidence:  Requires: STD. Checks: slots 1 and 3: newest capture time <= t(STOP_S
 Planted faults:stop_one_slot_only
 
 ID:        L2-21
-Title:     Delta 2: twelve slots enabled, ten cameras
+Title:     twelve slots enabled, ten cameras
 Purpose:   With no camera on slots 10 and 11 the system starts, the two slots become faulted at capture start and the ten others keep their rates and indexes.
 Covers:    REQ-CamMgr-016, REQ-CamMgr-020, REQ-CamMgr-046, REQ-CamMgr-050
 Setup:     Normal bench restarted by the test without the simulators of slots 10 and 11; window W2 restores the normal bench.
@@ -166,7 +166,7 @@ Evidence:  Requires: STD. Checks: event camera0.ControlFailed count == 1; event 
 Planted faults:ack_timeout_long
 
 ID:        L5-9
-Title:     Delta 2: no camera on any slot
+Title:     no camera on any slot
 Purpose:   With no camera on any slot the system starts and answers commands, and every enabled slot becomes faulted at capture start.
 Covers:    REQ-CamMgr-016, REQ-CamMgr-020, REQ-CamMgr-050
 Setup:     Normal bench restarted by the test with no simulator and the USB port of the camera of slot 0 unbound; window W2 restores the normal bench.
@@ -263,6 +263,6 @@ Generated from `tests/planted_faults.py` planted fault declarations (`fth plante
 2. release lane — each test keeps the procedure and every check of the project's test of the same id, so a check of another component's behaviour in it (storage, transmission, JPEG) is kept and not weakened.
 3. release lane — the named checks a test function declares are listed in the evidence line of its entry, with the source of a tolerance in its rationale lines.
 4. release lane — planted faults of this plan change a command to a CameraManager instance or the enable mask; one vector per fault.
-5. designer, Delta 2 — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; confirmed by interface ruling R-31 of the project.
-6. designer, Delta 2 — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.
-7. designer, Delta 2, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails.
+5. designer — L2-1 and L7-1 are the project's twelve-slot tests; L2-19, L2-21 and L5-9 are added. In L2-21 and L5-9 the project's check of an event `SlotFaulted` on the camera instances is replaced by `CameraOpenFailed` of the camera and `SlotFaulted(slot)` of the coordinator, because CameraManager has no `SlotFaulted` event; confirmed by interface ruling R-31 of the project.
+6. designer — the tick period of 100 ms: L5-2 judges the time of the image timeout on the 10 Hz rate group (`ImageTimeout` 4.9 to 5.3 s after `CaptureStarted` with `IMAGE_TIMEOUT` 5000 ms), so a timeout counted at another period fails; the unit tests `ImageTimeoutAtTickPeriods`, `TicksBeforeArmNotCounted` and `TickFloodWhileBusy` judge the tick count and the queue.
+7. designer, review round 1 — REQ-CamMgr-017, -018, -019 and -023 carry the waiver of the second system test in the form of the design skill (`verification` names no test; the one system test is supplementary). L7-1 runs every slot at 1 frame/s (294 MB/s) where the project's test runs slot 0 at 3 frames/s (343 MB/s with twelve slots). L2-1 keeps the project's twelve rates; its load is stated in its rationale and not measured. `final_one_slot_off` declares the packet-list predicate it fails.

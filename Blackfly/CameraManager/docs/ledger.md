@@ -411,3 +411,15 @@ Design-stage checklist pass (fprime-auto-checklist 0.2.15, clang-tidy analyzer) 
 
 Approve SDD gate, Delta 2: APPROVED at the delegated gate by the approver project-campaign (second project ruling, 2026-12-10), for the design at 524ed45. The design-needs-human-adjudication items are carried by the project to the human Approve SSDD gate. DEVELOPMENT is not started until the project session says so.
 Rulings R-38 to R-41 (ldc-project devel 6efc122) read: none binds CameraManager (R-38 and R-39 concern `stopIn` of critical components and SystemManager, R-40 CameraCoordinator and ImageCatalog, R-41 the topology); CameraManager has no `stopIn`. The project-side items listed in the gate request (`Ldc/Types`, `NumSlots` 12, queue sizes, packets, plan corrections) belong to the base deployment.
+
+## Twelve slots and the approved design, implemented (2026-12-11)
+
+Asked by the project campaign after the human approved the unified SSDD (ldc-project devel a7f299b); integration found `Cfg::MAX_SLOT` 9 (project ledger P-29). The design pass of 2026-12-10 said twelve slots needed no code change: wrong, `MAX_SLOT` and the assertion of `configure` had to change.
+
+- 9682307 [V]: `MAX_SLOT` 11; unit test `SlotBounds` (slot 11 captures, slot 12 asserts).
+- 83727b0 [V]: the approved design that was not yet code: the `ARM` step (ticks queued during a start are not counted), image timeout raised by tick N + 1, `open()` and `streamRecover()` run in the reader task with a wait of `OPEN_WAIT_MAX_MS`, the reader closes the transport of a call the component gave up, `configure` asserts the queue depth of SDD 3.5. Unit tests of the SDD list added (99 in all).
+- No port, command, event, channel, parameter or record changed. Slot masks are the coordinator's (U16, twelve bits used); this component holds none. The design has no mode flag and no session port for this component; none was added.
+- Decided, not asked: `RandomCapture` modelled the timeout at tick N; it failed 2 of 75 runs with a time seed (five ticks in a row). The model now faults at tick N + 1, as the design says; the two failing seeds (389898, 386905) pass.
+- Unit tests [V]: 99 passed, 0 skipped, gcc 11, project unit-test build. Coverage (`docs/coverage`): lines 97.6 % (2432/2493), functions 100 % (137/137), branches 79.5 % (1924/2419).
+- Not run: CM-1 to CM-3 and every system test (no bench in this stretch). `OPEN_WAIT_MAX_MS` 1000 ms against the open time of a fitted camera is still unmeasured.
+- Plan: history wording removed from titles and scope; tests unchanged. `verify-plan` reports no stimulus file for L2-19, L2-21 and L5-9: they are the project's tests and the project's harness holds them.

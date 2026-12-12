@@ -36,7 +36,9 @@
    "event camera6.ControlFailed count == 0",
    "event camera7.ControlFailed count == 0",
    "event camera8.ControlFailed count == 0",
-   "event camera9.ControlFailed count == 0"
+   "event camera9.ControlFailed count == 0",
+   "event camera10.ControlFailed count == 0",
+   "event camera11.ControlFailed count == 0"
   ]
  },
  "helpers_module": "tests/planted_faults.py",
@@ -63,7 +65,7 @@
  },
  "scope": [
   "- UUT: `blackfly-camsim`, the camera simulator of `Blackfly/CameraSimulator`, SHAs in the manifest. It is test support, not flight software: this package qualifies it as the stand-in for the camera.",
-  "- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168, the reference camera), slots 1 to 9 nine simulators. L2-3 restarts the flight software with ten simulators, slots 0 to 9, and no camera.",
+  "- Bench: the LDC box as the system plan sets it up: slot 0 the working, lens-capped camera (serial 01908168, the reference camera), slots 1 to 11 eleven simulators. L2-3 restarts the flight software with twelve simulators, slots 0 to 11, and no camera.",
   "- Evidence beside the event record: the simulator logs, CameraManager's control trace files and the stored products, read by bench actions (`bench/camsim_bench.py`) into `evidence.jsonl`.",
   "- Out of scope: every requirement the SDD verifies by unit test or inspection only; rates and loads (REQ-CamSim-015, 039, 040), which the unit tests measure and the system plan exercises."
  ],
@@ -210,7 +212,7 @@
   {
    "id": "L0-1",
    "title": "Image identity and simulator start",
-   "purpose": "The built image answers with its version strings while nine simulator processes stand in for the cameras of slots 1 to 9.",
+   "purpose": "The built image answers with its version strings while eleven simulator processes stand in for the cameras of slots 1 to 11.",
    "covers": [
     "REQ-CamSim-001",
     "REQ-CamSim-026"
@@ -247,15 +249,15 @@
      "text": "the simulator and CameraManager are built from one fprime-devices checkout; the bench reads its describe string"
     },
     {
-     "pred": "simulator program of slots 1 to 9 == simulator file of uut == SIMULATOR_SHA256 of tests/camsim_sys.py",
+     "pred": "simulator program of slots 1 to 11 == simulator file of uut == SIMULATOR_SHA256 of tests/camsim_sys.py",
      "text": "UUT identity: the sha256 of the program file of each running simulator process and of the simulator file of the checkout against SIMULATOR_SHA256 of tests/camsim_sys.py (the simulator built at the frozen SHA; the manifest pins the file)"
     },
     {
-     "pred": "simulator logs of slots 1 to 9 begin with the START line of this restart",
-     "text": "the bench configuration: nine simulator processes stand in for the cameras of slots 1 to 9; the START line is the first line each writes and holds its wall clock time, which is not older than 15 s before the start of the flight software; the process is running"
+     "pred": "simulator logs of slots 1 to 11 begin with the START line of this restart",
+     "text": "the bench configuration: eleven simulator processes stand in for the cameras of slots 1 to 11; the START line is the first line each writes and holds its wall clock time, which is not older than 15 s before the start of the flight software; the process is running"
     },
     {
-     "pred": "simulator logs of slots 1 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+     "pred": "simulator logs of slots 1 to 11: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
      "text": "REQ-CamSim-001 for the messages of CameraManager's start-up (bootstrap reads and configuration); SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
     }
    ],
@@ -454,7 +456,7 @@
   {
    "id": "L2-3",
    "title": "ImageContent",
-   "purpose": "Ten instances' stored images differ pairwise and show slot, index and capture time.",
+   "purpose": "Twelve instances' stored images differ pairwise and show slot, index and capture time.",
    "covers": [
     "REQ-CamSim-001",
     "REQ-CamSim-003",
@@ -467,8 +469,8 @@
    "setup": "Test setup: Ldc deployment running on the LDC box, remote connection up, capture stopped.",
    "procedure": [
     "MARK(730)",
-    "action: restart_ten_simulators",
-    "cameraCoordinator.SET_ENABLE_MASK(0x3FF)",
+    "action: restart_twelve_simulators",
+    "cameraCoordinator.SET_ENABLE_MASK(0xFFF)",
     "cameraCoordinator.START_CAPTURE()",
     "wait 5 s",
     "cameraCoordinator.STOP_CAPTURE()",
@@ -492,11 +494,11 @@
    ],
    "rationale": [
     {
-     "pred": "simulator logs of slots 0 to 9 begin with the START line of this restart",
-     "text": "the test's configuration: ten simulator processes started by this test, so every product of the test is a simulator's"
+     "pred": "simulator logs of slots 0 to 11 begin with the START line of this restart",
+     "text": "the test's configuration: twelve simulator processes started by this test, so every product of the test is a simulator's"
     },
     {
-     "pred": "first and last stored product of each of slots 0 to 9 read",
+     "pred": "first and last stored product of each of slots 0 to 11 read",
      "text": "SDD procedure of ImageContent: the first and last stored product of each slot"
     },
     {
@@ -512,18 +514,18 @@
      "text": "REQ-CamSim-020"
     },
     {
-     "pred": "simulator logs of slots 0 to 9: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
+     "pred": "simulator logs of slots 0 to 11: no REJECTED, UNMODELLED, late-frame, FAULT or CLIENT BACKLOG line",
      "text": "SDD pass criterion of the test: simulator log without a REJECTED or UNMODELLED line; late-frame, FAULT and CLIENT BACKLOG lines are the simulator's other fault reports (REQ-CamSim-026)"
     },
     {
-     "pred": "simulator logs of slots 0 to 9: one MSG line or more",
-     "text": "the flight software spoke to each of the ten simulators"
+     "pred": "simulator logs of slots 0 to 11: one MSG line or more",
+     "text": "the flight software spoke to each of the twelve simulators"
     }
    ],
    "knobs": [
     "slot_nine_disabled"
    ],
-   "evidence": "First and last stored RAW product of each slot of the capture: header fields, stamp read from the pixels, and the share of differing pixels of each of the 45 pairs of first pictures; ten simulator logs."
+   "evidence": "First and last stored RAW product of each slot of the capture: header fields, stamp read from the pixels, and the share of differing pixels of each of the 66 pairs of first pictures; twelve simulator logs."
   }
  ]
 }

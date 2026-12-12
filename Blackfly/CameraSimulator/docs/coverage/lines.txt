@@ -1,21 +1,21 @@
 ------------------------------------------------------------------------------
                            GCC Code Coverage Report
-Directory: ../fprime-devices
+Directory: ../../../..
 ------------------------------------------------------------------------------
-File                                         Lines     Exec  Cover   Missing
+File                                       Lines    Exec  Cover   Missing
 ------------------------------------------------------------------------------
-Blackfly/CameraSimulator/CameraCore.cpp        332      325    97%   106,309-310,312-315
-Blackfly/CameraSimulator/CameraCore.hpp         13       10    76%   39,39,74
+Blackfly/CameraSimulator/CameraCore.cpp      332     325    97%   106,309-310,312-315
+Blackfly/CameraSimulator/CameraCore.hpp        8       8   100%
 Blackfly/CameraSimulator/ImageRenderer.cpp
-                                               304      303    99%   53
+                                             307     306    99%   46
 Blackfly/CameraSimulator/ImageRenderer.hpp
-                                                 1        1   100%
-Blackfly/CameraSimulator/Main.cpp               17       16    94%   22
+                                               1       1   100%
+Blackfly/CameraSimulator/Main.cpp             17      16    94%   22
 Blackfly/CameraSimulator/RegisterModel.cpp
-                                               247      244    98%   152,220,251
+                                             258     255    98%   159,227,258
 Blackfly/CameraSimulator/RegisterModel.hpp
-                                                 2        2   100%
-Blackfly/CameraSimulator/Simulator.cpp         478      440    92%   62,216,234,287-288,291,297,305,309,322-323,337-339,348-349,367,371-373,383,386-388,412,473-474,483,506-507,552-553,627-629,639,648,653
+                                               2       2   100%
+Blackfly/CameraSimulator/Simulator.cpp       476     440    92%   63,288-289,292,298,306,310,323-324,338-340,349-350,368,372-374,384,387-389,413,474-475,484,507-508,553-554,628-630,640,649,654
 ------------------------------------------------------------------------------
-TOTAL                                         1394     1341    96%
+TOTAL                                       1401    1353    96%
 ------------------------------------------------------------------------------

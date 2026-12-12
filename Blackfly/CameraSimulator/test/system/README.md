@@ -10,7 +10,7 @@ integration tests of the SDD) run against the assembled Ldc deployment with the 
 |---|---|
 | `plan.json`, `plan.md`, `gen_plan.py` | the plan: 4 tests (L0-1 identity, L2-1 WireComparison, L2-2 AllParameters, L2-3 ImageContent), 3 planted faults |
 | `faults-menu.json` | the menu the draw takes from (`fth planted-faults-menu --max-count 1`: three tests carry a fault) |
-| `bench.json` | the project's bench adapter with the actions of this plan: `restart`, `restart_ten_simulators`, `provenance`, `ground_time`, `control_traces`, `camsim_logs`, `camsim_provenance`, `camsim_products` |
+| `bench.json` | the project's bench adapter with the actions of this plan: `restart`, `restart_twelve_simulators`, `provenance`, `ground_time`, `control_traces`, `camsim_logs`, `camsim_provenance`, `camsim_products` |
 | `bench/camsim_bench.py` | the five actions of this package; it calls the project's `ldc_bench.py` and bench scripts of the unit under test by path |
 | `bench/camsim_checks.py` | reading of simulator logs, control traces and stored products (the file checks of the former `test/int`) |
 | `bench/reference/start-stop.trace` | CameraManager's control trace of one capture start to stop on the reference camera (USB, serial 01908168), 188 exchanges |
@@ -21,9 +21,12 @@ integration tests of the SDD) run against the assembled Ldc deployment with the 
 
 ## Bench
 
-Slot 0 is the working USB camera, slots 1 to 9 are simulators (`restart`). L2-3 starts ten simulators, slots 0 to 9
-(`restart_ten_simulators`); every test begins with a restart, so the order of tests does not matter. Conditions are
+Slot 0 is the working USB camera, slots 1 to 11 are simulators (`restart`). L2-3 starts twelve simulators, slots 0 to 11
+(`restart_twelve_simulators`); every test begins with a restart, so the order of tests does not matter. Conditions are
 those of the project (`test/system/README.md`): 4 GB scope, `flight-limits.sh cap` before, `uncap` after.
+
+The records of `vectors/baseline` and `vectors/slot_nine_disabled` were taken with ten slots: `check_vectors.py`
+reports them as failing until they are recorded again on the bench with twelve.
 
 ## Campaign directory
 
