@@ -311,7 +311,25 @@ void CameraManagerTester::OpenWaitBounded() {
         other.configureAt(100);
         const HoldGuard guard(other.camera);
         other.camera.holdRecover = true;
-        other.requestStart(1);
+        other.invoke_to_captureIn(0, true, 1);
+        // The message that hands the clear-halt over makes no control write and no stream reset, and takes the
+        // wait and no more
+        U32 recoverMessages = 0;
+        for (U32 i = 0; (i < 10000) && (other.component.m_queue.getMessagesAvailable() > 0); i++) {
+            const U32 writesBefore = other.camera.controlWrites;
+            const U32 resetsBefore = other.camera.resetCalls;
+            const U32 recoversBefore = other.camera.recoverCalls;
+            const std::chrono::steady_clock::time_point begin = std::chrono::steady_clock::now();
+            (void)dispatchOne(other.component);
+            if (other.camera.recoverCalls != recoversBefore) {
+                recoverMessages++;
+                ASSERT_EQ(other.camera.controlWrites, writesBefore);
+                ASSERT_EQ(other.camera.resetCalls, resetsBefore);
+                ASSERT_GE(msSince(begin), static_cast<I64>(Cfg::OPEN_WAIT_MAX_MS) - 5);
+                ASSERT_LE(msSince(begin), static_cast<I64>(Cfg::BUSY_MAX_MS));
+            }
+        }
+        ASSERT_EQ(recoverMessages, 1u);
         other.expectFaulted();
         ASSERT_EQ(other.eventHistory_ControlFailed->size(), 1u);
         ASSERT_EQ(other.eventHistory_ControlFailed->at(0).step, StartStep::RESET);
