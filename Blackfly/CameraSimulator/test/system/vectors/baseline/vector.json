@@ -1,4 +1,4 @@
 {
  "kind": "baseline",
- "source": "integrated head system-harness-final 8bf6862 with fprime-devices release/CameraSimulator ab0fcc1 (twelve slots), image and simulator built from it on the development VM (simulator sha256 55dd576c76c8\u2026), all twelve slots simulators (no reference camera: L2-1 cannot pass off the bench), uncapped; development run (not a record) v2"
+ "source": "integrated head system-harness-final 8bf6862 with fprime-devices release/CameraSimulator ab0fcc1 (twelve slots), image and simulator built from it on the development VM (simulator sha256 55dd576c76c8\u2026), uncapped, no camera attached: L0-1, L2-1 and L2-2 ran in the bench configuration (slot 0 = the USB camera, absent here, so slot 0 faults and L2-1 cannot pass; simulators in slots 1 to 11), L2-3 with twelve simulators (slots 0 to 11); development run (not a record) v2"
 }

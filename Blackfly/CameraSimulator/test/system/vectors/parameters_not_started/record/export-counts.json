@@ -1,26 +1,26 @@
 {
-  "events.jsonl": 152,
-  "channels.jsonl": 3972,
-  "commands.jsonl": 43,
-  "evidence.jsonl": 56,
-  "raw evidence": 56,
+  "events.jsonl": 365,
+  "channels.jsonl": 9723,
+  "commands.jsonl": 61,
+  "evidence.jsonl": 225,
+  "raw evidence": 225,
   "raw": {
-    "event.log lines": 152,
-    "event.log after dedup": 152,
-    "channel.log lines": 3972,
-    "channel.log after dedup": 3972,
+    "event.log lines": 365,
+    "event.log after dedup": 365,
+    "channel.log lines": 9724,
+    "channel.log after dedup": 9723,
     "boot_event": {
       "name": "Ldc.timeSync.BootTimeSet",
-      "rows": 2
+      "rows": 5
     },
-    "boots": 2,
+    "boots": 5,
     "event-recv.log": {
-      "lines": 152,
-      "attached": 152,
+      "lines": 365,
+      "attached": 365,
       "first disagreeing line": null
     },
-    "command.log lines": 43,
-    "command.log after dedup": 43
+    "command.log lines": 61,
+    "command.log after dedup": 61
   },
   "torn packets": {
     "Health": []

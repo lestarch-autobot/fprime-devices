@@ -1,5 +1,9 @@
 {
  "tests": {
+  "L0-1": {
+   "failed": [],
+   "verdict": "PASS"
+  },
   "L2-1": {
    "failed": [
     "control trace of slot 1 == start-stop.trace of the reference camera",
@@ -15,6 +19,14 @@
     "event camera1.CaptureStopped count == 1"
    ],
    "verdict": "FAIL"
+  },
+  "L2-2": {
+   "failed": [],
+   "verdict": "PASS"
+  },
+  "L2-3": {
+   "failed": [],
+   "verdict": "PASS"
   }
  }
 }
