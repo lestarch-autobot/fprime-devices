@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""Mutation-vector gate of the CameraManager component plan (the project's `test/system/vectors/check_vectors.py`, here beside the component plan): `python3 check_vectors.py [vector ...]` (exit 0 = green).
+"""Mutation-vector gate of the CameraManager component plan (the project's `test/system/vectors/check_vectors.py` beside this plan): `python3 check_vectors.py [vector ...]` (exit 0 = green).
 
 `fth vectors` judges a record with the legacy engine, which refuses a plan whose checks live in the test
 functions (this plan). This gate judges each vector the way the auditor does: the test functions are replayed
 over the vector's exported record (`--fth-replay-record`, with the vector's planted fault) and the verdicts are
 read from the replay's junit. A vector is `{record/, vector.json, expected-verdicts.json}`; vector.json =
-`{"kind": "baseline" | "single-fault", "tests": [ids replayed], "plant": {test: fault}, "baseline": name}`.
+`{"kind": "baseline" | "single-fault", "tests": [ids replayed], "plant": {test: fault}, "baseline": name,
+"profile": "full" | "limited"}`; the replay runs in the profile the record was made in (default full), because the
+profile sets the durations and counts of the stimulus and the replay must send exactly the recorded commands.
 
 * every vector: verdict and failed list of each of its tests equal expected-verdicts.json;
 * single-fault: the target is FAIL, every check of the planted fault's declared `fails` is in its failed list,
@@ -38,7 +40,8 @@ def replay(vdir, meta):
         names = ["test_" + t.replace("-", "_") for t in meta.get("tests", [])]
         args += pytest_isolation_args(SYSTEM / "tests")
         args += [f"{SYSTEM / 'tests' / (n + '.py')}::{n}" for n in names] or [str(SYSTEM / "tests")]
-        env = dict(pytest_clean_env(), PYTHONPATH=str(Path(fth.__file__).resolve().parents[1]))  # fth only
+        env = dict(pytest_clean_env(), PYTHONPATH=str(Path(fth.__file__).resolve().parents[1]),  # fth only
+                   LDC_PROFILE=meta.get("profile", "full"))
         run = subprocess.run(args, cwd=td, capture_output=True, text=True, env=env)
         if not junit.is_file() or run.returncode not in (0, 1):
             raise RuntimeError(f"replay refused (pytest exit {run.returncode}): {run.stdout[-600:]} {run.stderr[-600:]}")

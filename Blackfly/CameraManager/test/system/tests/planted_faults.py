@@ -73,12 +73,14 @@ def final_one_slot_off(test_id, command_name, args):
 
 L2_19 = ["slots 1 and 3: newest capture time <= t(STOP_SLOTS dispatched) + 2 s",
          "cameraCoordinator.SlotStates: slots 1 and 3 IDLE within 2 s of STOP_SLOTS, the other ten CAPTURING until STOP_CAPTURE"]
-L2_21 = ["W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1, severity WARNING_HI",
-         "W1: event cameraCoordinator.SlotFaulted(slot=10) count == 1 and event cameraCoordinator.SlotFaulted(slot=11) count == 1",
+L2_21 = ["W1: event camera10.CameraOpenFailed count == 1 and event camera11.CameraOpenFailed count == 1",
+         "W1: event cameraCoordinator.SlotFaulted count == 2, slots 10 and 11, severity WARNING_HI",
+         "W1: event camera10.CameraOpenFailed and event camera11.CameraOpenFailed severity WARNING_HI",
          "W1: last(camera10.State) == FAULTED and last(camera11.State) == FAULTED",
          "W1: cameraCoordinator.SlotStates: slots 10 and 11 FAULTED, slots 0 to 9 CAPTURING before the stop"]
-L5_9 = ["W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each, severity WARNING_HI",
-        "W1: events cameraCoordinator.SlotFaulted(slot=0) to (slot=11) count == 1 each",
+L5_9 = ["W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed count == 1 each",
+        "W1: event cameraCoordinator.SlotFaulted count == 12, one per slot",
+        "W1: events camera0.CameraOpenFailed to camera11.CameraOpenFailed severity WARNING_HI",
         "W1: last(camera0.State) to last(camera11.State) == FAULTED",
         "W1: cameraCoordinator.SlotStates: twelve slots FAULTED"]
 
