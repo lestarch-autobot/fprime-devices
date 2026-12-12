@@ -63,6 +63,8 @@ The vectors in this directory were recorded off the bench, on a development mach
 (`run-fsw.sh -n 12`, limited profile; `vector.json` names the source). Three tests of the baseline fail there for
 reasons of that machine and pass only on the bench: L3-2 (the store deletes products on its small disk), L5-1 (needs
 the fault bench) and L5-2 `event camera0.ControlFailed count == 1` (a simulator in slot 0 answers the first exchange
-within 1 ms; the camera does not). `ack_timeout_long` has therefore no vector yet. The vector of `rate_fourteen` fails a third check there,
-`slot 0 camera block ids continuous` (the simulator in slot 0 skips block ids at 14 frames/s), and is refused.
-`check_vectors.py` exits 1 until both are recorded on the bench with the camera in slot 0.
+within 1 ms; the camera does not). The checker therefore refuses this baseline. `ack_timeout_long` has no vector yet. The vector of `rate_fourteen` fails
+a third check there, `slot 0 camera block ids continuous`: the simulator of slot 0 logged those frames `LATE` and did
+not send them (`camsim-0.log` of the run); why it was late at 14 frames/s is not known. `check_vectors.py` exits 1
+until, on the bench with the camera in slot 0, the baseline passes fifteen of fifteen and both vectors are recorded
+and accepted.

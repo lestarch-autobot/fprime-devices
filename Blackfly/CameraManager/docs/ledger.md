@@ -457,7 +457,7 @@ Development machine, twelve simulators (`run-fsw.sh -n 12`), co-located ground s
 | Dry run `d3` (package at e187364 on 7bf57d1) | 12 PASS, 3 FAIL: L3-2, L5-1, L5-2 |
 | pytest == replay | equal for the 15 tests (verdict, failed list, declared checks) |
 | `fth audit --tests` | no DIVERGENCE; replay sent exactly the recorded commands; the audit as a whole FAILED on flash provenance only (the machine is not the bench) |
-| Mutation vectors (`vectors/check_vectors.py`) | 8 of 10 accepted; exit 1 |
+| Mutation vectors (`vectors/check_vectors.py`) | 8 of 10 accepted; baseline refused (3 FAIL); exit 1 |
 | Unit tests at this head | 99 passed; coverage lines 97.5 % (2448/2511), functions 100 % (137/137), branches 79.6 % (1953/2453), `docs/coverage` regenerated |
 
 The three failures of the dry run, none of them a verdict on the unit:
@@ -467,7 +467,7 @@ The three failures of the dry run, none of them a verdict on the unit:
 
 Vectors: `fth vectors` cannot judge a plan whose checks live in the test functions, so `check_vectors.py` is the stand-in. Accepted (target FAIL with exactly its declared checks, each declared check holding in the baseline): `mask_one_short`, `rate_four`, `gain_three`, `stop_one_slot_only`, `unfitted_not_enabled`, `saved_gain_one`, `none_one_not_enabled`, `final_one_slot_off`. Not accepted:
 - `ack_timeout_long`: its declared check `ControlFailed` already fails in the baseline of the machine, so no vector is stored (the planted run was made: L5-2 FAIL).
-- `rate_fourteen`: L2-3 fails its two declared checks and also `slot 0 camera block ids continuous`, in two recordings (one and five breaks of the block id; `ImagesDropped` 0). At 15 frames/s the baseline has no break. [I] the simulator in slot 0 skips block ids at 14 frames/s; reported to the CameraSimulator owner through the project, not looked at in its source. The vector is stored as recorded and the checker refuses it.
+- `rate_fourteen`: L2-3 fails its two declared checks and also `slot 0 camera block ids continuous`, in two recordings (one and five breaks of the block id; `ImagesDropped` 0). At 15 frames/s the baseline has no break. [V] the simulator of slot 0 logged exactly the missing frames `LATE` with 0 bytes (`camsim-0.log`: 493, 567, 570 to 572, 575 to 576, 623 to 624) and did not send them, so the unit did not lose them. [I] why the simulator was late (the machine, or the unit reading slowly at this rate) is not known; to settle on the bench with the camera before the check is declared or the vector accepted. The vector is stored as recorded and the checker refuses it.
 Both wait for the camera in slot 0 on the bench. The baseline is `d3`; the eight accepted vectors were recorded on 8bf6862 with the first package and replay to the same verdicts with the present test functions.
 
 ### Review, Mode B with step 3b (session `c9f02ae0d0c94ff4b34ad5ab8921fbf3`, local only)
@@ -475,13 +475,16 @@ Both wait for the camera in slot 0 on the bench. The baseline is `d3`; the eight
 - Round 1 (8b84f45) [V]: changes required, 4 must fix, 9 could fix. M-01 no vector: recorded as above. M-02 `unfitted_not_enabled` and `none_one_not_enabled` did not declare `SlotStates before START_CAPTURE: twelve slots IDLE`, which they fail (a slot out of the mask is DISABLED): declared; the vectors now show it. M-03 `cammgr.severity` read the name table: it reads the severity of the event rows of the record (`WARNING_HI`), with known-answer cases of a wrong and a mixed severity. M-04 `check_vectors.py`: the baseline must hold every plan test, a declared check must hold in the baseline, `collateral` removed, any failed check beyond the declared set refuses the vector.
 - Could fix taken: C-03 (README), C-04 (the known-answer tests fail, not skip, outside the project clone or without `fth`), C-07 (DISABLED case), C-08 (tool revision above), C-09 (regenerated from 7bf57d1). Declined, plan matter of the approved plan, decided not asked: C-01 (lower limit 4.9 s of L5-2; the unit tests hold the tick-N defect), C-02 (REQ-CamMgr-050 judged on `CameraOpenFailed` only), C-05 (L5-2 does not set `IMAGE_TIMEOUT`; it is the project's test function), C-06 (fault bodies that do not test `test_id`; the plugin applies a fault to its drawn test only).
 
+- Round 2 (277bb88) [V]: pass with must fix; M-02, M-03, M-04 fixed, nothing broken; acceptable as "ready for bench". Open: M-01 (the two vectors, bench) and M-05, new: the checker accepted a baseline with failed tests. Fixed: a baseline test that is not PASS refuses the baseline, so the stored one (L3-2, L5-1, L5-2 FAIL off the bench) is refused and the checker stays at exit 1 until the bench baseline passes fifteen of fifteen. The reviewer's objection to "the simulator skips": answered with the simulator log above.
+- Gates before any seed or draw, on the bench: baseline 15 of 15 PASS; `ack_timeout_long` and `rate_fourteen` accepted, `check_vectors.py` exit 0; the cause of the late frames at 14 frames/s settled.
+
 ### Checklist and close-out
 
 Implementation stage carried forward unchanged (52 YES, 13 NO, 3 N/A, 5 UNCHECKED); no close-out pass in this lane.
 
 ### Needs the bench (about 150 minutes) [I for the minutes]
 
-Build and capped dry run of the fifteen tests (45 min); L5-2, L3-2 and L5-1 on the camera and the fault bench (in the dry run); vectors `ack_timeout_long` and `rate_fourteen` (15 min); CM-1 to CM-3, the open time of the fitted camera against `OPEN_WAIT_MAX_MS` 1000 ms and the twelve-instance load under the flight limits (30 min); rehearsal with a throwaway seed: draw, run, audit, unseal (60 min).
+Build and capped dry run of the fifteen tests (45 min); L5-2, L3-2 and L5-1 on the camera and the fault bench (in the dry run); the baseline and the vectors `ack_timeout_long` and `rate_fourteen`, with the cause of the late frames at 14 frames/s (15 min); CM-1 to CM-3, the open time of the fitted camera against `OPEN_WAIT_MAX_MS` 1000 ms and the twelve-instance load under the flight limits (30 min); rehearsal with a throwaway seed: draw, run, audit, unseal (60 min).
 
 ### Commands for the project (not run here)
 

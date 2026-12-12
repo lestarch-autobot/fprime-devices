@@ -10,7 +10,7 @@ read from the replay's junit. A vector is `{record/, vector.json, expected-verdi
 profile sets the durations and counts of the stimulus and the replay must send exactly the recorded commands.
 
 * every vector: verdict and failed list of each of its tests equal expected-verdicts.json;
-* baseline: holds every test of the plan;
+* baseline: holds every test of the plan, each PASS;
 * single-fault: the target is FAIL, its failed list is exactly the planted fault's declared `fails`, every declared
   check holds in the baseline (a check that fails without the fault shows nothing), and every other test of the
   vector judges as in the baseline.
@@ -80,6 +80,8 @@ def problems(vdir, plan, write):
         bad += [f"{t}: {got[t]} differs from the baseline {base[t]}" for t in ids if t != target and got[t] != base[t]]
     elif meta["kind"] == "baseline":
         bad += [f"baseline does not hold plan test {t}" for t in plan.test_ids if t not in ids]
+        # a baseline with a failed test is no baseline: the gate stays closed until every test passes without a fault
+        bad += [f"baseline: {t} is {got[t]['verdict']}, a baseline holds PASS only" for t in ids if got[t]["verdict"] != "PASS"]
     else:
         bad.append(f"unknown kind {meta['kind']}")
     return bad
