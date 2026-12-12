@@ -4,7 +4,7 @@
  "plant": {
   "L2-1": "simulator_not_captured"
  },
- "source": "integrated head system-harness-final 8bf6862 with fprime-devices release/CameraSimulator bcb8d4b (twelve slots), image and simulator built from it on the development VM (simulator sha256 55dd576c76c8\u2026), uncapped, no camera attached: L0-1, L2-1 and L2-2 ran in the bench configuration (slot 0 = the USB camera, absent here, so slot 0 faults and L2-1 cannot pass; simulators in slots 1 to 11), L2-3 with twelve simulators (slots 0 to 11); development run (not a record) f1, the whole plan by `fth run --plant L2-1=simulator_not_captured`",
+ "source": "LDC box devin-ldc, capped 1.9 GHz, 4 GB scope, slot 0 = USB camera 01908168 (L0-1, L2-1, L2-2), twelve simulators (L2-3); ldc-project ebbda00, fprime-devices ccbf8d5, harness ae6ae68, image 806391e0, simulator 9e93b9a4; development run (not a record) m1",
  "tests": [
   "L0-1",
   "L2-1",

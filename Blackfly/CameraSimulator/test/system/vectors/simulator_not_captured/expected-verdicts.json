@@ -14,7 +14,6 @@
     "first stored product of slot 0 and of slot 1: one width and height",
     "simulator log of slot 1: at least one FRAME line",
     "simulator log of slot 1: no LEADER line after the AcquisitionStop acknowledgement",
-    "event cameraCoordinator.SlotFaulted count == 0",
     "event camera1.CaptureStarted count == 1",
     "event camera1.CaptureStopped count == 1"
    ],

@@ -5,12 +5,8 @@
    "verdict": "PASS"
   },
   "L2-1": {
-   "failed": [
-    "control trace of slot 1 == control trace of the camera of slot 0 in this test",
-    "first stored product of slot 0 and of slot 1: one width and height",
-    "event cameraCoordinator.SlotFaulted count == 0"
-   ],
-   "verdict": "FAIL"
+   "failed": [],
+   "verdict": "PASS"
   },
   "L2-2": {
    "failed": [],
