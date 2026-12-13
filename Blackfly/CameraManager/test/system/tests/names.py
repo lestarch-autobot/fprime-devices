@@ -24,6 +24,7 @@ SOURCES = {
  "ProductRouter": "ProductRouter work tree",
  "SystemManager": "SystemManager work tree",
  "TimeSync": "Ldc/TimeSync/TimeSync.fpp",
+ "TlmPacketizer": "lib/fprime/Svc/TlmPacketizer/TlmPacketizer.fpp",
  "Version": "lib/fprime/Svc/Version/Version.fpp",
  "VideoGenerator": "VideoGenerator work tree"
 }
@@ -62,6 +63,7 @@ INSTANCES = {
  "productRouter": "ProductRouter",
  "systemManager": "SystemManager",
  "timeSync": "TimeSync",
+ "tlmSend": "TlmPacketizer",
  "version": "Version",
  "videoGenerator": "VideoGenerator"
 }
@@ -5945,6 +5947,355 @@ COMPONENTS = json.loads(r"""{
    }
   },
   "params": {}
+ },
+ "TlmPacketizer": {
+  "channels": {
+   "GroupConfigs": "SectionConfigs",
+   "SectionEnabled": "SectionEnabled"
+  },
+  "commands": {
+   "CLEAR_PACKET_OVERRIDE": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "packetId",
+     "U32"
+    ]
+   ],
+   "CONFIGURE_GROUP_RATES": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "tlmGroup",
+     "FwChanIdType"
+    ],
+    [
+     "rateLogic",
+     "RateLogic"
+    ],
+    [
+     "minDelta",
+     "U32"
+    ],
+    [
+     "maxDelta",
+     "U32"
+    ]
+   ],
+   "CONFIGURE_GROUP_SEND": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "tlmGroup",
+     "FwChanIdType"
+    ],
+    [
+     "sendState",
+     "TlmSendState"
+    ]
+   ],
+   "ENABLE_SECTION": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "enable",
+     "Fw.Enabled"
+    ]
+   ],
+   "GET_PACKET_CONFIG": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "packetId",
+     "U32"
+    ]
+   ],
+   "OVERRIDE_PACKET_RATES": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "packetId",
+     "U32"
+    ],
+    [
+     "rateLogic",
+     "RateLogic"
+    ],
+    [
+     "minDelta",
+     "U32"
+    ],
+    [
+     "maxDelta",
+     "U32"
+    ]
+   ],
+   "OVERRIDE_PACKET_SEND": [
+    [
+     "section",
+     "TelemetrySection"
+    ],
+    [
+     "packetId",
+     "U32"
+    ],
+    [
+     "sendState",
+     "TlmSendState"
+    ]
+   ],
+   "SECTION_CONFIGS_PRM_SAVE": [],
+   "SECTION_CONFIGS_PRM_SET": [
+    [
+     "val",
+     "SectionConfigs"
+    ]
+   ],
+   "SECTION_ENABLED_PRM_SAVE": [],
+   "SECTION_ENABLED_PRM_SET": [
+    [
+     "val",
+     "SectionEnabled"
+    ]
+   ],
+   "SEND_PKT": [
+    [
+     "id",
+     "U32"
+    ],
+    [
+     "section",
+     "TelemetrySection"
+    ]
+   ],
+   "SET_LEVEL": [
+    [
+     "level",
+     "FwChanIdType"
+    ]
+   ]
+  },
+  "events": {
+   "ConfigMirrorAllocFailed": {
+    "args": [],
+    "format": "Could not allocate buffer to mirror packet config",
+    "severity": "warning high"
+   },
+   "ConfigReloadFailed": {
+    "args": [
+     [
+      "status",
+      "Fw.DeserialStatus"
+     ]
+    ],
+    "format": "packetOverrideIn reload failed with status {}",
+    "severity": "warning high"
+   },
+   "GroupSendStateSet": {
+    "args": [
+     [
+      "section",
+      "TelemetrySection"
+     ],
+     [
+      "tlmGroup",
+      "FwChanIdType"
+     ],
+     [
+      "sendState",
+      "TlmSendState"
+     ]
+    ],
+    "format": "Section {} group {} send state set to {}",
+    "severity": "activity high"
+   },
+   "InvalidPacketConfig": {
+    "args": [
+     [
+      "packetId",
+      "U32"
+     ]
+    ],
+    "format": "Packet config for packet id {} rejected: invalid section",
+    "severity": "warning low"
+   },
+   "LevelSet": {
+    "args": [
+     [
+      "level",
+      "FwChanIdType"
+     ]
+    ],
+    "format": "Telemetry send level to {}",
+    "severity": "activity high"
+   },
+   "MaxLevelExceed": {
+    "args": [
+     [
+      "level",
+      "FwChanIdType"
+     ],
+     [
+      "max",
+      "FwChanIdType"
+     ]
+    ],
+    "format": "Requested send level {} higher than max packet level of {}",
+    "severity": "warning low"
+   },
+   "NoChan": {
+    "args": [
+     [
+      "Id",
+      "FwChanIdType"
+     ]
+    ],
+    "format": "Telemetry ID 0x{x} not packetized",
+    "severity": "warning low"
+   },
+   "OversizedChannel": {
+    "args": [
+     [
+      "Id",
+      "FwChanIdType"
+     ],
+     [
+      "valSize",
+      "FwSizeType"
+     ],
+     [
+      "expected",
+      "FwSizeType"
+     ]
+    ],
+    "format": "Telemetry ID 0x{x} update of size {} exceeds configured size {}",
+    "severity": "warning high"
+   },
+   "PacketConfigReport": {
+    "args": [
+     [
+      "section",
+      "TelemetrySection"
+     ],
+     [
+      "packetId",
+      "U32"
+     ],
+     [
+      "override",
+      "PacketOverrideConfig"
+     ],
+     [
+      "effective",
+      "TlmSendConfig"
+     ]
+    ],
+    "format": "Packet config: section {} packet id {} override {} effective {}",
+    "severity": "activity high"
+   },
+   "PacketNotFound": {
+    "args": [
+     [
+      "packetId",
+      "U32"
+     ]
+    ],
+    "format": "Could not find packet ID {}",
+    "severity": "warning low"
+   },
+   "PacketOverrideCleared": {
+    "args": [
+     [
+      "section",
+      "TelemetrySection"
+     ],
+     [
+      "packetId",
+      "U32"
+     ]
+    ],
+    "format": "Packet override cleared: section {} packet id {} reverts to group policy",
+    "severity": "activity high"
+   },
+   "PacketOverrideSet": {
+    "args": [
+     [
+      "section",
+      "TelemetrySection"
+     ],
+     [
+      "packetId",
+      "U32"
+     ],
+     [
+      "override",
+      "PacketOverrideConfig"
+     ]
+    ],
+    "format": "Packet override set: section {} packet id {} override {}",
+    "severity": "activity high"
+   },
+   "PacketSent": {
+    "args": [
+     [
+      "packetId",
+      "U32"
+     ]
+    ],
+    "format": "Sent packet ID {}",
+    "severity": "activity high"
+   },
+   "ReloadRecordInvalid": {
+    "args": [
+     [
+      "packetId",
+      "U32"
+     ]
+    ],
+    "format": "packetOverrideIn reload record for packet id {} skipped: section out of range",
+    "severity": "warning low"
+   },
+   "ReloadRecordUnknownPacket": {
+    "args": [
+     [
+      "packetId",
+      "U32"
+     ]
+    ],
+    "format": "packetOverrideIn reload record for unknown packet id {} skipped",
+    "severity": "warning low"
+   },
+   "SectionUnconfigurable": {
+    "args": [
+     [
+      "section",
+      "TelemetrySection"
+     ],
+     [
+      "enable",
+      "Fw.Enabled"
+     ]
+    ],
+    "format": "Section {} is unconfigurable and cannot be set to {}",
+    "severity": "warning low"
+   }
+  },
+  "params": {
+   "SECTION_CONFIGS": "SectionConfigs",
+   "SECTION_ENABLED": "SectionEnabled"
+  }
  },
  "Version": {
   "channels": {

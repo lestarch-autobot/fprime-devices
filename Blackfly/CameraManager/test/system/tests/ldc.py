@@ -80,15 +80,31 @@ def events(w, short, **want):
     return out
 
 
-def calls(h, action):
-    """Evidence rows of each call of an action that starts with a summary row."""
-    out = []
+def judged_until(h):
+    """Unix time at which the end marker of the window judged was sent (None: not known, nothing is left out)."""
+    try:
+        end = h.window.end_cmd
+    except AttributeError:
+        return None
+    return unix(end) if end is not None else None
+
+
+def calls(h, action, summaries=False):
+    """Evidence rows of each call of an action that starts with a summary row (with `summaries`, the summary rows),
+    up to the end of the window judged. A window is judged live when it ends, with the rows written so far; a replay
+    holds the rows of the whole test, so a call made after the window's end marker was sent is left out and both
+    read the same rows."""
+    limit = judged_until(h)
+    out, heads, keep = [], [], False
     for row in h.evidence(action):
         if row.get("kind") == "summary":
-            out.append([])
-        elif out and row.get("kind") not in DEFERRED:
+            keep = limit is None or row.get("time") is None or row["time"] <= limit
+            if keep:
+                out.append([])
+                heads.append(row)
+        elif keep and out and row.get("kind") not in DEFERRED:
             out[-1].append(row)
-    return out
+    return heads if summaries else out
 
 
 def products(h, call=-1, form="RAW"):
@@ -333,7 +349,7 @@ def window_start(h):
 def new_files_under(key, call=-1, literal=None):
     """Every product file written since the test began is under the directory `key` of the summary row."""
     def fn(h):
-        summary = [r for r in h.evidence("products") if r.get("kind") == "summary"][call]
+        summary = calls(h, "products", summaries=True)[call]
         start = window_start(h)
         rows = [r for r in calls(h, "products")[call] if r.get("mtime", 0) >= start - 1]
         prefix = summary[key] + "/"
@@ -552,7 +568,7 @@ DELETE_LAG = 1.0   # seconds: the harness's bound (plan decisions 25, 26) on the
 def thumbnails_held(h):
     """(slot, sequence, index) of every product the test's evidence shows with a thumbnail file: the `thumbnails` row
     taken before the deletions and every `products` row."""
-    rows = [r for action in ("thumbnails", "products") for r in h.evidence(action)]
+    rows = h.evidence("thumbnails") + [r for call in calls(h, "products") for r in call]
     return {(r["slot"], r["sequence"], r["index"]) for r in rows if r.get("form") == "JPEG_THUMB"}
 
 
@@ -957,7 +973,7 @@ def stores_after_writable(slot):
 def store_was_empty(h):
     listed = calls(h, "products")
     waited = h.evidence("wait_store_empty")
-    summary = [r for r in h.evidence("products") if r.get("kind") == "summary"]
+    summary = calls(h, "products", summaries=True)
     root = summary[0]["root"] + "/" if summary else ""
     mine = [r for r in listed[0] if r["path"].startswith(root)] if listed else None  # the other store directory is not this store
     return bool(root) and mine == [] and bool(waited) and waited[0]["files"] == 0, \
@@ -1310,13 +1326,18 @@ def stress_times(limit=STRESS_LIMIT, requests=10):
 # ---------------------------------------------------------------- modes, sessions, forms (SSDD of 2026-12-11)
 
 MODE_CHANGED = "systemManager.ModeChanged"
+MODE_PACKET = 26  # the packet that holds systemManager.Mode (Ldc/Deployment/Top/LdcPackets.fppi)
 SAFE_ENTERED = (MODE_CHANGED, {"from": "SAFING", "to": "SAFE"})
 
 
-def wait_mode(bench, timeout, changes=1):
+def wait_mode(bench, timeout, changes=1, base=None):
     """Waits for `changes` more mode events than at the last send: 2 for COMMAND to SAFING to SAFE (the event of SAFE
-    is the second), 1 for one change. The check functions judge the arguments."""
-    bench.wait_event(MODE_CHANGED, timeout, min_new=changes)
+    is the second), 1 for one change. The check functions judge the arguments. After a mode command that the unit
+    answers at once, `base` is `bench.count_events(MODE_CHANGED)` taken before the command is sent: SystemManager
+    raises the event on its own thread and the dispatcher's row of the command can follow it in the record, so a
+    replay that counts from that row misses the event the live wait saw. With `base` the live wait records its
+    outcome and the replay reads it."""
+    bench.wait_event(MODE_CHANGED, timeout, min_new=changes, **({} if base is None else {"base": base}))
 
 
 def win(h, w=None):
@@ -1372,7 +1393,11 @@ def all_rows(h, call=-1):
 
 
 def rows_of(h, action, kind):
-    return [r for r in h.evidence(action) if r.get("kind") == kind]
+    """Rows of one kind; a row that carries its time and was written after the window judged ended is left out (see
+    `calls`)."""
+    limit = judged_until(h)
+    return [r for r in h.evidence(action) if r.get("kind") == kind
+            and (limit is None or not isinstance(r.get("time"), (int, float)) or r["time"] <= limit)]
 
 
 def start_row(h, action="restart", nth=-1):
@@ -1775,7 +1800,7 @@ def stopped_alive(action="restart", nth=-1, products_call=-1):
     before found running (its summary names the process id)."""
     def fn(h):
         row = start_row(h, action, nth)
-        seen = [r["fsw_pid"] for r in h.evidence("products") if r.get("kind") == "summary"]
+        seen = [r["fsw_pid"] for r in calls(h, "products", summaries=True)]
         if not seen or len(seen) <= products_call:
             return False, f"{len(seen)} products rows"
         known = seen[products_call]
