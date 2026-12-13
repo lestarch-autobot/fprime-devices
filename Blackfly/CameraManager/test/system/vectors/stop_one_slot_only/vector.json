@@ -1,0 +1,12 @@
+{
+ "baseline": "baseline",
+ "kind": "single-fault",
+ "plant": {
+  "L2-19": "stop_one_slot_only"
+ },
+ "profile": "limited",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) v_stop_one_slot_only",
+ "tests": [
+  "L2-19"
+ ]
+}

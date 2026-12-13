@@ -1,4 +1,22 @@
 {
  "kind": "baseline",
- "source": "development clone, fprime-devices 5d6d046, image sha256 1c1c99baed5f\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) c1"
+ "profile": "limited",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) b1",
+ "tests": [
+  "L0-1",
+  "L0-2",
+  "L2-1",
+  "L2-2",
+  "L2-3",
+  "L2-6",
+  "L2-19",
+  "L2-21",
+  "L3-1",
+  "L3-2",
+  "L3-4",
+  "L5-1",
+  "L5-2",
+  "L5-9",
+  "L7-1"
+ ]
 }

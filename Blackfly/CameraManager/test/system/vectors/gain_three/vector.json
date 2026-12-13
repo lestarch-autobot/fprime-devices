@@ -4,7 +4,8 @@
  "plant": {
   "L2-6": "gain_three"
  },
- "source": "development clone, fprime-devices cb87bfd, image sha256 2029754990cc\u2026, simulator sha256 cca20fb800db\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) m4",
+ "profile": "limited",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) v_gain_three",
  "tests": [
   "L2-6"
  ]

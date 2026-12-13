@@ -12,7 +12,15 @@
    "failed": [],
    "verdict": "PASS"
   },
+  "L2-19": {
+   "failed": [],
+   "verdict": "PASS"
+  },
   "L2-2": {
+   "failed": [],
+   "verdict": "PASS"
+  },
+  "L2-21": {
    "failed": [],
    "verdict": "PASS"
   },
@@ -41,6 +49,10 @@
    "verdict": "PASS"
   },
   "L5-2": {
+   "failed": [],
+   "verdict": "PASS"
+  },
+  "L5-9": {
    "failed": [],
    "verdict": "PASS"
   },

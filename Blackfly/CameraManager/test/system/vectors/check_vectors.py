@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Mutation-vector gate of the CameraManager component plan (the project's `test/system/vectors/check_vectors.py`, here beside the component plan): `python3 check_vectors.py [vector ...]` (exit 0 = green).
+"""Mutation-vector gate of the CameraManager component plan (the project's `test/system/vectors/check_vectors.py` beside this plan): `python3 check_vectors.py [vector ...]` (exit 0 = green).
 
 `fth vectors` judges a record with the legacy engine, which refuses a plan whose checks live in the test
 functions (this plan). This gate judges each vector the way the auditor does: the test functions are replayed
 over the vector's exported record (`--fth-replay-record`, with the vector's planted fault) and the verdicts are
 read from the replay's junit. A vector is `{record/, vector.json, expected-verdicts.json}`; vector.json =
-`{"kind": "baseline" | "single-fault", "tests": [ids replayed], "plant": {test: fault}, "baseline": name}`.
+`{"kind": "baseline" | "single-fault", "tests": [ids replayed], "plant": {test: fault}, "baseline": name,
+"profile": "full" | "limited"}`; the replay runs in the profile the record was made in (default full), because the
+profile sets the durations and counts of the stimulus and the replay must send exactly the recorded commands.
 
 * every vector: verdict and failed list of each of its tests equal expected-verdicts.json;
-* single-fault: the target is FAIL, every check of the planted fault's declared `fails` is in its failed list,
-  and any other failed check of the target also fails in the baseline vector (a flight-limit finding, not the
-  fault); every other test of the vector judges as in the baseline.
+* baseline: holds every test of the plan, each PASS;
+* single-fault: the target is FAIL, its failed list is exactly the planted fault's declared `fails`, every declared
+  check holds in the baseline (a check that fails without the fault shows nothing), and every other test of the
+  vector judges as in the baseline.
 """
 import json
 import subprocess
@@ -35,10 +38,12 @@ def replay(vdir, meta):
                 "--fth-dry-run", "--fth-allow-partial", f"--fth-replay-record={vdir / 'record'}",
                 f"--junitxml={junit}", "-o", "junit_family=xunit1", "-p", "no:cacheprovider"]
         args += [f"--fth-plant={test}={fault}" for test, fault in meta.get("plant", {}).items()]
-        names = ["test_" + t.replace("-", "_") for t in meta.get("tests", [])]
+        # the order of the plan, which is the order of the run: the replay takes the recorded commands in sequence
+        names = ["test_" + t.replace("-", "_") for t in meta.get("tests") or load_plan(SYSTEM / "plan.json").test_ids]
         args += pytest_isolation_args(SYSTEM / "tests")
-        args += [f"{SYSTEM / 'tests' / (n + '.py')}::{n}" for n in names] or [str(SYSTEM / "tests")]
-        env = dict(pytest_clean_env(), PYTHONPATH=str(Path(fth.__file__).resolve().parents[1]))  # fth only
+        args += [f"{SYSTEM / 'tests' / (n + '.py')}::{n}" for n in names]
+        env = dict(pytest_clean_env(), PYTHONPATH=str(Path(fth.__file__).resolve().parents[1]),  # fth only
+                   LDC_PROFILE=meta.get("profile", "full"))
         run = subprocess.run(args, cwd=td, capture_output=True, text=True, env=env)
         if not junit.is_file() or run.returncode not in (0, 1):
             raise RuntimeError(f"replay refused (pytest exit {run.returncode}): {run.stdout[-600:]} {run.stderr[-600:]}")
@@ -67,10 +72,17 @@ def problems(vdir, plan, write):
         if got[target]["verdict"] != "FAIL":
             bad.append(f"{target}: planted {fault} but verdict is {got[target]['verdict']}")
         bad += [f"{target}: declared check did not fail: {c}" for c in declared if c not in failed]
-        bad += [f"{target}: failed beyond the declared set and the baseline: {c}" for c in failed
-                if c not in declared and c not in base[target]["failed"] and c not in meta.get("collateral", {})]
+        # the vector shows the fault only where the check holds without it: a declared check that the baseline already
+        # fails proves nothing (off the bench: L5-2 on a simulator in slot 0), and such a vector is refused
+        bad += [f"{target}: declared check already fails in the baseline, the vector shows nothing: {c}"
+                for c in declared if c in base.get(target, {"failed": declared})["failed"]]
+        bad += [f"{target}: failed beyond the declared set: {c}" for c in failed if c not in declared]
         bad += [f"{t}: {got[t]} differs from the baseline {base[t]}" for t in ids if t != target and got[t] != base[t]]
-    elif meta["kind"] != "baseline":
+    elif meta["kind"] == "baseline":
+        bad += [f"baseline does not hold plan test {t}" for t in plan.test_ids if t not in ids]
+        # a baseline with a failed test is no baseline: the gate stays closed until every test passes without a fault
+        bad += [f"baseline: {t} is {got[t]['verdict']}, a baseline holds PASS only" for t in ids if got[t]["verdict"] != "PASS"]
+    else:
         bad.append(f"unknown kind {meta['kind']}")
     return bad
 

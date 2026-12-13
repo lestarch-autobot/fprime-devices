@@ -435,3 +435,89 @@ Code review, session `e87b47ac4fa54f4598f913266fc9cb8a`; unit-test review, sessi
 - Coverage after the fixes [V]: lines 97.5 % (2448/2511), functions 100 % (137/137), branches 79.6 % (1953/2453); 99 tests passed.
 - Unit-test round 2 (341f1e3) [V]: changes required, 1 must fix, 1 could fix; every round-1 finding resolved or accepted as declined. UT-R2-01 fixed: `OpenWaitBounded` dispatches the start one message at a time and asserts that the message that calls `streamRecover()` makes no control write and no `streamReset()` and takes between `OPEN_WAIT_MAX_MS` and `BUSY_MAX_MS`; with the slice end removed from the code the test fails. UT-R2-02 fixed: `CameraManagerTestMain.cpp` written again from the SDD rows.
 - Unit-test round 3 (c49ab33) [V]: approved with comments, no must fix open, no new finding; review closed. Open, declined as could fix: UT-R1-07 (death tests accept any death), UT-R1-08 (wall-clock upper limits in `OpenWaitBounded`); future work: UT-R1-09 (load tests skip without `CAMSIM_UT_BINARY`). Reviewer session `3bd020c220da4c8da8601bf0ffe7c8e9`. Coverage figures are those of 341f1e3: the flight code has not changed since.
+
+## Release lane, twelve slots (2026-12-12): system-test package, off the bench
+
+Asked by the project campaign: the package of the approved plan beside the component, verified off the bench, one Mode B review child, stop before the seed at "ready for bench". No bench use, no seed, no `fth deliver` in this section.
+
+- Bases [V]: fprime-devices `release/CameraManager` from `blackfly-design` 4ac01eb; ldc-project `release/CameraManager` from `system-harness-final`. Skills lestarch-autobot/fprime `system-campaign-skills` 90bc322; F Prime 433db6e; `fth` of fprime-testing-harness ae6ae68 (v0.1.29-4-gae6ae68), the revision of the project's system harness.
+- Decided, not asked: the package is generated from `system-harness-final` 7bf57d1, not 8bf6862. The branch moved while the package was built (`tests/ldc.py`, fault declarations, vectors); 7bf57d1 contains 8bf6862, its flight source is the same (the diff is `test/system` and `docs` only), and a package from the older harness would differ from the project's test functions it reuses (`test_helper_is_the_projects` fails). The first package (42d95b2, 8b84f45) and review round 1 were on 8bf6862.
+- Package [V] (`test/system`): `plan.json` (15 tests: L0-1, L0-2, L2-1, L2-2, L2-3, L2-6, L2-19, L2-21, L3-1, L3-2, L3-4, L5-1, L5-2, L5-9, L7-1), ten planted faults (`mask_one_short`, `rate_four`, `rate_fourteen`, `gain_three`, `stop_one_slot_only`, `unfitted_not_enabled`, `saved_gain_one`, `ack_timeout_long`, `none_one_not_enabled`, `final_one_slot_off`), `bench.json` (the project's, naming its bench scripts; none copied). Every test is the project's test function of the same id, written by `gen_plan.py` with this plan's requirement marks; L2-21, L5-9 and L5-2 carry the added checks of the approved plan (`tests/cammgr.py`, six functions). No second test function was written.
+- Flight defects [V]: none found; no flight source changed (`git diff 4ac01eb` outside `test/` and `docs/` is empty). Amendments to the approved plan: none.
+
+### Off the bench [V unless marked]
+
+Development machine, twelve simulators (`run-fsw.sh -n 12`), co-located ground system, limited profile. Two edits of `ldc_bench.py` were needed there and are in no pushed commit: `-n 12` for `-u 01908168`, and the read of `cpufreq` (absent on the machine).
+
+| Check | Result |
+|---|---|
+| `fth verify-plan --tests --bench --sdd` | ok: 15 tests, 10 planted faults, 55 requirement rows; stimulus MATCH for every test |
+| `fth render-sdd-tests --check` | agrees (15 tests) |
+| Known-answer tests (`kat`) | 45 passed, none skipped |
+| Dry run `d3` (package at e187364 on 7bf57d1) | 12 PASS, 3 FAIL: L3-2, L5-1, L5-2 |
+| pytest == replay | equal for the 15 tests (verdict, failed list, declared checks) |
+| `fth audit --tests` | no DIVERGENCE; replay sent exactly the recorded commands; the audit as a whole FAILED on flash provenance only (the machine is not the bench) |
+| Mutation vectors (`vectors/check_vectors.py`) | 8 of 10 accepted; baseline refused (3 FAIL); exit 1 |
+| Unit tests at this head | 99 passed; coverage lines 97.5 % (2448/2511), functions 100 % (137/137), branches 79.6 % (1953/2453), `docs/coverage` regenerated |
+
+The three failures of the dry run, none of them a verdict on the unit:
+- L5-2, `event camera0.ControlFailed count == 1`: with `ACK_TIMEOUT` 1 ms a simulator in slot 0 answers the first exchange in time and the start fails later (`CaptureStartNotAcknowledged`); the second sequence faults with `ImageTimeout` inside 4.9 to 5.3 s as planned. Needs the camera [I: that the camera yields `ControlFailed` is the approved plan's expectation from the earlier bench campaign].
+- L5-1: its action puts the broken camera on slot 1; the fault bench only.
+- L3-2: the product rows before and after the mode change differ by six files (2945 against 2939) and one sequence starts after SAFE to COMMAND [I: the store deletes products on the small disk of the machine while the test lists them; not looked at further, repeat on the bench].
+
+Vectors: `fth vectors` cannot judge a plan whose checks live in the test functions, so `check_vectors.py` is the stand-in. Accepted (target FAIL with exactly its declared checks, each declared check holding in the baseline): `mask_one_short`, `rate_four`, `gain_three`, `stop_one_slot_only`, `unfitted_not_enabled`, `saved_gain_one`, `none_one_not_enabled`, `final_one_slot_off`. Not accepted:
+- `ack_timeout_long`: its declared check `ControlFailed` already fails in the baseline of the machine, so no vector is stored (the planted run was made: L5-2 FAIL).
+- `rate_fourteen`: L2-3 fails its two declared checks and also `slot 0 camera block ids continuous`, in two recordings (one and five breaks of the block id; `ImagesDropped` 0). At 15 frames/s the baseline has no break. [V] the simulator of slot 0 logged exactly the missing frames `LATE` with 0 bytes (`camsim-0.log`: 493, 567, 570 to 572, 575 to 576, 623 to 624) and did not send them, so the unit did not lose them. [I] why the simulator was late (the machine, or the unit reading slowly at this rate) is not known; to settle on the bench with the camera before the check is declared or the vector accepted. The vector is stored as recorded and the checker refuses it.
+Both wait for the camera in slot 0 on the bench. The baseline is `d3`; the eight accepted vectors were recorded on 8bf6862 with the first package and replay to the same verdicts with the present test functions.
+
+### Review, Mode B with step 3b (session `c9f02ae0d0c94ff4b34ad5ab8921fbf3`, local only)
+
+- Round 1 (8b84f45) [V]: changes required, 4 must fix, 9 could fix. M-01 no vector: recorded as above. M-02 `unfitted_not_enabled` and `none_one_not_enabled` did not declare `SlotStates before START_CAPTURE: twelve slots IDLE`, which they fail (a slot out of the mask is DISABLED): declared; the vectors now show it. M-03 `cammgr.severity` read the name table: it reads the severity of the event rows of the record (`WARNING_HI`), with known-answer cases of a wrong and a mixed severity. M-04 `check_vectors.py`: the baseline must hold every plan test, a declared check must hold in the baseline, `collateral` removed, any failed check beyond the declared set refuses the vector.
+- Could fix taken: C-03 (README), C-04 (the known-answer tests fail, not skip, outside the project clone or without `fth`), C-07 (DISABLED case), C-08 (tool revision above), C-09 (regenerated from 7bf57d1). Declined, plan matter of the approved plan, decided not asked: C-01 (lower limit 4.9 s of L5-2; the unit tests hold the tick-N defect), C-02 (REQ-CamMgr-050 judged on `CameraOpenFailed` only), C-05 (L5-2 does not set `IMAGE_TIMEOUT`; it is the project's test function), C-06 (fault bodies that do not test `test_id`; the plugin applies a fault to its drawn test only).
+
+- Round 2 (277bb88) [V]: pass with must fix; M-02, M-03, M-04 fixed, nothing broken; acceptable as "ready for bench". Open: M-01 (the two vectors, bench) and M-05, new: the checker accepted a baseline with failed tests. Fixed: a baseline test that is not PASS refuses the baseline, so the stored one (L3-2, L5-1, L5-2 FAIL off the bench) is refused and the checker stays at exit 1 until the bench baseline passes fifteen of fifteen. The reviewer's objection to "the simulator skips": answered with the simulator log above.
+- Round 3 (1710f4d) [V]: pass with must fix, ready for bench; the review bound is used. M-05 fixed. Open: M-01, bench only (below). New could fix, declined: C-13, `check_vectors.py <name>` exits 0 beside a refused baseline; only the run without names is the gate. The reviewer could not see the simulator log; the frames it names are the block ids missing in the stored record.
+- Gates before any seed or draw, on the bench: baseline 15 of 15 PASS; the ten vectors recorded there against that baseline (the eight of the development machine are replaced), `check_vectors.py` exit 0; the cause of the late frames at 14 frames/s settled.
+
+### Checklist and close-out
+
+Implementation stage carried forward unchanged (52 YES, 13 NO, 3 N/A, 5 UNCHECKED); no close-out pass in this lane.
+
+### Needs the bench (asked 180 minutes, granted budget 120) [I for the minutes]
+
+Build and capped dry run of the fifteen tests (45 min); L5-2, L3-2 and L5-1 on the camera and the fault bench (in the dry run); the ten vectors against the bench baseline, with the cause of the late frames at 14 frames/s (45 min); CM-1 to CM-3, the open time of the fitted camera against `OPEN_WAIT_MAX_MS` 1000 ms and the twelve-instance load under the flight limits (30 min); rehearsal with a throwaway seed: draw, run, audit, unseal (60 min).
+
+### Commands for the project (not run here)
+
+In a campaign directory holding `uut` (the project clone) and `harness`, with `S=uut/lib/fprime-devices/Blackfly/CameraManager/test/system`:
+
+```
+fth manifest --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices \
+  --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests \
+  --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment -o manifest.json
+fth deliver --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices \
+  --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests \
+  --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment \
+  --rebuild-cmd 'sh -c ". $HOME/ldc-venv/bin/activate && fprime-util purge -f && fprime-util generate && fprime-util build -j8"' \
+  --toolchain-json toolchain.json --sdd uut/lib/fprime-devices/Blackfly/CameraManager/docs/sdd.md \
+  --dictionary uut/build-artifacts/Linux/Ldc_Deployment/dict/LdcTopologyDictionary.json \
+  --ut-coverage uut/lib/fprime-devices/Blackfly/CameraManager/docs/coverage --dev-evidence dev-evidence -o rfr-input
+```
+
+Regenerated on `system-harness-final` 909aaca (`python3 gen_plan.py`, `fth planted-faults-menu`, `fth render-plan`) [V]: `plan.json`, `plan.md`, `faults-menu.json`, the fifteen test files, `cammgr.py` and `planted_faults.py` are byte-identical; the copy of `tests/ldc.py` gains helpers of project tests only (`thumbnails_held`, `video_spans`, `empty_span`, `frames_known`; `lost_unchanged` and `deleted_in_order` changed), none called by a test of this plan; `bench.json` gains the `thumbnails` action. `fth verify-plan` and `verify-stimulus` pass, known-answer tests 45 passed, `check_vectors.py` as before (8 of 10, baseline refused, exit 1). No dry run was repeated on this head [V]. If the project head moves again before the freeze, the same regeneration applies; the known-answer test `test_helper_is_the_projects` enforces it.
+
+Bench budget set by the project session: 120 minutes, not 180. Decided: incremental build in an existing build directory of the box; the rehearsal starts as soon as the baseline is 15 of 15 and the ten vectors are accepted; the late frames at 14 frames/s are judged from L2-3 of the capped baseline record, with extra runs only if it fails there; CM-1 to CM-3 and the load figures come from the same runs where they can.
+
+Bench state: not touched in this section.
+
+### Bench (2026-12-13 01:27 to 03:28 UTC, 122 minutes of the 120 granted)
+
+Tested head [V]: `ldc-project` e9cea52 with `fprime-devices` 16ec892, harness tool ae6ae68, private clone `~/comp/CameraManager/ldc-project` (sources carried as git bundles; no token on the box), incremental build, image sha256 e68a5a65e7151cc294ff0e9094b15a71f4948c417765312dbd09b2eb150441d1, manifest c4110519. CPU cap set with `sudo -S` and read back as 1,900,000 on the 8 threads before the first launch; rmem 33,554,432 left as found.
+
+- Capped dry run `b1` (camera 01908168 in slot 0, simulators in 1 to 11, limited profile, 4 GB scope) [V]: 15 of 15 PASS; audit exit 0, runner == replay, no DIVERGENCE, flash provenance OK. L3-2: first product 0.51 s after process start, 6 of 6 ground files identical. L5-1: slots 1 and 2 FAULTED, slots 0 and 3 at 1.000 s with no gap. L5-2: one `ControlFailed`, `ImageTimeout` 5.053 s after `CaptureStarted` (window 4.9 to 5.3 s).
+- Vectors [V]: ten of ten recorded on the bench (`v_<fault>`, one test each), each failing exactly its declared checks; with the baseline of `b1` `check_vectors.py` exits 0. They replace the development-machine vectors in `test/system/vectors`. M-01 of the Mode B review is closed by this.
+- Late frames at 14 frames/s [V]: L2-3 of `b1` holds 900 products in the first 60 s, interval 0.0667 s, 939 block ids with no break; `rate_fourteen` fails its two declared checks only. [I] The losses seen off the bench were the slot-0 simulator of the development machine, not the unit. No extra run made.
+- Rehearsal `h1` with a THROWAWAY seed (full profile; manifest, draw, run, audit, unseal, each exit 0) [V]: seal-id 866cdfa1, record 00e15fac; 14 PASS, 1 FAIL (L2-2), shown by the unseal as the planted fault detected; no DIVERGENCE, no human trigger. The seed was deleted. Not a record.
+- Limits [V]: flight software's own memory peak 0.64 GB over the 10 boots of `b1` and of `h1`, no OOM kill (the scope's figure reaches the 4 GB limit by page cache); no `comQueue` drop. Camera 0 reported `CaptureStarted` 0.33 to 0.46 s after the coordinator's event over 15 starts, [I] so the open of the fitted camera is under 0.46 s against `OPEN_WAIT_MAX_MS` 1000 ms; the open alone was not timed. CM-1 to CM-3 were not run as separate runs (budget).
+- Correction [V]: `fth manifest` refuses `--harness harness` (the tool's version is not in the image); the commands are `--harness uut/lib/fprime-devices --repo fprime=uut/lib/fprime --repo ldc-project=uut`, the rest as given above.
+- Bench state left [V]: no flight software, simulator or ground process; CPUs at 4,200,000; rmem unchanged; the 12 run directories on `/mnt/nvme/blackfly-dp` and 12 on `/mnt/sata/blackfly-dp-alt` of this lane removed (584 GB free as at the start); bundles and temporary files removed; no `fth deliver`.
