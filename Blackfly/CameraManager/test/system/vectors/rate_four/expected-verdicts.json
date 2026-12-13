@@ -1,14 +1,14 @@
 {
  "tests": {
   "L2-2": {
-   "verdict": "FAIL",
    "failed": [
     "per slot: mean capture interval within 5 percent of 1/rate"
-   ]
+   ],
+   "verdict": "FAIL"
   },
   "L2-21": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   }
  }
 }

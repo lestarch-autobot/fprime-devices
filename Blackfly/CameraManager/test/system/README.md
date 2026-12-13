@@ -15,7 +15,7 @@ has beyond the project's (`tests/cammgr.py`). The bench scripts and the ground s
 | `bench.json` | the project's bench description (same actions and time limits) |
 | `tests/` | one function per test, `ldc.py`, `names.py`, `profile.py` (the project's, copied), `cammgr.py` (the checks of this plan only), `planted_faults.py` |
 | `kat/` | known-answer tests of `cammgr.py`, of the fault bodies and of the derivation from the project: `python3 -m pytest kat -q`, in the project clone with `fth` installed (it fails elsewhere) |
-| `vectors/` | a baseline of the fifteen tests and one recorded mutation vector per planted fault, two of them still to be recorded on the bench (see Vectors); `python3 vectors/check_vectors.py` |
+| `vectors/` | a baseline of the fifteen tests and one recorded mutation vector per planted fault, recorded on the bench (see Vectors); `python3 vectors/check_vectors.py` |
 
 CM-1, CM-2 and CM-3 of the SDD are component tests on one camera, not tests of this plan: `../component/README.md`.
 
@@ -59,12 +59,8 @@ functions over each recorded vector, as the auditor does, and passes only if eve
 `expected-verdicts.json`, the baseline holds the fifteen tests, each planted target fails exactly its declared checks,
 and every declared check holds in the baseline.
 
-The vectors in this directory were recorded off the bench, on a development machine with twelve simulators
-(`run-fsw.sh -n 12`, limited profile; `vector.json` names the source). Three tests of the baseline fail there for
-reasons of that machine and pass only on the bench: L3-2 (the store deletes products on its small disk), L5-1 (needs
-the fault bench) and L5-2 `event camera0.ControlFailed count == 1` (a simulator in slot 0 answers the first exchange
-within 1 ms; the camera does not). The checker therefore refuses this baseline. `ack_timeout_long` has no vector yet. The vector of `rate_fourteen` fails
-a third check there, `slot 0 camera block ids continuous`: the simulator of slot 0 logged those frames `LATE` and did
-not send them (`camsim-0.log` of the run); why it was late at 14 frames/s is not known. `check_vectors.py` exits 1
-until, on the bench with the camera in slot 0, the baseline passes fifteen of fifteen and both vectors are recorded
-and accepted.
+The vectors in this directory were recorded on the LDC bench: camera 01908168 in slot 0, simulators in slots 1 to
+11, 1.9 GHz cap, 4 GB scope, limited profile (`vector.json` names the source run). The baseline passes fifteen of
+fifteen, each of the ten planted faults has a vector that fails exactly its declared checks, and `check_vectors.py`
+exits 0. On a development machine with twelve simulators three tests of the baseline do not pass (L3-2, L5-1 and the
+`ControlFailed` check of L5-2 need the bench and the camera), so vectors are not recorded there.

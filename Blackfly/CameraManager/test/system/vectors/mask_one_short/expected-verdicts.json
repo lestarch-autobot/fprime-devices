@@ -1,17 +1,17 @@
 {
  "tests": {
   "L2-1": {
-   "verdict": "FAIL",
    "failed": [
     "product files stored by slots == 12",
     "last(cameraCoordinator.EnabledMask) == 0xFFF",
     "cameraCoordinator.SlotStates: twelve slots CAPTURING before the stop and IDLE after it",
     "every packet id of the packet list received, and no other id"
-   ]
+   ],
+   "verdict": "FAIL"
   },
   "L2-19": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   }
  }
 }

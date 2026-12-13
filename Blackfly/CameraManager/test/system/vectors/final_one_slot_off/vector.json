@@ -5,7 +5,7 @@
   "L7-1": "final_one_slot_off"
  },
  "profile": "limited",
- "source": "VM dry run, twelve simulators (run-fsw.sh -n 12), limited profile, ldc-project 8bf6862 with fprime-devices release/CameraManager",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) v_final_one_slot_off",
  "tests": [
   "L7-1"
  ]

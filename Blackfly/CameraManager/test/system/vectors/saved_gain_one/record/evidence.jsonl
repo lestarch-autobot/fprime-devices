@@ -10,11 +10,11 @@
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 14, "ok": true}, "test": null}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 15, "ok": true}, "test": null}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 16, "ok": true}, "test": null}
-{"action": "ground_time", "call": 0, "data": {"now_s": 850384179, "now_us": 54961, "plus": 0, "stamp": "2026-12-12T21:49:39.054962", "unix": 1797112179.054962}, "test": "L3-1"}
+{"action": "ground_time", "call": 0, "data": {"now_s": 850401316, "now_us": 678061, "plus": 0, "stamp": "2026-12-13T02:35:16.678062", "unix": 1797129316.6780617}, "test": "L3-1"}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 17, "ok": true}, "test": null}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 18, "ok": true}, "test": null}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 19, "ok": true}, "test": null}
-{"action": "restart", "call": 0, "data": {"command_recv": 1797112185.762646, "describe": {"framework": "433db6e", "project": "102ed93"}, "kind": "restart", "none": [], "peak_before": 36204544, "pid": 143359, "restored": [], "root": "/mnt/nvme/blackfly-dp/rtpyckq", "sim_slots": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "simulators": [143311, 143313, 143316, 143320, 143324, 143328, 143333, 143336, 143340, 143344, 143349, 143351], "start_unix": 1797112185.605315, "stopped_alive": true, "stopped_pid": 143002, "swap": null, "time": 1797112187.6686475}, "test": "L3-1"}
+{"action": "restart", "call": 0, "data": {"command_recv": 1797129323.517183, "describe": {"framework": "v4.4.0-102-g433db6e24b", "project": "e9cea52"}, "kind": "restart", "none": [], "peak_before": 36052992, "pid": 381199, "restored": [], "root": "/mnt/nvme/blackfly-dp/rtpypsq", "sim_slots": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], "simulators": [381155, 381157, 381160, 381164, 381168, 381172, 381175, 381180, 381184, 381187, 381190], "start_unix": 1797129323.3046956, "stopped_alive": true, "stopped_pid": 380997, "swap": null, "time": 1797129325.3937082}, "test": "L3-1"}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 20, "ok": true}, "test": null}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 21, "ok": true}, "test": null}
 {"action": "wait_event:cmdDisp.OpCodeDispatched", "call": 0, "data": {"base": 22, "ok": true}, "test": null}

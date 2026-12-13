@@ -1,72 +1,64 @@
 {
  "tests": {
   "L0-1": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   },
   "L0-2": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   },
   "L2-1": {
-   "verdict": "PASS",
-   "failed": []
-  },
-  "L2-2": {
-   "verdict": "PASS",
-   "failed": []
-  },
-  "L2-3": {
-   "verdict": "PASS",
-   "failed": []
-  },
-  "L2-6": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   },
   "L2-19": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
+  },
+  "L2-2": {
+   "failed": [],
+   "verdict": "PASS"
   },
   "L2-21": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
+  },
+  "L2-3": {
+   "failed": [],
+   "verdict": "PASS"
+  },
+  "L2-6": {
+   "failed": [],
+   "verdict": "PASS"
   },
   "L3-1": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   },
   "L3-2": {
-   "verdict": "FAIL",
-   "failed": [
-    "W2: no event cameraCoordinator.CaptureStarted after event systemManager.ModeChanged(from=SAFE, to=COMMAND) and products row 2 == products row 1"
-   ]
+   "failed": [],
+   "verdict": "PASS"
   },
   "L3-4": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   },
   "L5-1": {
-   "verdict": "FAIL",
-   "failed": [
-    "event camera2.CameraDisconnected count == 1",
-    "event cameraCoordinator.SlotFaulted(slot=2) count == 1",
-    "cameraCoordinator.SlotStates: slots 1 and 2 FAULTED in the first sequence"
-   ]
+   "failed": [],
+   "verdict": "PASS"
   },
   "L5-2": {
-   "verdict": "FAIL",
-   "failed": [
-    "event camera0.ControlFailed count == 1"
-   ]
+   "failed": [],
+   "verdict": "PASS"
   },
   "L5-9": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   },
   "L7-1": {
-   "verdict": "PASS",
-   "failed": []
+   "failed": [],
+   "verdict": "PASS"
   }
  }
 }

@@ -5,7 +5,7 @@
   "L3-1": "saved_gain_one"
  },
  "profile": "limited",
- "source": "VM dry run, twelve simulators (run-fsw.sh -n 12), limited profile, ldc-project 8bf6862 with fprime-devices release/CameraManager",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) v_saved_gain_one",
  "tests": [
   "L3-1"
  ]

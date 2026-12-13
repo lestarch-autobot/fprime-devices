@@ -1,7 +1,7 @@
 {
  "kind": "baseline",
  "profile": "limited",
- "source": "VM dry run, twelve simulators (run-fsw.sh -n 12), limited profile, ldc-project 7bf57d1 with fprime-devices release/CameraManager",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) b1",
  "tests": [
   "L0-1",
   "L0-2",
