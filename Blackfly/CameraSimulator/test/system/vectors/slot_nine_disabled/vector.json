@@ -4,7 +4,7 @@
  "plant": {
   "L2-3": "slot_nine_disabled"
  },
- "source": "LDC box devin-ldc, capped 1.9 GHz, 4 GB scope, slot 0 = USB camera 01908168 (L0-1, L2-1, L2-2), twelve simulators (L2-3); ldc-project ebbda00, fprime-devices ccbf8d5, harness ae6ae68, image 806391e0, simulator 9e93b9a4; development run (not a record) m3",
+ "source": "LDC box devin-ldc, capped 1.9 GHz, 4 GB scope, slot 0 = USB camera 01908168 (L0-1, L2-1, L2-2), twelve simulators (L2-3); ldc-project beaad45 at /home/devin/ldc-project.final, fprime-devices b19bff9, harness ae6ae68, image bfc78b66, simulator a95e284f, gcc 13.3.0-6ubuntu2~24.04.2; development run (not a record) m3",
  "tests": [
   "L0-1",
   "L2-1",
