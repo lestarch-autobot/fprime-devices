@@ -139,7 +139,9 @@ def act_camsim_products(lb, logs, state):
     import numpy
     since = state["fsw"]["start_unix"]
     rows = []
-    for path in sorted(Path(state["root"]).glob("b*/Dp_*.fdp")):
+    for path, _session, _boot in lb.store_files(state["root"]):  # session directories and staging, as the project lists them
+        if path.suffix != ".fdp":
+            continue
         try:
             if path.stat().st_mtime < since:
                 continue

@@ -22,8 +22,8 @@ def bracket(bench):
 
 
 START_MS_MAX = 250
-# blackfly-camsim of the optimised build (Release, -O2) of the project, built on the bench; the manifest pins this file
-SIMULATOR_SHA256 = "78a4d6cf83da81b10b4739a1088bc3c8c7f717a0dfd55de1b80c0f6afe0f1c4e"
+# blackfly-camsim of the optimised build (Release, -O2) of the project on the machine of the run (ledger: which); the manifest pins this file
+SIMULATOR_SHA256 = "9e93b9a4b31c707b86046a6add4a9b3fc72a7659ac2837374525dcbb16222ef2"
 BEFORE_S = 15  # run-fsw.sh starts the simulators, then the flight software: a START line is at most this much older
 
 

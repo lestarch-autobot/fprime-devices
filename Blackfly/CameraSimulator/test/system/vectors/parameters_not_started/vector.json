@@ -4,8 +4,11 @@
  "plant": {
   "L2-2": "parameters_not_started"
  },
- "source": "seventh-freeze development tree (bench scratch commit a410c83 of ldc-project, not pushed) with this pin of the simulator, optimised image built from it, simulator sha256 78a4d6cf83da\u2026, bench capped at 1.9 GHz, 4 GB scope; development run (not a record) n2",
+ "source": "LDC box devin-ldc, capped 1.9 GHz, 4 GB scope, slot 0 = USB camera 01908168 (L0-1, L2-1, L2-2), twelve simulators (L2-3); ldc-project ebbda00, fprime-devices ccbf8d5, harness ae6ae68, image 806391e0, simulator 9e93b9a4; development run (not a record) m2",
  "tests": [
-  "L2-2"
+  "L0-1",
+  "L2-1",
+  "L2-2",
+  "L2-3"
  ]
 }

@@ -173,6 +173,11 @@ def test_product_checks():
     assert holds(high, changed(PRODUCTS, "camsim_products", 2, character_height=64))
     assert not holds(high, changed(PRODUCTS, "camsim_products", 2, character_height=63))
     assert not holds(pairs, changed(PRODUCTS, "camsim_products", 4, fraction=0.2499))
+    three = {"camsim_products": [{"kind": "pair", "a": a, "b": b, "same_size": True, "fraction": 0.5} for a, b in ((0, 1), (0, 2), (1, 2))]}
+    assert holds(sys_checks.pairs_differ([0, 1, 2]), three)
+    assert not holds(sys_checks.pairs_differ([0, 1, 2]), {"camsim_products": three["camsim_products"][:2]})  # one pair of three missing
+    other = dict(PRODUCTS["camsim_products"][0]["info"], slot=1)
+    assert not holds(of, changed(PRODUCTS, "camsim_products", 0, info=other))  # the header names another slot than the file
     assert not holds(pairs, changed(PRODUCTS, "camsim_products", 4, same_size=False, fraction=None))
     assert not holds(whole, changed(PRODUCTS, "camsim_products", 3, bytes=319999))
     packed = copy.deepcopy(PRODUCTS)

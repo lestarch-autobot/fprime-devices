@@ -428,3 +428,77 @@ The vectors recorded before CS-A4 and the fixes of CS-F1 no longer described the
 - 2026-12-11 twelve slots (project ledger P-29; asked by the project campaign after the human approved the unified SSDD). 9682307: `SLOT_COUNT` 12, mascots and backgrounds of slots 10 (mushroom, crosses) and 11 (anchor, sawtooth), `--slot` 0 to 11, serial `999000NN` with a two-digit slot (slots 0 to 9 keep their serials). No broken-camera behaviour added. Then: SDD, load test `ProcessElevenInstances` (eleven simulators beside the camera of slot 0), system plan, bench action `restart_twelve_simulators` (`run-fsw.sh -n 12`), enable mask 0xFFF, 66 pairs in L2-3, known-answer tests over twelve slots.
 - 2026-12-11 unit tests [V]: 49 passed, 2 skipped in the instrumented build (load tests); with the optimized program `ProcessElevenInstances` passed on the development machine (4 threads, 2.4 GHz, not for record): 13.9 to 15.4 ms of processor time per frame, mean spacing within 1 ms of each period. Coverage: lines 96.6 % (1353/1401), functions 85/86, branches 74.5 % (1154/1549). Known-answer tests 23 passed, 1 skipped.
 - 2026-12-11 NOT done, for the release lane on the bench: `SIMULATOR_SHA256` of `tests/camsim_sys.py` is the hash of the ten-slot program and must be set to the program built on the bench; `vectors/baseline` and `vectors/slot_nine_disabled` were recorded with ten slots and fail `check_vectors.py` until recorded again; the reference pictures and the load figures of the SDD for eleven instances are not measured on the box.
+
+## Release lane on the integrated head, 2026-12-12 (off the bench)
+
+Project `release/CameraSimulator` from `system-harness-final` 8bf6862; fprime-devices `release/CameraSimulator` from `blackfly-design` 4ac01eb (the component branch held nothing more: no merge). Tooling: `fprime-testing-harness` ae6ae68 (the revision of the system harness). All of this ran on the development machine (8 threads, uncapped, no camera), the deployment started by `run-fsw.sh -n 12` with the co-located ground system: every slot a simulator, slot 0 included. The LDC box was not touched. Development runs, none a record.
+
+- CS-D11 (decision): the package was already at twelve slots (29f9b0c); no test, check or planted fault changed. Changed: the pinned simulator program, the bench adapter's product listing, the vectors, the README.
+- `SIMULATOR_SHA256` = 55dd576c76c82500b7afe9b62e8371e336386406be18f0e595fee583c29a508d, the program of the development machine's build (1a6885c). It is to be set to the program of the bench build before the rehearsal, and again at the freeze (CS-D9).
+- Bench adapter (ab0fcc1): stored products are listed by the project's `ldc_bench.store_files` (session directories and staging) in place of the old `b*/Dp_*.fdp` pattern, which found no product on this head. Without it L2-1 and L2-3 failed on "no product" (run v1).
+- `fth verify-plan` with tests, bench, SDD and dictionary [V]: ok, stimulus MATCH for the four tests (1, 8, 35, 3 sends), 39 plan commands resolve. Known-answer tests: 24 passed [V].
+- Dry run v3 at fprime-devices 36f3c82 (image sha256 50eb5cfe…5f7c) [V]:
+
+  | Test | Verdict | Note |
+  |---|---|---|
+  | L0-1 | PASS | |
+  | L2-1 | FAIL | three checks that need the camera of slot 0, absent here: trace of slot 1 == trace of slot 0 (0 against 188 exchanges), one width and height of slots 0 and 1, `SlotFaulted` == 0 (1: slot 0 answers as a simulator, not as the camera of the test's configuration). The simulator's trace equals the stored `start-stop.trace` of the reference camera (188 exchanges). Needs the bench. |
+  | L2-2 | PASS | |
+  | L2-3 | PASS | twelve slots, 66 pairs |
+
+  `fth audit --tests`: replay sent exactly the recorded commands, runner junit == replay per test, no DIVERGENCE. The audit as a whole reports FAILED on one line only: flash provenance, "debugger serial devin-box is not the bench serial devin-ldc" (`bench.json` names the box; not changed for the development machine).
+- Vectors [V]: baseline = run v2 (verdicts as v3); `simulator_not_captured`, `parameters_not_started`, `slot_nine_disabled` = runs q1 to q3, each `fth run --plant` of the one target test at ab0fcc1. `check_vectors.py`: 4 ok, exit 0. Each planted fault fails every declared check, and none of the declared checks fails in the baseline. Limit of these vectors: the baseline holds the three L2-1 checks above as failing, so the L2-1 vector does not show that they pass without the fault; recorded again on the bench.
+- Tooling deviation: `fth run` refuses `--fth-allow-partial` as a pass-through, so a single-test planted development run cannot be made with the CLI. Runs q1 to q3 used a wrapper outside the repository that calls `fth.cli.main` with the pass-through filter off (development only; the judged path, plugin and tests are unchanged, and `check_vectors.py` replays each record independently).
+- Unit tests and coverage at this head [V]: 49 passed, 2 skipped (load tests, optimized program only); lines 1353/1401 (96.6 %), the figures of `docs/coverage` (unchanged, not regenerated). System coverage: not taken.
+- Checklist: implementation stage carried forward unchanged; close-out not run.
+- Needs the bench (hardware or flight limits): L2-1 against the camera of slot 0 and its entry gate; `SIMULATOR_SHA256` of the bench build; the four vectors capped; reference pictures and load figures of eleven instances (SDD); capped dry run; rehearsal with a throwaway seed.
+
+### Review of the twelve-slot package, round 1 (separate reviewer, Mode B with step 3b), 2026-12-12
+
+Verdict: stage 2 not closed, 2 must fix, 3 should fix, 3 could fix; no plan amendment required; harness mechanics sound (no tautological check, no swallowed status, slot mapping equal to `run-fsw.sh`, 24 products and 66 pairs in L2-3).
+
+- T1 (must fix), CORRECTION of the section above: "every slot a simulator, slot 0 included" is wrong. Off the bench L0-1, L2-1 and L2-2 ran in the bench configuration: slot 0 configured as the USB camera 01908168, which is absent on the development machine (slot 0 faults, its control trace has 0 exchanges, no simulator in slot 0), simulators in slots 1 to 11. Only L2-3 ran twelve simulators. README and the `vector.json` sources say so now.
+- T2 (must fix, needs the bench): the baseline holds three L2-1 checks as failing (trace of slot 1 == trace of slot 0, one width and height, `SlotFaulted` == 0), so the L2-1 vector cannot show that the fault introduces them. Not closable off the bench: the baseline and the three vectors are recorded again on the bench with the camera, first thing after the capped dry run. Open until then.
+- T3, T4 (should fix), done: the three fault vectors are now runs of the whole plan by the CLI as it is, `fth run --plant TEST=FAULT` (development runs f1 to f3 at bcb8d4b), four tests each; the wrapper outside the repository is no longer used by anything committed. `check_vectors.py` compares the three untouched tests of each vector with the baseline: 4 ok [V]. In each vector only the target test differs from the baseline. `fth audit` of a planted development run reports the plant and a command difference (the replay of the audit carries no plant); such a run is never a record.
+- T5 (should fix), done: the README's "known results" named CS-F1 and CS-F2, both closed on 2026-12-03; it now says none open and what fails off the bench.
+- T6 (could fix), done: the comment of `SIMULATOR_SHA256` no longer says "built on the bench".
+- T7 (could fix), CS-D12 (decision), not done: a provenance check of the simulator of slot 0 in L2-3 and a check on `DROPPED`/`ABANDONED` log lines would be plan amendments. The program of slot 0 is the same file the manifest pins and L0-1 checks for slots 1 to 11; lost frames are judged by the project's system tests. Left for the human gate.
+- T8 (could fix), partly done: known-answer cases added for a product whose header names another slot and for one pair missing of three. Twelve-slot execution without `CAMSIM_BINARY` stays skipped where the program is absent.
+- Dry run v4 after these changes, at fprime-devices 32b2b55 (image sha256 2fa1e68b…7ce8, simulator 55dd576c…508d unchanged) [V]: L0-1 PASS, L2-1 FAIL (the same three checks that need the camera of slot 0), L2-2 PASS, L2-3 PASS; `fth audit --tests`: replay sent exactly the recorded commands, runner junit == replay per test, no DIVERGENCE; FAILED on the flash provenance line only (development machine is not the box). Known-answer tests 24 passed [V].
+
+### Review round 2, 2026-12-12 (same reviewer, at c7130a4): ready for the bench
+
+T1, T3, T4, T5, T6 closed. T2 stays must fix and open, accepted by the reviewer as not blocking the stop before the bench: it closes when the bench baseline shows L2-1 with no failed check and `simulator_not_captured` is recorded against that baseline, before the manifest of the rehearsal. T7 open (CS-D12, human gate; the reviewer confirms both amendments if taken). T8 open in part. No new finding, no plan amendment. Remaining: 1 must fix (T2, bench), 0 should fix, 2 could fix.
+
+Order on the bench once granted (about 120 minutes): clone and optimised build in `~/comp/CameraSimulator/ldc-project`; `SIMULATOR_SHA256` set to that build's `blackfly-camsim`; `flight-limits.sh cap`; clean capped dry run; baseline and three whole-plan vectors (T2); reference pictures and load figures of eleven instances; rehearsal with a throwaway seed (draw, run, audit, unseal); uncap, stop, remove the store directory on `/mnt/nvme`.
+
+Delivery, by the project after its freeze, not run by this lane (campaign directory holding `uut` = the project clone, `harness` = fprime-testing-harness ae6ae68, `S=uut/lib/fprime-devices/Blackfly/CameraSimulator/test/system`):
+
+```
+fth manifest --uut uut --harness harness --repo fprime=uut/lib/fprime --repo fprime-devices=uut/lib/fprime-devices \
+  --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests \
+  --image Ldc_Deployment=uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment -o rfr-input/manifest.json
+fth deliver --manifest rfr-input/manifest.json --plan $S/plan.json --menu $S/faults-menu.json --bench $S/bench.json --tests $S/tests -o rfr-input
+```
+
+`SIMULATOR_SHA256` of `tests/camsim_sys.py` must equal the frozen build's `blackfly-camsim` before the manifest (CS-D9).
+
+### Bench slot, 2026-12-12 22:03 to 22:39 UTC (granted by the project session; sole actor; 36 of 120 minutes)
+
+- Set-up [V]: the directories of the first lane were moved aside inside this lane's directory (`ldc-project.5fc2c8a`, `fth.5fc2c8a`); own clone `~/comp/CameraSimulator/ldc-project` copied from the development machine (no token on the box), harness `ldc-channel-recv` @ ae6ae68 in `~/comp/CameraSimulator/fth/harness`, used with `PYTHONPATH` (the shared `~/ldc-venv` holds 6446a47 and was not changed). Build with `fprime-util generate -f`, `fprime-util build -j6` and the target `blackfly-camsim`.
+- Simulator hash [V]: `blackfly-camsim` of the bench build is 9e93b9a4b31c707b86046a6add4a9b3fc72a7659ac2837374525dcbb16222ef2, the same in three builds (project ebbda00, 927d61b); `SIMULATOR_SHA256` set to it (ccbf8d5).
+- Limits [V]: `flight-limits.sh cap` under `sudo -S`, read back 1900000 on 8 threads before the first run; 4 GB scope of `run-fsw.sh`. Every run below was capped.
+- Store: decision. The project bench script names the store of a run (`/mnt/nvme/blackfly-dp/r<time>`, alternate `/mnt/sata/blackfly-dp-alt/z<..>`) and is not this lane's to change; the six directories of this lane's runs were listed as they appeared and removed by name afterwards (about 2 GB each; the six empty alternates with `rmdir`).
+- T2 closed on the bench [V]: baseline b1 (project ebbda00, image 806391e0), camera 01908168 in slot 0: L0-1, L2-1, L2-2, L2-3 PASS, no failed check, audit ok (runner == replay, command parity, flash provenance OK). Whole-plan vectors m1 `L2-1=simulator_not_captured`, m2 `L2-2=parameters_not_started`, m3 `L2-3=slot_nine_disabled`: each fails its own test only (10, 5 and 5 checks), the other three pass. `simulator_not_captured` now flips both trace comparisons (reference trace and camera of slot 0) and the picture-size comparison with slot 0, against a baseline where they hold. `check_vectors.py`: 4 ok. Committed 0626d4e. The audit of a planted development run reports the plant and the command parity as FAILED, as it must.
+- CS-F1 and CS-F2 of the first lane do not show at this head [V]: the control trace of the simulator equals the reference trace (188 exchanges) and L2-2 passes.
+- Load figures of eleven instances, capped, optimised program of the bench build, unit-test executable of the development machine [V]: `ProcessFiveHz` passed, 300 frames, mean spacing 200043 us, 55.0 ms of processor time per frame, 27.7 MB resident; `ProcessElevenInstances` passed, mean spacing within 0.6 ms of each period (416.7 ms to 2.5 s), 36.8 to 47.7 ms of processor time per frame, 27.7 MB resident each. Not a limit finding: both tests pass. The reference pictures were not looked at by a person in this slot (P32 stays open for the human gate).
+- Capped dry run d1 at the frozen tests (project 927d61b, fprime-devices 0626d4e, image 950e327db62b56664c20c37c704053f0c96ad2fd2c3e066a83ac3e2af84e33a7) [V]: four PASS, audit ok, 16 checks OK, no DIVERGENCE.
+- Rehearsal t1 with a throwaway seed (16 bytes of `/dev/urandom`, deleted by the tool) [V]: manifest 19583986, sha256 1958398679c82a20e2315988c5835205f141d3393a3ec8f7941b1e1e0ca8c92f; seal-id 8d56e1fe; record 770283e2; draw, run, audit (ok, 16 OK), unseal: L0-1 PASS, L2-1 PASS, L2-2 FAIL = planted fault detected, L2-3 PASS; 0 human triggers. In `~/comp/CameraSimulator/fth/rfr/t1`.
+- Limit findings: none. Flight defects: none.
+- Pids recorded in `~/comp/CameraSimulator/fth/pids.log` (b1 315738, m1 317308, m2 318830, m3 320221, load test 321877, d1 322403, t1 323796); nothing was killed, every process ended by itself.
+- Bench left [V]: uncapped (8 threads at 4200000), `ldc-fsw.scope` inactive, no process of this lane, ports 8090/50000/50010 closed, NVMe 37 % (333 G) as found, `rmem` values untouched.
+- For the project after its freeze: `SIMULATOR_SHA256` must equal the `blackfly-camsim` of the frozen build (9e93b9a4… if built on the box as above); then the manifest and deliver lines above. The image path is `uut/build-artifacts/Linux/Ldc_Deployment/bin/Ldc_Deployment`.
+
+### Review round 3, 2026-12-12 (same reviewer, at 69cf35d, off the bench): T2 closed
+
+The reviewer confirmed T2 closed from the committed baseline and vectors (baseline: four PASS, slot 0 started as `usb:01908168`, its trace of 188 exchanges equal to slot 1's and to the reference; `simulator_not_captured`: 10 checks of L2-1 fail, the other tests pass; `check_vectors.py` 4 ok). No new finding, no plan amendment. Remaining: 0 must fix, 0 should fix, 2 could fix (T7 for the human gate, CS-D12; T8 remainder). The reviewer did not verify the bench runs themselves (d1, t1), which are not in the repository. Three rounds used.

@@ -25,8 +25,9 @@ Slot 0 is the working USB camera, slots 1 to 11 are simulators (`restart`). L2-3
 (`restart_twelve_simulators`); every test begins with a restart, so the order of tests does not matter. Conditions are
 those of the project (`test/system/README.md`): 4 GB scope, `flight-limits.sh cap` before, `uncap` after.
 
-The records of `vectors/baseline` and `vectors/slot_nine_disabled` were taken with ten slots: `check_vectors.py`
-reports them as failing until they are recorded again on the bench with twelve.
+The four vectors were recorded on the bench (ledger, release lane of 2026-12-12, bench slot), each a development run
+of the whole plan, capped, with the camera in slot 0 for L0-1, L2-1 and L2-2 and twelve simulators for L2-3. The
+baseline passes every check of the four tests.
 
 ## Campaign directory
 
@@ -48,6 +49,6 @@ fth run --run-dir runs/<id> --manifest runs/<id>/manifest.json --plan $S/plan.js
 fth audit --run-dir runs/<id> --manifest runs/<id>/manifest.json --plan $S/plan.json --bench $S/bench.json --tests $S/tests --unsealed
 ```
 
-Known results (findings of `../../docs/ledger.md`; the checks are kept): L2-1 fails its two trace comparisons (CS-F1); L2-2 fails `event camera1.ParameterLocked count == 0` with 36 (CS-F2). L2-2 expects one image timeout and one slot fault: its values turn the trigger mode on and no trigger is given.
+Known results: none open on this head (CS-F1 and CS-F2 of `../../docs/ledger.md` are closed; L2-1 and L2-2 passed on the bench at the ten-slot head). Off the bench L2-1 fails its three checks that need the camera of slot 0. L2-2 expects one image timeout and one slot fault: its values turn the trigger mode on and no trigger is given.
 
 Entry condition of L2-1: the camera of slot 0 is in its power-up configuration. It keeps written values over a restart of the flight software, and no test of this package writes one to it; L2-1 checks that its first stored picture has the simulator's width and height (ledger, N1).

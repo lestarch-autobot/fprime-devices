@@ -1,22 +1,22 @@
 {
-  "events.jsonl": 327,
-  "channels.jsonl": 8067,
+  "events.jsonl": 363,
+  "channels.jsonl": 10482,
   "commands.jsonl": 61,
-  "evidence.jsonl": 193,
-  "raw evidence": 193,
+  "evidence.jsonl": 228,
+  "raw evidence": 228,
   "raw": {
-    "event.log lines": 327,
-    "event.log after dedup": 327,
-    "channel.log lines": 8067,
-    "channel.log after dedup": 8067,
+    "event.log lines": 363,
+    "event.log after dedup": 363,
+    "channel.log lines": 10485,
+    "channel.log after dedup": 10482,
     "boot_event": {
       "name": "Ldc.timeSync.BootTimeSet",
       "rows": 5
     },
     "boots": 5,
     "event-recv.log": {
-      "lines": 327,
-      "attached": 327,
+      "lines": 363,
+      "attached": 363,
       "first disagreeing line": null
     },
     "command.log lines": 61,
