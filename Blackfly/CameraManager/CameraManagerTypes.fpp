@@ -81,7 +81,6 @@ module Blackfly {
 
   @ Slot parameter that is not a camera feature and has a range the component checks
   enum SlotParameter {
-    STORAGE_DEPTH
     AE_FRACTION
     AE_TARGET
     AE_BAND
@@ -92,6 +91,7 @@ module Blackfly {
     AE_EXPOSURE_MAX
     AE_WINDOW
     AE_STEP
+    POWER_ON_WAIT
   }
 
   @ Metadata record of one image product
@@ -113,8 +113,6 @@ module Blackfly {
     aeAction: AeAction         @< What software auto-exposure did for the image
     aeLimited: bool            @< True when the new exposure time was cut to a limit
     measuredValue: U16         @< Measured value of the image, 0 when not measured
-    storedBitDepth: U8         @< Bits per stored sample
-    tableCrc: U32              @< CRC-32 of the companding table applied, 0 when not companded
     blackLevel: F64            @< Camera black level read back at capture start, percent
     aeBlack: F32               @< Black parameter of software auto-exposure in use for the image
   }

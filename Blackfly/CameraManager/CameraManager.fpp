@@ -42,8 +42,8 @@ module Blackfly {
     @ Return of an image buffer that will not become a product
     output port bufferReturnOut: Fw.BufferSend
 
-    @ Copy of the companding table, taken at a capture start that stores at depth 8
-    output port tableCopyOut: CompandTableGet
+    @ Power-on request of the slot, called with HIGH at a capture start with AUTO_POWER on
+    output port powerOnOut: Drv.GpioWrite
 
     @ From the stream reader: one frame was received into the buffer it held
     internal port frameReceived(
@@ -247,12 +247,6 @@ module Blackfly {
     ) severity activity high id 20 \
       format "Capture start of sequence {} abandoned by a stop request"
 
-    @ A capture start at storage depth 8 with a 12-bit format found no companding table loaded
-    event TableNotLoaded(
-      pixelFormat: PixelFormat @< Pixel format read back
-    ) severity warning high id 21 \
-      format "Storage depth 8 with pixel format {}: no companding table loaded"
-
     @ A capture start with software auto-exposure on read back a pixel format that is not a 12-bit format
     event SoftwareAeFormat(
       pixelFormat: PixelFormat @< Pixel format read back
@@ -287,6 +281,19 @@ module Blackfly {
       gencpStatus: U16      @< GenCP status of the acknowledgement, 0 when there was none
     ) severity warning low id 26 \
       format "Exposure write of {} us failed: {}, GenCP status {x}"
+
+    @ The power-on request of a capture start was not answered with OP_OK; the wait for the camera goes on
+    event PowerOnRefused(
+      status: Drv.GpioStatus @< Status the power-on port returned
+    ) severity warning high id 27 \
+      format "Power-on request refused: {}"
+
+    @ The camera did not answer at a capture start with AUTO_POWER on: the start looks for it again
+    event CameraPowerWait(
+      sequence: U32 @< Capture sequence number
+      waitS: U32    @< Longest time the start looks for the camera, seconds
+    ) severity activity high id 28 \
+      format "Capture start of sequence {}: no camera yet, looking for up to {} s"
 
     # ----------------------------------------------------------------------
     # Telemetry
@@ -343,12 +350,6 @@ module Blackfly {
     @ Exposure writes of software auto-exposure refused or not acknowledged since startup
     telemetry AeWritesFailed: U32 id 16 update on change
 
-    @ Value in use of parameter STORAGE_DEPTH: the depth the next capture start takes
-    telemetry StorageDepth: U8 id 17 update on change
-
-    @ CRC-32 of the companding table copied at the last capture start; 0 when none was copied
-    telemetry TableCrc: U32 id 18 update on change
-
     @ Value in use of parameter AE_FRACTION
     telemetry AeFraction: F32 id 19 update on change
 
@@ -385,6 +386,12 @@ module Blackfly {
     @ Value in use of parameter AE_HOLD
     telemetry AeHold: Fw.On id 30 update on change
 
+    @ Value of parameter AUTO_POWER the next capture start takes
+    telemetry AutoPower: Fw.On id 31 update on change
+
+    @ Value in use of parameter POWER_ON_WAIT: the one the next capture start takes (s)
+    telemetry PowerOnWait: U32 id 32 update on change
+
     include "CameraReadBack.fppi"
 
     # ----------------------------------------------------------------------
@@ -398,9 +405,6 @@ module Blackfly {
 
     @ Time allowed between images while capturing (ms)
     param IMAGE_TIMEOUT: U32 default 5000 id 0x81
-
-    @ Bits per stored sample of an image of a 12-bit format: 12, as the camera sent it, or 8, companded
-    param STORAGE_DEPTH: U8 default 12 id 0x82
 
     @ Software auto-exposure, applied at capture start
     param SOFTWARE_AE: Fw.On default Fw.On.OFF id 0x83
@@ -438,6 +442,12 @@ module Blackfly {
     @ Software auto-exposure: on, images are measured and no exposure time is written
     param AE_HOLD: Fw.On default Fw.On.OFF id 0x8E
 
+    @ Auto power: on, each capture start requests power on for the slot and waits for the camera
+    param AUTO_POWER: Fw.On default Fw.On.OFF id 0x8F
+
+    @ Longest time a capture start with AUTO_POWER on looks for a camera that does not answer (s), 0 to 60
+    param POWER_ON_WAIT: U32 default 10 id 0x90
+
     # ----------------------------------------------------------------------
     # Data products
     # ----------------------------------------------------------------------
@@ -448,7 +458,7 @@ module Blackfly {
     @ Image metadata
     product record Info: ImageInfo id 0
 
-    @ Pixel data as the camera sent it, or companded at storage depth 8; no chunk data
+    @ Pixel data as the camera sent it; no chunk data
     product record Pixels: U8 array id 1
 
   }
