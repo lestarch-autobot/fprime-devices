@@ -15,6 +15,7 @@ register_fprime_module(
         "${CMAKE_CURRENT_LIST_DIR}/UsbTransport.cpp"
     DEPENDS
         Fw_Buffer
+        Blackfly_CompandTypes
         Fw_Dp
         Svc_Sched
         Svc_Ping

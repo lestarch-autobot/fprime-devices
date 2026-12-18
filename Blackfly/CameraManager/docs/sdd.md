@@ -23,12 +23,12 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-003 | Feature register addresses shall equal those of the BFS-U3-244S8C device description, SHA-256 `9be43bbd…ffd4ad`. | Unit Test, Inspection | REQ-LDC-004 |
 | REQ-CamMgr-004 | A camera whose identity differs from the Camera identity table shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-004 |
 | REQ-CamMgr-005 | The component shall have the parameters of the Parameters table. | Unit Test | REQ-LDC-005, REQ-LDC-006, REQ-LDC-185, REQ-LDC-200 |
-| REQ-CamMgr-006 | Each capture start shall write to the camera every parameter that holds a value and is not skipped under REQ-CamMgr-011. | Unit Test, Integration Test | REQ-LDC-006, REQ-LDC-009 |
-| REQ-CamMgr-007 | A parameter set during a capture sequence, other than a Software auto-exposure table parameter, shall reach the camera or take effect at the next capture start. | Unit Test | REQ-LDC-077 |
+| REQ-CamMgr-006 | Each capture start shall write to the camera every parameter that holds a value and is not skipped under REQ-CamMgr-011, REQ-CamMgr-068 excepted. | Unit Test, Integration Test | REQ-LDC-006, REQ-LDC-009 |
+| REQ-CamMgr-007 | A parameter set during a capture sequence, other than a Software auto-exposure table parameter, shall not be written to the camera nor take effect before the next capture start, and shall then. | Unit Test | REQ-LDC-077 |
 | REQ-CamMgr-008 | After each capture start, telemetry shall report the camera's read-back value of every Parameters table feature the camera reports available. | Unit Test, Integration Test | REQ-LDC-007 |
 | REQ-CamMgr-009 | A parameter write not acknowledged with success shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-008 |
 | REQ-CamMgr-010 | A capture start that faults the slot shall start no acquisition and store no image. | Unit Test | REQ-LDC-008 |
-| REQ-CamMgr-011 | A parameter whose feature the camera reports locked or unavailable shall be skipped and counted in telemetry. | Unit Test | REQ-LDC-008, REQ-LDC-195 |
+| REQ-CamMgr-011 | A parameter whose feature the camera reports locked or unavailable shall be skipped with a `WARNING_LO` event and counted in `ParametersLocked`, the capture start continuing. | Unit Test | REQ-LDC-008, REQ-LDC-195 |
 | REQ-CamMgr-012 | A capture start request shall start image acquisition and report the slot capturing. | Unit Test, Integration Test | REQ-LDC-001, REQ-LDC-015, REQ-LDC-017 |
 | REQ-CamMgr-013 | A capture stop request the camera acknowledges with success shall end acquisition and report the slot idle. | Unit Test, Integration Test | REQ-LDC-016, REQ-LDC-103 |
 | REQ-CamMgr-014 | A capture start request during capture shall be ignored with a `WARNING_LO` event. | Unit Test | REQ-LDC-015 |
@@ -73,40 +73,44 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-053 | With the queue size of section 3.5, scheduler ticks at the configured period shall not cause a capture request or image buffer to be refused while the component services no input for up to 1500 ms. | Unit Test | REQ-LDC-016, REQ-LDC-103 |
 | REQ-CamMgr-054 | A capture start shall make the same exchanges and end within one tick period of the same time at every configured tick period. | Unit Test | REQ-LDC-017 |
 | REQ-CamMgr-055 | An open of the transport whose result the component has not received when its wait of `OPEN_WAIT_MAX_MS` ends shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-026, REQ-LDC-112 |
-| REQ-CamMgr-056 | Each capture start shall write the features of the Linear raw set-up table in that table's order, before every other parameter. | Unit Test, Integration Test | REQ-LDC-188 |
+| REQ-CamMgr-056 | Each capture start shall write the features of the Linear raw set-up table in that table's order, each parameter row at its parameter value, before every other parameter. | Unit Test, Integration Test | REQ-LDC-188 |
 | REQ-CamMgr-057 | Each capture start shall write the fixed rows of the Linear raw set-up table at the values of that table. | Unit Test, Integration Test | REQ-LDC-184, REQ-LDC-188 |
 | REQ-CamMgr-058 | A fixed row of the Linear raw set-up table that the camera reports unavailable, or does not acknowledge with success, shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-195 |
 | REQ-CamMgr-059 | The exposure time and the gain of each image shall be read from the chunk data of that image. | Unit Test, Integration Test | REQ-LDC-184 |
-| REQ-CamMgr-060 | No image product shall hold chunk data in its pixel record. | Unit Test, Integration Test | REQ-LDC-033 |
+| REQ-CamMgr-060 | The pixel record of each image product shall hold width × height samples of the stored pixel format and no other byte. | Unit Test, Integration Test | REQ-LDC-033 |
 | REQ-CamMgr-061 | A `STORAGE_DEPTH` value other than 12 or 8 shall be ignored with a `WARNING_LO` event, the value in use staying. | Unit Test | REQ-LDC-185 |
 | REQ-CamMgr-062 | At storage depth 8, each sample of an image of a 12-bit format shall be stored as one byte: the companding table value of its 12-bit value. | Unit Test, Integration Test | REQ-LDC-194, REQ-LDC-189 |
 | REQ-CamMgr-063 | A companded image product shall record the 8-bit pixel format of the camera format's Bayer pattern. | Unit Test | REQ-LDC-194 |
 | REQ-CamMgr-064 | Every image of a sequence stored companded shall use the companding table copied once at that sequence's capture start. | Unit Test | REQ-LDC-192, REQ-LDC-194 |
 | REQ-CamMgr-065 | A capture start at storage depth 8 with a 12-bit pixel format and no companding table loaded shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-186 |
-| REQ-CamMgr-066 | Sample values shall be changed only by the companding of REQ-CamMgr-062. | Unit Test, Inspection | REQ-LDC-189 |
-| REQ-CamMgr-067 | With `SOFTWARE_AE` on at a capture start, each image of the sequence shall be measured; with it off no image shall be measured and no exposure time written during capture. | Unit Test, Integration Test | REQ-LDC-200 |
-| REQ-CamMgr-068 | With `SOFTWARE_AE` on, a capture start shall write `ExposureAuto` and `GainAuto` off. | Unit Test | REQ-LDC-206 |
+| REQ-CamMgr-067 | With `SOFTWARE_AE` on at a capture start, each image product of the sequence shall record its measured value. | Unit Test, Integration Test | REQ-LDC-200 |
+| REQ-CamMgr-068 | With `SOFTWARE_AE` on, a capture start shall write Off to `ExposureAuto` and `GainAuto` in place of the values of `EXPOSURE_AUTO` and `GAIN_AUTO`. | Unit Test | REQ-LDC-206 |
 | REQ-CamMgr-069 | With `SOFTWARE_AE` on, a capture start whose read-back pixel format is not a 12-bit format shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-206 |
 | REQ-CamMgr-070 | The measured value shall be the greatest 12-bit sample value at or above which lie at least max(1, `AE_FRACTION` × N) of the N samples counted. | Unit Test, Integration Test | REQ-LDC-201 |
-| REQ-CamMgr-071 | The samples counted shall be those of the metering window at every `AE_STEP`-th row and column, before companding. | Unit Test | REQ-LDC-201 |
+| REQ-CamMgr-071 | The samples counted shall be those of the metering window, of all colours together, at every `AE_STEP`-th row and column from the window's first, before companding. | Unit Test | REQ-LDC-201 |
 | REQ-CamMgr-072 | For a measured value at or above `AE_CLIP`, the new exposure time shall be the image's chunk exposure time divided by `AE_DESATURATION`, with action `DESATURATE`. | Unit Test | REQ-LDC-202, REQ-LDC-205 |
 | REQ-CamMgr-073 | For a measured value below `AE_CLIP` that differs from `AE_TARGET` by more than `AE_BAND` × `AE_TARGET`, the new exposure time shall be the image's chunk exposure time × (`AE_TARGET` − `AE_BLACK`) / max(measured − `AE_BLACK`, 1), with action `ADJUST`. | Unit Test | REQ-LDC-203, REQ-LDC-205 |
 | REQ-CamMgr-074 | For a measured value within the band, no exposure time shall be written and the action shall be `IN_BAND`. | Unit Test | REQ-LDC-203 |
-| REQ-CamMgr-075 | A new exposure time shall be cut to the exposure limits of 3.14, with the limited flag set when cut. | Unit Test | REQ-LDC-204 |
-| REQ-CamMgr-076 | A new exposure time equal to the chunk exposure time of the measured image, or to the exposure time last written in the sequence, shall not be written. | Unit Test | REQ-LDC-204, REQ-LDC-205, REQ-LDC-212 |
+| REQ-CamMgr-075 | A new exposure time shall be cut to the limits of the Exposure limits table, with the limited flag set when cut. | Unit Test | REQ-LDC-204 |
+| REQ-CamMgr-076 | A new exposure time within 0.5 µs of the chunk exposure time of the measured image, or of the exposure time last written in the sequence, shall not be written. | Unit Test | REQ-LDC-204, REQ-LDC-205, REQ-LDC-212 |
 | REQ-CamMgr-077 | While `AE_HOLD` is on, each image shall be measured, no exposure time written, and the action `HELD`. | Unit Test | REQ-LDC-209 |
 | REQ-CamMgr-078 | A Software auto-exposure table parameter value outside its range shall be ignored with a `WARNING_LO` event, the value in use staying. | Unit Test | REQ-LDC-210 |
 | REQ-CamMgr-079 | A metering window not inside the read-back image at a capture start shall be replaced by the whole image for that sequence, with a `WARNING_LO` event. | Unit Test | REQ-LDC-210 |
 | REQ-CamMgr-080 | A Software auto-exposure table parameter accepted during capture shall take effect from the next image measured. | Unit Test | REQ-LDC-077 |
-| REQ-CamMgr-081 | An exposure write of software auto-exposure not acknowledged with success within the smaller of `ACK_TIMEOUT` and `AE_ACK_WAIT_MAX_MS` shall be counted in `AeWritesFailed`, capture continuing. | Unit Test | REQ-LDC-211 |
+| REQ-CamMgr-081 | An exposure write of software auto-exposure refused, or not acknowledged with success within the smaller of `ACK_TIMEOUT` and `AE_ACK_WAIT_MAX_MS`, shall be counted in `AeWritesFailed`, capture continuing. | Unit Test | REQ-LDC-211 |
 | REQ-CamMgr-082 | Failed exposure writes of one sequence shall raise one `WARNING_LO` event. | Unit Test | REQ-LDC-211 |
-| REQ-CamMgr-083 | On a camera that applies a written exposure two images later, from exposures 8 times above and 8 times below that of the target, the measured value shall be within the band by the tenth image and stay there. | Unit Test, Integration Test | REQ-LDC-212, REQ-LDC-205 |
+| REQ-CamMgr-083 | On a scene of fixed brightness and a camera that applies a written exposure two images later, from an exposure 8 times above and from one 8 times below that of the target, the measured value shall be within the band from the tenth image through the thirtieth and shall at no image pass the target by more than the band. | Unit Test, Integration Test | REQ-LDC-212, REQ-LDC-205 |
 | REQ-CamMgr-084 | Telemetry shall report the measured value, the action, the limited flag and the exposure time last written by software auto-exposure. | Unit Test, Integration Test | REQ-LDC-213 |
 | REQ-CamMgr-085 | An exposure write of software auto-exposure shall leave the `ExposureTime` read-back channel unchanged. | Unit Test | REQ-LDC-213 |
-| REQ-CamMgr-086 | With `FRAME_RATE` 10, `STORAGE_DEPTH` 12 and `SOFTWARE_AE` off, a USB3 slot shall store every full-resolution BayerRG12p image for 60 s. | Integration Test | REQ-LDC-183 |
-| REQ-CamMgr-087 | Telemetry shall report the value in use of `STORAGE_DEPTH` and of each Software auto-exposure table parameter with a range. | Unit Test | REQ-LDC-210, REQ-LDC-185 |
+| REQ-CamMgr-086 | With `FRAME_RATE` 10, `STORAGE_DEPTH` 12, `SOFTWARE_AE` off and an exposure time of at most 10 ms, a USB3 slot given a buffer for every image shall hand to storage every 5320 × 4600 BayerRG12p image the camera sends in 60 s: at least 570 products, block IDs continuous, `ImagesDropped`, `ImagesDiscarded` and `CameraFramesMissed` unchanged. | Integration Test | REQ-LDC-183 |
+| REQ-CamMgr-087 | Telemetry shall report the value in use of `STORAGE_DEPTH` and of each Software auto-exposure table parameter. | Unit Test | REQ-LDC-210, REQ-LDC-185 |
+| REQ-CamMgr-088 | The 12-bit value of a sample shall be, for BayerRG12p, p0 = b0 \| (b1 & 0x0F) << 8 and p1 = (b1 >> 4) \| (b2 << 4) of each byte triple of a row, and for BayerRG16 the little-endian 16-bit value divided by 16, rounded down. | Unit Test | REQ-LDC-194, REQ-LDC-201 |
+| REQ-CamMgr-089 | A capture start whose read-back `PayloadSize` is below the image bytes or exceeds them by more than `CHUNK_BYTES_MAX` shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-184, REQ-LDC-027 |
+| REQ-CamMgr-090 | With `SOFTWARE_AE` off at a capture start, no exposure time shall be written during capture and each product shall record action `OFF` and measured value 0. | Unit Test, Integration Test | REQ-LDC-200 |
+| REQ-CamMgr-091 | At startup, loaded Software auto-exposure table values that are in range as a set shall all be taken. | Unit Test | REQ-LDC-210 |
+| REQ-CamMgr-092 | Telemetry shall report the chunk exposure time of the last image handed to storage. | Unit Test | REQ-LDC-213, REQ-LDC-184 |
 
-`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS` and `AE_ACK_WAIT_MAX_MS` also. The Linear raw set-up table is in 3.7, the Software auto-exposure table in 5.2. The 12-bit formats are BayerRG12p and BayerRG16.
+`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS`, `AE_ACK_WAIT_MAX_MS` and `CHUNK_BYTES_MAX` also. The Exposure limits table is in 3.14. REQ-CamMgr-081 waits 100 ms at most, not the whole `ACK_TIMEOUT`: the wait is made on the component thread during capture, and with a longer one a capture stop would not be answered within the 1500 ms of REQ-CamMgr-043. `EXPOSURE_TIME` has a default, so REQ-CamMgr-006 writes the exposure of the first image at every start. No row has the identifier REQ-CamMgr-066. The Linear raw set-up table is in 3.7, the Software auto-exposure table in 5.2. The 12-bit formats are BayerRG12p and BayerRG16.
 
 ### External References
 
@@ -143,7 +147,7 @@ Special ports: command receive, registration and response; event and text event;
 
 GenCP framing and the stream state machine sit above the transport, so both transports run the same code.
 
-The stream reader is a task of its own (`Os::Task`), as in the F Prime byte-stream drivers (`Drv.LinuxUartDriver`, `Drv.TcpClient`): a stream read blocks for up to 100 ms and moves 24.5 MB per image, which the component thread cannot do while it serves requests, ticks and pings. The reader talks to the component through the three internal ports. The only shared data is the `m_reader` record, held under one `Os::Mutex` with one `Os::ConditionVariable`; a guarded port cannot be used because the reader must wait for a buffer with a time limit. The reader never holds the mutex during a transport call or a port call.
+The stream reader is a task of its own (`Os::Task`), as in the F Prime byte-stream drivers (`Drv.LinuxUartDriver`, `Drv.TcpClient`): a stream read blocks for up to 100 ms and moves 36.7 MB per image, which the component thread cannot do while it serves requests, ticks and pings. The reader talks to the component through the three internal ports. Shared data: the `m_reader` record, `m_aeSettings` and the parameter-changed flag, held under one `Os::Mutex` with one `Os::ConditionVariable`; `m_table`, `m_stored` and `m_frame` are written by the component thread only while the reader is parked and read by the reader only while it is not; a guarded port cannot be used because the reader must wait for a buffer with a time limit. The reader never holds the mutex during a transport call or a port call.
 
 Framework facilities used: `Os::Task`, `Os::Mutex`, `Os::ConditionVariable`, `Os::File` (trace file), `Fw::DpContainer`. `Drv/Ip` is not used for the socket transport: it serves TCP and UDP, not Unix stream sockets.
 
@@ -187,7 +191,7 @@ A record with a wrong magic, an unknown channel or kind, or a length above the l
 | `productRecvIn` | async product receive | — | image buffer or refusal |
 | `productSendOut` | product send | — | image product |
 | `bufferReturnOut` | output | `Fw.BufferSend` | return a buffer that holds no product |
-| `tableCopyOut` | output | `Blackfly.CompandTableCopy` | copy of the companding table, its loaded flag and CRC-32; called once at a capture start at storage depth 8 with a 12-bit format; the receiver is synchronous and guarded and does no file work |
+| `tableCopyOut` | output | `Blackfly.CompandTableGet` (`Blackfly/CompandTypes/CompandTypes.fpp`) | copies the companding table (`Blackfly.CompandTableValues`, 4096 values) and its CRC-32 and returns true when a table is loaded; false, zeros and CRC 0 when none is; called once at a capture start at storage depth 8 with a 12-bit format; the receiver is synchronous and guarded and does no file work |
 | `startStep` | internal, hook | — | to itself: run the next slice of a capture start |
 | `frameReceived` | internal, block | — | stream reader: a frame is complete or discarded; carries the chunk exposure time and gain, and the measured value |
 | `framesDropped` | internal, drop | — | stream reader: frames read with no buffer |
@@ -209,8 +213,10 @@ A full queue drops a tick, a ping and a drop report (the count stays with the re
 | `m_frame` | geometry, pixel format, payload size | values read back at capture start that every frame must match |
 | `m_stored` | image bytes, chunk bytes, stored pixel format, stored depth, black level read back | derived at `READ_BACK`: what the reader stores and the metadata records |
 | `m_table` | 4096 bytes, CRC-32, in-use flag | companding table copy of the sequence; written by the component thread while the reader is parked, read by the reader while capturing |
-| `m_ae` | on flag, exposure limits, exposure last written, failure event raised, last action | software auto-exposure of the sequence; component thread only |
+| `m_ae` | on flag, exposure limits, exposure last written, failure event raised, images left before the next write after a failed one, last action | software auto-exposure of the sequence; component thread only |
 | `m_aeSettings` | fraction, window, step | what the reader measures with; written by the component thread and copied by the reader at each leader, under the reader mutex |
+| `m_slotPrm` | values in use of `STORAGE_DEPTH` and the Software auto-exposure table parameters | component thread only; set from the parameter values in `parametersLoaded` and by the parameter check of 3.6 |
+| parameter-changed flag | bool, under the reader mutex | set by `parameterUpdated` on the caller's thread, taken and cleared by the component thread |
 | `m_counters` | U32 each | dropped, discarded, missed frames, locked parameters |
 | `m_trace` | `CONTROL_TRACE_CAPACITY` entries, count | control exchanges since capture start |
 | `m_reader` | parked, reading, armed buffer, stop flag; handed call, waiting mark, result of the call, transport to be closed by the reader (3.2) | shared with the stream reader under one mutex and condition variable |
@@ -252,6 +258,7 @@ static constexpr U32 STOP_MAX_MS = 1400;                   // longest capture st
 static constexpr U32 MAX_SLOT = 11;                        // highest camera slot
 static constexpr U32 OPEN_WAIT_MAX_MS = 1000;              // longest wait for an open or clear-halt made by the reader task
 static constexpr U32 AE_ACK_WAIT_MAX_MS = 100;             // longest wait for the acknowledgement of an exposure write during capture
+static constexpr U32 AE_WRITE_RETRY_IMAGES = 10;           // images without an exposure write after a failed one
 static constexpr U32 CHUNK_BYTES_MAX = 64;                 // most chunk bytes after the image in one payload
 static constexpr U32 CHUNK_COUNT_MAX = 8;                  // most chunks read back from the end of one payload
 ```
@@ -275,9 +282,11 @@ Queue size, stack size and priority are set by the deployment. The queue must ho
 
 **`frameReceived`.** Admitted when capturing and the frame's `sequence` argument is current. A good frame gets its metadata record, is announced on `imageStoredOut` (a synchronous call: its receiver must return within one frame period), sent on `productSendOut` and counted, and the next buffer is requested; a discarded frame is counted, raises `ImageDiscarded`, and its buffer is armed again.
 
-**`frameReceived`, software auto-exposure.** With software auto-exposure on in the sequence, a good frame is first passed to the calculation of 3.14, which may make one exposure write, at most `AE_ACK_WAIT_MAX_MS` of acknowledgement wait; its action, limited flag and measured value go into the frame's metadata record.
+**`frameReceived`, software auto-exposure.** With software auto-exposure on in the sequence, a good frame is first passed to the calculation of 3.14, which may make one exposure write: one control write of at most 100 ms and at most `AE_ACK_WAIT_MAX_MS` of acknowledgement wait, 200 ms in all; its action, limited flag and measured value go into the frame's metadata record.
 
-**Parameter update.** A `STORAGE_DEPTH` or Software auto-exposure table value set by command or loaded at startup is checked against its range (5.2). In range, it becomes the value in use and its channel is written; out of range, `SlotParameterIgnored` is raised and the value in use stays. `AE_WINDOW` set while capturing is also checked against the read-back image. Fraction, window and step in use are copied to `m_aeSettings`.
+**Parameter update.** The values in use of `STORAGE_DEPTH` and of the Software auto-exposure table parameters are kept by the component thread (`m_slotPrm`). `parameterUpdated`, which the framework calls on the thread of the command's sender, only sets the parameter-changed flag under the reader mutex; it reads and writes nothing else. The component thread takes the flag at the start of each `schedIn` and `frameReceived` handler and, when it was set, runs the parameter check: it reads each of the twelve parameters with its `paramGet` call and, for each whose value differs from the value last checked, checks it against its range (5.2). In range, it becomes the value in use and its channel is written; out of range, `SlotParameterIgnored` is raised once for that value and the value in use stays. `AE_WINDOW` is also checked against the read-back image whenever one is held for the current start or capture. Fraction, window and step in use are copied to `m_aeSettings`. A value set by command therefore acts within one tick period when idle, and for the next image handled when capturing; the reader measures with it from the leader after that.
+
+**Parameter load.** `parametersLoaded` runs before any thread of the component runs. It checks the loaded values as one set: each single range first, then the values that bound each other (`AE_BLACK`, `AE_TARGET` and `AE_CLIP`; `AE_EXPOSURE_MIN` and `AE_EXPOSURE_MAX`) against each other's loaded value. A value outside its single range keeps its default; a group that fails together keeps the defaults of the whole group. `SlotParameterIgnored` is raised for each value not taken.
 
 **`framesDropped`, `streamFailed`.** `framesDropped` adds to the drop count and raises `ImagesDroppedNoBuffer`. `streamFailed` while capturing with the current `sequence` parks the reader, closes the transport and reports `FAULTED` with `CameraDisconnected` or `StreamFailed`.
 
@@ -325,9 +334,9 @@ Capture start checks (end of `READ_BACK`; the first that fails faults the slot):
 | 1 | image bytes, from the read-back width, height and pixel format (Stored pixel data table of 3.13), at most `maxPayloadBytes` | `PayloadTooLarge` |
 | 2 | `PayloadSize` minus image bytes at most `CHUNK_BYTES_MAX` and not negative | `ControlFailed`, status `MALFORMED`, at the `PayloadSize` address |
 | 3 | with `SOFTWARE_AE` on: pixel format BayerRG12p or BayerRG16 | `SoftwareAeFormat` |
-| 4 | at `STORAGE_DEPTH` 8 with BayerRG12p or BayerRG16: `tableCopyOut` is called once and reports a table loaded | `TableNotLoaded` |
+| 4 | at `STORAGE_DEPTH` 8 with BayerRG12p or BayerRG16: `tableCopyOut` is connected, is called once and returns true; an unconnected port counts as no table loaded and is not called | `TableNotLoaded` |
 
-- After the checks: a metering window not inside the image is replaced by the whole image for the sequence, with `AeWindowOutsideImage`; `StorageDepth`, `TableCrc` and the software auto-exposure state of the sequence are set.
+- After the checks: a metering window not inside the image is replaced by the whole image for the sequence, with `AeWindowOutsideImage`; `TableCrc` and the software auto-exposure state of the sequence are set; the depth of the sequence is the `STORAGE_DEPTH` in use at this step.
 - `DEFECT_CORRECT_STATIC_ENABLE` has no default and is not in the set-up table: the component writes that feature only when the parameter was set.
 - A parameter holds a value when it has a default or was set by command or loaded from the parameter database. A parameter set while capturing is only stored.
 - When `WIDTH` or `HEIGHT` is written, `OffsetX` and `OffsetY` are written to 0 first. The rate parameters are last because their limits depend on the others. `EXPOSURE_TIME` is written here as any parameter: it is the exposure of the first images of a sequence.
@@ -349,6 +358,7 @@ Capture start checks (end of `READ_BACK`; the first that fails faults the slot):
 - Of the payload, the image bytes go into the `Pixels` record and the chunk bytes that follow them into the reader's chunk area of `CHUNK_BYTES_MAX` bytes: the transfers that lie wholly inside the image are read into the record, the last ones into the scratch area, from which the image part is copied (under 2 MiB per image).
 - After the frame checks it reads the chunk data, measures the image when software auto-exposure is on, and compands it when the sequence stores at depth 8 (3.13, 3.14). A frame whose chunk data fail is discarded with reason `CHUNK_DATA`.
 - A frame read with no buffer is neither measured nor companded.
+- When measuring or companding takes longer than the frame period, the reader reads the next leader late. The camera then drops the frames it could not send; the gap in the block IDs is counted in `CameraFramesMissed` (the count of images not kept up with at depth 8 or with software auto-exposure on). No frame is stored in part and the slot stays `CAPTURING`.
 - A gap in the block IDs adds the missing count to `CameraFramesMissed`.
 - Payload and trailer reads wait 100 ms at a time and stop when the stop flag is set; 50 waits with no data end the reading with `streamFailed`, fault `STALLED`.
 - Counters stop at their largest value. The image index cannot wrap inside a sequence: at 16 images per second it takes 8 years.
@@ -382,10 +392,12 @@ Budgets. Each is measured by component test `CM-3` (section 9) and reported; the
 | Longest time the component thread is busy | 1350 ms in a start slice (250 ms slice, then one more write of at most 100 ms and one acknowledgement wait of at most 1000 ms), 1400 ms in a stop; an open of the transport is a slice of its own of at most `OPEN_WAIT_MAX_MS` (1000 ms), and the clear-halt of the `RESET` step is a slice of its own of at most `OPEN_WAIT_MAX_MS`: the slice before it ends after the step's second write and `streamReset()` (at most `STREAM_RESET_MAX_MS` more, 1450 ms in all). The sums are checked at compile time against `BUSY_MAX_MS`. Every term is a limit the component enforces, on both transports, so the 1500 ms of REQ-CamMgr-049 is a bound of the design; unit tests show it with a transport stand-in that does not return from the call, and CM-3 on a camera | health ping budget: at most two pings of a 1 s cycle are late |
 | Open of a fitted camera | not measured: the open reads the serial string of each `1e10:4000` device until it finds its own and makes three claims, against `OPEN_WAIT_MAX_MS` of 1000 ms. CM-3 records the open of the fitted camera with every bench camera on the bus and passes under 500 ms; twelve opens at one capture start are shown by system test L2-1, not by CM-3 | a slot whose open takes longer is faulted with `TIMEOUT` at every start |
 | Tick load at 100 ms | per tick and slot at most 6 channel writes (`ImagesStored`, `ImagesDropped`, `ImagesDiscarded`, `CameraFramesMissed`, `State`, `Sequence`; the others change at a capture start only): at most 60 channel writes per second per slot and 720 for twelve slots, against 6 and 60 at the earlier 1 s tick and ten slots. An estimate from the channel list, not a measurement; CM-3 records the processor time of a slot ticked at 100 ms and the system plan measures twelve | writes of changed channels only |
-| Processor, depth 12 and software auto-exposure off | no pass over the pixel data; under 2 MiB copied per image (3.8); the product checksum is computed by the product writer | REQ-CamMgr-086 |
+| Path of REQ-CamMgr-086: 5320 × 4600 BayerRG12p, depth 12, software auto-exposure off, 10 images/s | payload 36 708 044 bytes per image (36 708 000 image bytes and 44 chunk bytes): 367 MB/s on the link, against the camera's `THROUGHPUT_LIMIT` default of 500 MB/s; the same byte rate as the 15 images/s of BayerRG8 the earlier design carried. No pass over the pixel data by the component; the last transfers of the payload, under 2 MiB per image and under 20 MB/s, are copied from the scratch area (3.8). With two buffers per slot and one armed, a buffer in storage must be back within one frame period, 100 ms, for no drop. The product checksum is computed by the product writer, not by this component | estimate from the sizes; the processor time is measured by CM-3 and the rate by the system test of REQ-LDC-183 |
+| `frameReceived` with an exposure write | at most 200 ms of the component thread: one control write and `AE_ACK_WAIT_MAX_MS`; after a failed write none for `AE_WRITE_RETRY_IMAGES` images, so at 10 images/s a camera that never acknowledges takes at most 200 ms of the thread per second | 3.14, unit test `AeWriteFailsSustained` |
+| Channel writes with software auto-exposure on | up to 5 more per image and slot (`AeMeasuredValue`, `AeLastAction`, `AeLimited`, `AeExposureWritten`, `AeImageExposure`), written when changed | channel list |
 | Processor, software auto-exposure on | one pass over the counted samples per image: one table increment per sample | 3.14 |
 | Processor, depth 8 | one pass over the image per image: one table look-up per sample, in place | 3.13 |
-| Component memory added per slot | 4096 bytes table copy, 16 384 bytes of sample counts, `CHUNK_BYTES_MAX` chunk area | 3.13, 3.14 |
+| Component memory added per slot to the static memory row below | 20 544 bytes: 4096 bytes table copy, 16 384 bytes of sample counts, `CHUNK_BYTES_MAX` chunk area; depth 8 and software auto-exposure on each add one pass per image and are outside REQ-CamMgr-086 | 3.13, 3.14 |
 
 Measured in development on the development computer (x86-64, unit-test build with sanitizers, scripted camera; not a measurement on the flight computer):
 
@@ -396,7 +408,7 @@ Measured in development on the development computer (x86-64, unit-test build wit
 | Register table, shared by all slots | 57 296 bytes of constant data | `size RegisterTableData.cpp.o` |
 | Twelve slots | 13.0 MB of component memory (12 times 1 079 192 bytes), plus 1 048 576 bytes per socket slot, 8 MiB of kernel USB memory per USB3 slot and the store's image buffers; against the 4 GB limit | sum of the figures above; not measured with twelve instances |
 | Capture start, camera answering at once | 16 to 20 ms for 206 control exchanges: the start time on a camera is the camera's answer time | disabled test `Measure` |
-| Full-size image (24 472 000 bytes), queued transfers to product sent | 47 ms mean of 10; this is the scripted transport's copy of the pixels into the product buffer, the only processor-heavy path. On USB3 the kernel does this copy. At 15 frames per second it would be 0.84 of one processor on the development computer | disabled test `Measure` |
+| Full-size BayerRG8 image (24 472 000 bytes), queued transfers to product sent | measured before the 12-bit formats; a BayerRG12p image is 1.5 times the bytes, about 70 ms by proportion, to be measured by `Measure` at 36 708 000 bytes. 47 ms mean of 10; this is the scripted transport's copy of the pixels into the product buffer, the only processor-heavy path. On USB3 the kernel does this copy. At 15 frames per second it would be 0.84 of one processor on the development computer | disabled test `Measure` |
 
 The figures on a camera and the flight computer come from `CM-3`.
 
@@ -440,7 +452,7 @@ At a period of 100 ms the component thread can be busy for longer than a period:
 | Spare | 4 |
 | Total | 32 |
 
-The count of four capture requests is a limit on the caller: the coordinator must send one slot at most four capture requests in any 1500 ms. Its design sends one start per sequence and one stop per stop command; the limit is interface ruling R-22 of the project, which also has the coordinator send no further stop to a slot whose stop is unanswered; `captureIn` is unchanged. The queue size of 32 is set by the project in the topology (R-21). With the queue at 32 the ticks and pings alone cannot fill it within 1500 ms, so a capture request or buffer answer always finds room (REQ-CamMgr-053). The thread is busy for longer than a period only in a capture start and in a stop. The ticks that waited during a start are handled before the `ARM` step and are not counted (3.7); a stop ends the capture. While capturing and armed each handler is short, so a tick is handled within its period and the count follows the clock.
+The count of four capture requests is a limit on the caller: the coordinator must send one slot at most four capture requests in any 1500 ms. Its design sends one start per sequence and one stop per stop command; the limit is interface ruling R-22 of the project, which also has the coordinator send no further stop to a slot whose stop is unanswered; `captureIn` is unchanged. The queue size of 32 is set by the project in the topology (R-21). With the queue at 32 the ticks and pings alone cannot fill it within 1500 ms, so a capture request or buffer answer always finds room (REQ-CamMgr-053). The thread is busy for longer than a period only in a capture start, in a stop, and in a `frameReceived` that makes an exposure write (at most 200 ms). The ticks that waited during a start are handled before the `ARM` step and are not counted (3.7); a stop ends the capture. While capturing and armed each handler is short, so a tick is handled within its period and the count follows the clock, except behind an exposure write: at most two ticks wait behind one and are handled together after it. A failed write is followed by `AE_WRITE_RETRY_IMAGES` images without a write, so the thread is held for at most 200 ms in any ten frame periods by a camera that does not acknowledge; an image arrives in that time, so the image timeout is not reached by the wait.
 
 `ImagesDroppedNoBuffer` is raised at most once per tick and throttled at 10, so at 100 ms the throttle is reached after 1 s of continuous drops; the `ImagesDropped` channel carries the count.
 
@@ -489,7 +501,7 @@ Hand-off between the two threads:
 
 | Step | Thread | Does |
 |---|---|---|
-| 1 | reader, at each leader | copies fraction, window and step from `m_aeSettings` |
+| 1 | reader, at each leader | copies fraction, window and step from `m_aeSettings`; cuts the window to the image of `m_frame` (offset plus size computed without wrap; a window with nothing left is the whole image) |
 | 2 | reader, after the frame checks, before companding | counts the samples (below) and finds the measured value |
 | 3 | reader | sends `frameReceived` with the chunk exposure time, the chunk gain and the measured value |
 | 4 | component, `frameReceived` | computes action and new exposure from that image's chunk exposure time and the parameter values in use; makes at most one `ExposureTime` write; fills the metadata; sends the product |
@@ -520,11 +532,11 @@ Exposure limits, applied to a new exposure in this order; the limited flag is se
 
 Write rule:
 
-- The new exposure is written when it differs from E and from the exposure last written in the sequence by more than 0.5 µs; otherwise no write is made and the action stays.
-- With a camera that applies a write two images later, the two images that follow a write still carry the earlier exposure E: they give the same new exposure, which equals the one last written and is not written again. The ratio is therefore applied once per exposure the camera shows, not once per image.
+- The new exposure is written when it differs from E and from the exposure last written in the sequence by more than 0.5 µs, and no failed write is being waited out; otherwise no write is made and the action stays.
+- With a camera that applies a write two images later, the two images that follow a write still carry the earlier exposure E: on a scene without noise they give the same new exposure, which equals the one last written and is not written again. With noise they give a new exposure within the measurement noise of the one last written, which is written again when it differs by more than the 0.5 µs. Each is computed from its own chunk exposure, so no ratio is applied twice.
 - The camera rounds an exposure (section 7); the chunk exposure time of a later image is the rounded value and the calculation uses it.
-- One write is one WriteMem exchange of the `ExposureTime` register with a wait of the smaller of `ACK_TIMEOUT` and `AE_ACK_WAIT_MAX_MS`. A failed write adds one to `AeWritesFailed`, raises `AeExposureWriteFailed` once in the sequence, and leaves the exposure last written unchanged, so the next image tries again.
-- `AeExposureWritten` is written after each acknowledged write. The `ExposureTime` read-back channel is written at capture start only.
+- One write is one WriteMem exchange of the `ExposureTime` register with a wait of the smaller of `ACK_TIMEOUT` and `AE_ACK_WAIT_MAX_MS`. A failed write adds one to `AeWritesFailed`, raises `AeExposureWriteFailed` once in the sequence, and leaves the exposure last written unchanged. No write is made for the `AE_WRITE_RETRY_IMAGES` images that follow it; they are measured and their action computed as before. The image after those tries again.
+- `AeExposureWritten` is written after each acknowledged write. `AeImageExposure` is written with the chunk exposure time of each image handed to storage, with software auto-exposure on or off. The `ExposureTime` read-back channel is written at capture start only.
 - With `SOFTWARE_AE` off: no measurement, no write, action `OFF`, measured value 0.
 
 Convergence on a fixed scene with a two-image lag (measured value = black + k × exposure, limited to 4095; defaults of 5.2):
@@ -570,7 +582,7 @@ Image metadata (`Blackfly.ImageInfo`):
 | `blackLevel` | `F64` | camera `BlackLevel` read back at capture start, percent |
 | `aeBlack` | `F32` | `AE_BLACK` in use when the image was handled |
 
-The fields are appended to the record in this order; the earlier fields keep their place. A reader of the product must use this record definition.
+The fields are appended to the record in this order; the earlier fields keep their place. A reader of the product must use this record definition. A product of the earlier definition has a shorter `Info` record; a reader tells the two by the record's size in the container.
 
 `Pixels` holds the image bytes as received, in the camera's pixel format, or the companded bytes of 3.13.
 
@@ -677,11 +689,11 @@ Software auto-exposure (identifiers 0x84 to 0x8E; each applies from the next ima
 | `AE_BLACK` | sample value of a dark image | `F32` | 20.0 | 0.0 to below `AE_TARGET` in use | `AeBlack` |
 | `AE_EXPOSURE_MIN` | least exposure time written, µs; below the camera's minimum the camera's minimum is used | `F64` | 0.0 | 0.0 or more, at or below `AE_EXPOSURE_MAX` in use | `AeExposureMin` |
 | `AE_EXPOSURE_MAX` | greatest exposure time written, µs | `F64` | 100000.0 | at or above `AE_EXPOSURE_MIN` in use | `AeExposureMax` |
-| `AE_WINDOW` | offset and size of the part of the image counted; width or height 0 is the whole image | `Blackfly.AeWindow` | whole image | while capturing: inside the read-back image; otherwise checked at capture start (3.7) | `AeWindowInUse` |
+| `AE_WINDOW` | offset and size of the part of the image counted; width or height 0 is the whole image | `Blackfly.AeWindow` | whole image | inside the read-back image, whenever one is held for the current start or capture; otherwise checked at capture start (3.7) | `AeWindowInUse` |
 | `AE_STEP` | step between counted samples along rows and columns | `U32` | 1 | odd, 1 or more | `AeStep` |
-| `AE_HOLD` | `ON`: images are measured and no exposure time is written | `Fw.On` | OFF | — | |
+| `AE_HOLD` | `ON`: images are measured and no exposure time is written | `Fw.On` | OFF | `OFF`, `ON` | `AeHold` |
 
-A not-a-number value is outside every range. Two values that bound each other (`AE_TARGET` with `AE_BLACK` and `AE_CLIP`, the two exposure limits) are checked against the value in use of the other, so they are changed one at a time, in the order that keeps each step in range.
+A not-a-number value is outside every range. Two values that bound each other (`AE_TARGET` with `AE_BLACK` and `AE_CLIP`, the two exposure limits) are checked against the value in use of the other when set by command, so they are changed one at a time, in the order that keeps each step in range; at startup they are checked as one set (3.6).
 
 Types, units and enumeration entries are those of the register table generated from the device description. An `ACK_TIMEOUT` above 1000 ms acts as 1000 ms (REQ-CamMgr-045). `IMAGE_TIMEOUT` must exceed the frame period plus the exposure time, or a healthy slot faults.
 
@@ -706,9 +718,10 @@ Types, units and enumeration entries are those of the register table generated f
 | `AeLimited` | `bool` | limited flag of that action |
 | `AeExposureWritten` | `F64` | exposure time last written by software auto-exposure, µs; 0 from a capture start until the first write |
 | `AeWritesFailed` | `U32` | exposure writes refused or not acknowledged, since startup |
-| `StorageDepth` | `U8` | value in use of `STORAGE_DEPTH` |
+| `AeImageExposure` | `F64` | chunk exposure time of the last image handed to storage, µs |
+| `StorageDepth` | `U8` | value in use of `STORAGE_DEPTH`: the depth the next capture start takes. The depth of a running sequence is `storedBitDepth` of its products |
 | `TableCrc` | `U32` | CRC-32 of the table copied at the last capture start; 0 when none was copied |
-| `AeFraction` to `AeStep` | as the parameter | value in use of each Software auto-exposure table parameter with a range (5.2) |
+| `AeFraction` to `AeStep`, `AeHold` | as the parameter | value in use of each Software auto-exposure table parameter (5.2) |
 
 Each Parameters table feature also has a read-back channel of the parameter's type, named in that table and written after each capture start.
 
@@ -742,7 +755,7 @@ All channels are written on change.
 | `TableNotLoaded` | `WARNING_HI` | capture start at storage depth 8 with a 12-bit format and no table loaded |
 | `SoftwareAeFormat` | `WARNING_HI` | capture start with software auto-exposure on and a format that is not 12-bit |
 | `FixedFeatureUnavailable` | `WARNING_HI` | the camera reports a fixed row of the Linear raw set-up table unavailable |
-| `SlotParameterIgnored` | `WARNING_LO` | a `STORAGE_DEPTH` or Software auto-exposure table value outside its range |
+| `SlotParameterIgnored` | `WARNING_LO` | a `STORAGE_DEPTH` or Software auto-exposure table value outside its range; for `AE_WINDOW` the value shown is the first member outside the image, in the order offsetX, offsetY, width, height |
 | `AeWindowOutsideImage` | `WARNING_LO` | the metering window is not inside the image at a capture start |
 | `AeExposureWriteFailed` | `WARNING_LO` | first failed exposure write of software auto-exposure in a sequence |
 
@@ -813,10 +826,16 @@ sequenceDiagram
 | The system's shutdown command (REQ-LDC-096) | SystemManager and the coordinator: CameraManager is not one of the critical components and has no stop port of SystemManager. The coordinator ends capture with the capture stop request (REQ-CamMgr-043); the instance then is idle, keeps its threads, answers pings and executes its commands, and a later capture start request is the coordinator's to refuse |
 | Camera switched off while the slot is idle (power off at a shutdown, with a real switch) | no event while idle, since an idle slot makes no exchange; the next capture start faults the slot (`ControlFailed` when the transport was open, `CameraOpenFailed` when not; REQ-CamMgr-010, REQ-CamMgr-020, REQ-CamMgr-040) and a later start tries again (REQ-CamMgr-021). The power ports are a stub in this system and CameraManager has no power input |
 | Exposure write during capture | the camera applies it about two images later; the calculation of 3.14 uses each image's own chunk exposure, so the lag adds images and no overshoot |
-| Exposure write not acknowledged within `AE_ACK_WAIT_MAX_MS` | counted as failed although the camera may still apply it; the next image's chunk exposure shows what the camera did |
+| Exposure write not acknowledged within `AE_ACK_WAIT_MAX_MS` | counted as failed although the camera may still apply it; `AeImageExposure` and the next products' chunk exposure show what the camera did. The ten images after it get no write |
 | `ACK_TIMEOUT` above 100 ms | does not lengthen the wait of an exposure write during capture: a longer wait would break the 1500 ms of a capture stop (REQ-CamMgr-043) |
 | Depth 8 with an 8-bit camera format | nothing is companded and no table is needed; the bytes are stored as sent |
 | Full-resolution BayerRG16 | 48 944 000 image bytes: above the largest image of the LDC deployment, the slot faults at capture start |
+| `tableCopyOut` not connected | a deployment without a companding table component: a capture start at depth 8 with a 12-bit format faults the slot with `TableNotLoaded`; nothing asserts |
+| `SharpeningEnable` with the defaults | the camera reports it unavailable in a Bayer format with `IspEnable` off: each capture start with the defaults passes it over with one `ParameterLocked` and counts it in `ParametersLocked` (REQ-CamMgr-011) |
+| Ignored slot parameter value | stays the parameter's stored value and is saved by a parameter save; it is checked again at each startup. The value-in-use channel is the truth: set the parameter again with a value in range before saving |
+| Software auto-exposure at the frame-period limit | the camera's resulting rate falls below `FRAME_RATE` (9.83 Hz at 10 with a 100 ms exposure), inside the 5 percent of REQ-CamMgr-034 |
+| A slot that discards every image | stays `CAPTURING`: a discarded frame is an image for the image timeout. Operations see `ImagesDiscarded` rising with `ImagesStored` still; `ImageDiscarded` is raised for the first ten |
+| `STORAGE_DEPTH` is a number, not an enumeration | its values are the 12 and 8 the system test plan sets by number |
 | Chunk layout | taken from the camera's device description and the payload sizes read on the camera; not yet seen on a stream of the camera with the two chunks on. A different layout discards every image with reason `CHUNK_DATA` |
 | `LUTEnable` | its register is not in the generated register table of this revision; the table generator must take it from the device description before the fixed row can be written |
 | Which slots have a camera | the deployment and the coordinator's enabled-slot set; a slot without one is faulted at each capture start (3.11) |
@@ -842,16 +861,16 @@ Component tests of the storage depth, chunk data and software auto-exposure desi
 | ChunkStripped | The `Pixels` record of each product has the image bytes and equals the image part of the payload, for BayerRG8, BayerRG12p and BayerRG16, at image sizes that end inside and at the edge of a transfer. | REQ-CamMgr-060, REQ-CamMgr-023 |
 | ChunkDiscard | A payload without the exposure chunk, without the gain chunk, with a chunk length beyond the chunk bytes, with a wrong image chunk length and with nine chunks is discarded with reason `CHUNK_DATA`, counted once in `ImagesDiscarded`; the next frame is stored. | REQ-CamMgr-027 |
 | StorageDepthRange | `STORAGE_DEPTH` 8 and 12 are taken and shown in `StorageDepth`; 0, 10 and 16 raise `SlotParameterIgnored` and the channel stays. | REQ-CamMgr-061, REQ-CamMgr-087 |
-| CompandPacked | At depth 8 a BayerRG12p frame holding every sample value 0 to 4095 in both positions of a byte triple is stored as the table value of each, W × H bytes, with pixel format BayerRG8, its code, `storedBitDepth` 8 and the table CRC. | REQ-CamMgr-062, REQ-CamMgr-063, REQ-CamMgr-066 |
+| CompandPacked | At depth 8 a BayerRG12p frame holding every sample value 0 to 4095 in both positions of a byte triple is stored as the table value of each, W × H bytes, with pixel format BayerRG8, its code, `storedBitDepth` 8 and the table CRC. | REQ-CamMgr-062, REQ-CamMgr-063, REQ-CamMgr-088 |
 | CompandSixteen | The same for BayerRG16, with low four bits set in the 16-bit values. | REQ-CamMgr-062, REQ-CamMgr-063 |
 | DepthEightEightBit | At depth 8 a BayerRG8 frame is stored byte-equal, `tableCopyOut` is not called, `tableCrc` 0. | REQ-CamMgr-023 |
-| DepthTwelveUnchanged | At depth 12 BayerRG12p and BayerRG16 frames are stored byte-equal with `storedBitDepth` 12 and `tableCrc` 0. | REQ-CamMgr-023, REQ-CamMgr-066 |
+| DepthTwelveUnchanged | At depth 12 BayerRG12p and BayerRG16 frames are stored byte-equal with `storedBitDepth` 12 and `tableCrc` 0. | REQ-CamMgr-023 |
 | TableCopyOnce | One start at depth 8 calls `tableCopyOut` once, before `AcquisitionStart`; a table changed in the port stand-in during capture is not used until the next start, whose products carry the new CRC. | REQ-CamMgr-064 |
-| TableNotLoaded | A start at depth 8 with BayerRG12p and the port reporting no table faults the slot with `TableNotLoaded`; no acquisition start. | REQ-CamMgr-065, REQ-CamMgr-010 |
+| TableNotLoaded | A start at depth 8 with BayerRG12p and the port reporting no table faults the slot with `TableNotLoaded`; no acquisition start. The same with the port not connected: fault, no call, no assertion. | REQ-CamMgr-065, REQ-CamMgr-010 |
 | ImageTooLarge | Image bytes one above the largest image fault the slot with `PayloadTooLarge` for each of the three formats; equal image bytes capture although the payload size, with its chunk bytes, is larger. Chunk bytes above `CHUNK_BYTES_MAX` fault with `ControlFailed`. | REQ-CamMgr-047 |
-| AeOff | With `SOFTWARE_AE` off, no exposure write follows `AcquisitionStart`, action `OFF`, measured value 0. | REQ-CamMgr-067 |
+| AeOff | With `SOFTWARE_AE` off, no exposure write follows `AcquisitionStart`, action `OFF`, measured value 0. | REQ-CamMgr-090 |
 | AeStartSetUp | With `SOFTWARE_AE` on and `EXPOSURE_AUTO`, `GAIN_AUTO` set to Continuous, the start writes both features Off; with BayerRG8 it faults with `SoftwareAeFormat`. | REQ-CamMgr-068, REQ-CamMgr-069 |
-| AeMeasuredValue | Known images give the measured value computed by the test's own count: fraction 0.01, 1.0 and one so small that the threshold is 1; a window; steps 1 and 3; BayerRG12p and BayerRG16; at depth 8 the value is that of the 12-bit samples. | REQ-CamMgr-070, REQ-CamMgr-071 |
+| AeMeasuredValue | Known images give the measured value computed by the test's own count: fraction 0.01, 1.0 and one so small that the threshold is 1; a window; steps 1 and 3; BayerRG12p and BayerRG16; at depth 8 the value is that of the 12-bit samples; each product records it. | REQ-CamMgr-067, REQ-CamMgr-070, REQ-CamMgr-071 |
 | AeDesaturate | A measured value at the clip gives one write of the chunk exposure divided by the divisor and `DESATURATE`. | REQ-CamMgr-072 |
 | AeAdjust | Measured values above and below the band give one write by the formula, with a measured value at and below black using the divisor 1; `ADJUST`. | REQ-CamMgr-073 |
 | AeInBand | Measured values at both edges of the band and at the target give no write and `IN_BAND`. | REQ-CamMgr-074 |
@@ -859,12 +878,17 @@ Component tests of the storage depth, chunk data and software auto-exposure desi
 | AeNoEqualWrite | A new exposure equal to the chunk exposure, and one equal to the last written, give no write. | REQ-CamMgr-076 |
 | AeHold | With `AE_HOLD` on every image is measured, none gives a write, action `HELD`; set during capture it acts from the next image. | REQ-CamMgr-077, REQ-CamMgr-080 |
 | AeParameterRanges | Each Software auto-exposure table parameter at each edge of its range is taken and shown in its channel; one step outside raises `SlotParameterIgnored` and the channel stays; not-a-number is ignored. | REQ-CamMgr-078, REQ-CamMgr-087 |
-| AeWindowOutside | A window beyond the image at a capture start raises `AeWindowOutsideImage` and the measured value is that of the whole image; a window set outside the image during capture is ignored. | REQ-CamMgr-079, REQ-CamMgr-078 |
+| AeWindowOutside | A window beyond the image at a capture start raises `AeWindowOutsideImage` and the measured value is that of the whole image; a window set outside the image during capture, or between the read-back and the acquisition start, is ignored, and the reader counts no sample outside the image. | REQ-CamMgr-079, REQ-CamMgr-078 |
 | AeParameterDuringCapture | A target changed during capture changes the calculation of the next frame; `EXPOSURE_TIME` changed during capture is not written. | REQ-CamMgr-080, REQ-CamMgr-007 |
 | AeWriteFails | A refused exposure write and one with no acknowledgement within the wait each add one to `AeWritesFailed`; three failures in a sequence raise one `AeExposureWriteFailed`; frames are stored and the next frame gives a write; a new sequence raises the event again. | REQ-CamMgr-081, REQ-CamMgr-082 |
 | AeWriteWaitBounded | With `ACK_TIMEOUT` 1000 and a silent camera, an exposure write returns within `AE_ACK_WAIT_MAX_MS` plus one control write, and a stop received during it is answered within 1500 ms. | REQ-CamMgr-081, REQ-CamMgr-043 |
-| AeConvergence | A scripted camera whose image is black + k × exposure, limited to 4095, and that applies a write two images later: from 8 times too long and 8 times too short the measured value is in the band by image 9 and for 20 images after, with at most two writes and no measured value past the target by more than the band after the first write. | REQ-CamMgr-083, REQ-CamMgr-076 |
-| AeTelemetry | After each frame the four channels equal the action, flag, measured value and last write of the products; `ExposureTime` keeps its capture start value. | REQ-CamMgr-084, REQ-CamMgr-085 |
+| AeWriteFailsSustained | 100 frames at 10 per second with a control channel that acknowledges no exposure write: one write in every eleven images, each image measured and stored with its action, every ping answered, no tick dropped, one `AeExposureWriteFailed`. | REQ-CamMgr-081, REQ-CamMgr-082, REQ-CamMgr-044 |
+| AeParameterLoad | A saved exposure minimum above the default maximum with a saved maximum above it, and a saved target below the default black with a saved black below it, are all taken at startup; a saved pair out of range together keeps both defaults with `SlotParameterIgnored` for each. | REQ-CamMgr-091, REQ-CamMgr-078 |
+| ParameterCheckThread | A parameter set from another thread while frames are handled changes the value in use only in a `schedIn` or `frameReceived` handler; with the queue full the value is still taken at the next handler. | REQ-CamMgr-080, REQ-CamMgr-078 |
+| SampleValue | BayerRG12p byte triples and BayerRG16 values with every low nibble give the 12-bit values of REQ-CamMgr-088 in the measured value and in the companded bytes; a BayerRG16 value of 16 n + 15 gives n. | REQ-CamMgr-088 |
+| PayloadSizeRange | A read-back `PayloadSize` one below the image bytes, and one more than `CHUNK_BYTES_MAX` above them, fault the slot with `ControlFailed`; equal to the image bytes plus `CHUNK_BYTES_MAX` the start goes on. | REQ-CamMgr-089 |
+| AeConvergence | A scripted camera whose image is black + k × exposure, limited to 4095, and that applies a write two images later: from 8 times too long and 8 times too short the measured value is in the band by image 9 and for 20 images after, with at most two writes (the scene has no noise) and no measured value past the target by more than the band after the first write. | REQ-CamMgr-083, REQ-CamMgr-076 |
+| AeTelemetry | After each frame the four channels equal the action, flag, measured value and last write of the products, and `AeImageExposure` the chunk exposure of the last product, also with software auto-exposure off; `ExposureTime` keeps its capture start value. | REQ-CamMgr-084, REQ-CamMgr-085, REQ-CamMgr-092 |
 | ExtendedMetadata | The metadata record holds black level read back, `AE_BLACK` in use, stored depth and table CRC, for a depth 12 and a depth 8 sequence. | REQ-CamMgr-024 |
 
 Component tests of the earlier design, kept (hand-maintained, outside the derived table); `ImageProduct`, `ImageMetadata`, `DiscardWrongSize` and `PayloadTooLarge` take frames with chunk data:

@@ -43,7 +43,7 @@ module Blackfly {
     output port bufferReturnOut: Fw.BufferSend
 
     @ Copy of the companding table, taken at a capture start that stores at depth 8
-    output port tableCopyOut: CompandTableCopy
+    output port tableCopyOut: CompandTableGet
 
     @ From the stream reader: one frame was received into the buffer it held
     internal port frameReceived(
@@ -268,7 +268,7 @@ module Blackfly {
     @ A slot parameter value outside its range was ignored; the value in use stays
     event SlotParameterIgnored(
       parameter: SlotParameter @< Parameter
-      value: F64               @< Value ignored; for AE_WINDOW the width
+      value: F64               @< Value ignored; for AE_WINDOW the first member outside the image
     ) severity warning low id 24 \
       format "Parameter {} value {} outside its range: ignored"
 
@@ -343,7 +343,7 @@ module Blackfly {
     @ Exposure writes of software auto-exposure refused or not acknowledged since startup
     telemetry AeWritesFailed: U32 id 16 update on change
 
-    @ Value in use of parameter STORAGE_DEPTH
+    @ Value in use of parameter STORAGE_DEPTH: the depth the next capture start takes
     telemetry StorageDepth: U8 id 17 update on change
 
     @ CRC-32 of the companding table copied at the last capture start; 0 when none was copied
@@ -378,6 +378,12 @@ module Blackfly {
 
     @ Value in use of parameter AE_STEP
     telemetry AeStep: U32 id 28 update on change
+
+    @ Exposure time the camera attached to the last image handed to storage (us)
+    telemetry AeImageExposure: F64 id 29 update on change
+
+    @ Value in use of parameter AE_HOLD
+    telemetry AeHold: Fw.On id 30 update on change
 
     include "CameraReadBack.fppi"
 

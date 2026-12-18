@@ -94,20 +94,6 @@ module Blackfly {
     AE_STEP
   }
 
-  @ Entries of a companding table: one for each 12-bit sample value
-  constant CompandTableSize = 4096
-
-  @ A companding table: the 8-bit value of each 12-bit sample value
-  array CompandTableValues = [CompandTableSize] U8
-
-  @ Copy of the companding table in use, with its CRC-32
-  @ Synchronous: the receiver fills the caller's memory and does no file work
-  port CompandTableCopy(
-    ref table: CompandTableValues @< Receives the 4096 table values; unchanged when none is loaded
-    ref loaded: bool              @< Receives whether a table is loaded
-    ref crc: U32                  @< Receives the CRC-32 of the 4096 values as bytes in order; 0 when none is loaded
-  )
-
   @ Metadata record of one image product
   struct ImageInfo {
     slot: U8                   @< Camera slot, 0 to MAX_SLOT of CameraManagerCfg.hpp
