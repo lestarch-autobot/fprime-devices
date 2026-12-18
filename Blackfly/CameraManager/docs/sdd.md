@@ -112,12 +112,12 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-098 | A capture stop request received while a capture start looks for its camera shall end the search and be answered with an idle report within 1500 ms of receipt. | Unit Test | REQ-LDC-229 |
 | REQ-CamMgr-099 | While a capture start looks for its camera, the component shall answer a ping and accept its next request within 1500 ms. | Unit Test | REQ-LDC-229 |
 | REQ-CamMgr-100 | With `AUTO_POWER` off, a capture start whose camera cannot be opened shall fault the slot after one try. | Unit Test | REQ-LDC-228, REQ-LDC-112 |
-| REQ-CamMgr-101 | A `POWER_ON_WAIT` value above 60 shall be rejected with a `WARNING_LO` event, the value in use staying; at startup the default shall be in use. | Unit Test | REQ-LDC-229 |
+| REQ-CamMgr-101 | A `POWER_ON_WAIT` value above 60 shall be ignored with a `WARNING_LO` event, the value in use staying; at startup the default shall be in use. | Unit Test | REQ-LDC-229 |
 | REQ-CamMgr-102 | With `powerOnOut` not connected, a capture start with `AUTO_POWER` on shall make no call of it and shall look for the camera as REQ-CamMgr-096 gives. | Unit Test | REQ-LDC-228 |
 | REQ-CamMgr-103 | A capture start that looks for its camera (REQ-CamMgr-096) shall, when a try has failed and `POWER_ON_WAIT` has passed, fault the slot with the `WARNING_HI` event of the last failed try, no later than `POWER_ON_WAIT` plus 2100 ms plus one tick period after the capture start request; when the camera answers it shall go on as any capture start. | Unit Test, Integration Test | REQ-LDC-229, REQ-LDC-112 |
 | REQ-CamMgr-104 | A `POWER_ON_WAIT` or `AUTO_POWER` value set during a capture start shall act from the next capture start. | Unit Test | REQ-LDC-229 |
 
-`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS`, `AE_ACK_WAIT_MAX_MS`, `AE_WRITE_RETRY_IMAGES` and `CHUNK_BYTES_MAX` also. The Exposure limits table is in 3.14. REQ-CamMgr-081 waits 100 ms at most, not the whole `ACK_TIMEOUT`: the wait is made on the component thread during capture, and with a longer one a capture stop would not be answered within the 1500 ms of REQ-CamMgr-043. `EXPOSURE_TIME` has a default, so REQ-CamMgr-006 writes the exposure of the first image at every start. No row has an identifier from 061 to 066. `POWER_RETRY_MS` has its value in section 3.5. The entry to SAFING ends a search for the camera only through a capture stop request (REQ-CamMgr-098): the sender must send it to a slot whose start it has requested, whatever state the slot reports. "Rejected" in REQ-CamMgr-101 is the treatment of every slot parameter out of range (REQ-CamMgr-078, section 7 "Ignored slot parameter value"). The 2100 ms of REQ-CamMgr-103 is the longest try: an open of `OPEN_WAIT_MAX_MS`, one control write of 100 ms and one acknowledgement wait of 1000 ms. The Linear raw set-up table is in 3.7, the Software auto-exposure table in 5.2. The 12-bit formats are BayerRG12p and BayerRG16.
+`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS`, `AE_ACK_WAIT_MAX_MS`, `AE_WRITE_RETRY_IMAGES` and `CHUNK_BYTES_MAX` also. The Exposure limits table is in 3.14. REQ-CamMgr-081 waits 100 ms at most, not the whole `ACK_TIMEOUT`: the wait is made on the component thread during capture, and with a longer one a capture stop would not be answered within the 1500 ms of REQ-CamMgr-043. `EXPOSURE_TIME` has a default, so REQ-CamMgr-006 writes the exposure of the first image at every start. No row has an identifier from 061 to 066. `POWER_RETRY_MS` has its value in section 3.5. The component reads no mode: a stop of the slot and the entry to SAFING end a search for the camera through the capture stop request the coordinator sends to a slot it has started, whatever state the slot has reported (REQ-CamMgr-098). When no stop request reaches the component the search ends by itself, at the latest as REQ-CamMgr-103 gives. The 2100 ms of REQ-CamMgr-103 is the longest try: an open of `OPEN_WAIT_MAX_MS`, one control write of 100 ms and one acknowledgement wait of 1000 ms. The Linear raw set-up table is in 3.7, the Software auto-exposure table in 5.2. The 12-bit formats are BayerRG12p and BayerRG16.
 
 ### External References
 
@@ -129,7 +129,7 @@ The camera it accepts is identified in section 3.9.
 | Blackfly S BFS-U3-244S8 technical reference | Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed | Datasheet | feature meanings |
 | Blackfly S pathfinder report and traces | lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/` | Other | measured camera behaviour, register table |
 | F Prime data product container | nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md` | ICD | product file format |
-| System design and plan | lestarch-autobot/ldc-project `round3/ssdd-gate` @ 331a781, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md` | Other | parent requirements, topology, system tests |
+| System design and plan | lestarch-autobot/ldc-project `round3/ssdd-gate` @ d005535, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md` | Other | parent requirements, topology, system tests |
 | `libusb` | 1.0 | Other | USB3 transport calls |
 | F Prime C++ design rules | lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md` | Standard | coding rules |
 
@@ -138,6 +138,8 @@ The camera it accepts is identified in section 3.9.
 ### 3.1 Component Diagram
 
 ![Component Blackfly.CameraManager](img/CameraManager.svg)
+
+The diagram shows the typed ports of the model before the output port `powerOnOut: Drv.GpioWrite` (3.3) was added; it is not drawn.
 
 Special ports: command receive, registration and response; event and text event; telemetry; time get; parameter get and set.
 
