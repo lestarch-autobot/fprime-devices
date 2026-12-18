@@ -1,0 +1,11 @@
+{
+ "tests": {
+  "L2-3": {
+   "failed": [
+    "slot 0 products in the first 60 s >= 900",
+    "per slot: mean capture interval within 5 percent of 1/rate"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

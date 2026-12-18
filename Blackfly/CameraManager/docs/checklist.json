@@ -1,0 +1,3346 @@
+{
+  "schema_version": 2,
+  "tool": {
+    "name": "fprime-auto-checklist",
+    "version": "0.2.15"
+  },
+  "checklist_version": "1.2.0",
+  "module": "lib/fprime-devices/Blackfly/CameraManager",
+  "component": "CameraManager",
+  "project": "/home/ubuntu/repos/ldc-project",
+  "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+  "fingerprints": {
+    "1": "0dcc23f38cb4",
+    "2": "74fc08d5fdd5",
+    "3": "df43b1c42e05",
+    "4": "f0d7ab3aa2a2",
+    "5": "b01491043483"
+  },
+  "stage": "design",
+  "summary": {
+    "YES": 51,
+    "NO": 14,
+    "N/A": 3,
+    "REVIEW": 0,
+    "UNCHECKED": 5
+  },
+  "items": [
+    {
+      "id": "1.1",
+      "section": "1",
+      "text": "Do requirements exist in the component SDD that define the component's expected operational behaviors?",
+      "status": "YES",
+      "notes": [],
+      "commit": "4626a2cdb701",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-6: Requirement coverage (1.1-1.6): read every requirement in the SDD and decide whether the aspect this item names (behavior, input data, output data, memory, hardware I/O, runtime performance) is constrained by at least one of them, or is explicitly declared not applicable with a rationale. Deciding which aspect a shall-statement constrains is a judgement; no column or keyword convention is imposed on the requirements table. R1-R6 (traceability of ports, commands, events, telemetry and parameters to requirements) and R8 (1.7) remain tool-checked."
+      ]
+    },
+    {
+      "id": "1.2",
+      "section": "1",
+      "text": "Do requirements exist in the component SDD that define input data expected to be received and handled by the component?",
+      "status": "YES",
+      "notes": [],
+      "commit": "4626a2cdb701",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-6: Requirement coverage (1.1-1.6): read every requirement in the SDD and decide whether the aspect this item names (behavior, input data, output data, memory, hardware I/O, runtime performance) is constrained by at least one of them, or is explicitly declared not applicable with a rationale. Deciding which aspect a shall-statement constrains is a judgement; no column or keyword convention is imposed on the requirements table. R1-R6 (traceability of ports, commands, events, telemetry and parameters to requirements) and R8 (1.7) remain tool-checked."
+      ]
+    },
+    {
+      "id": "1.3",
+      "section": "1",
+      "text": "Do requirements exist in the component SDD that define output data expected to be produced by the component?",
+      "status": "YES",
+      "notes": [],
+      "commit": "4626a2cdb701",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-6: Requirement coverage (1.1-1.6): read every requirement in the SDD and decide whether the aspect this item names (behavior, input data, output data, memory, hardware I/O, runtime performance) is constrained by at least one of them, or is explicitly declared not applicable with a rationale. Deciding which aspect a shall-statement constrains is a judgement; no column or keyword convention is imposed on the requirements table. R1-R6 (traceability of ports, commands, events, telemetry and parameters to requirements) and R8 (1.7) remain tool-checked."
+      ]
+    },
+    {
+      "id": "1.4",
+      "section": "1",
+      "text": "Do requirements exist in the component SDD for all relevant memory usage constraints for the component?",
+      "status": "YES",
+      "notes": [],
+      "commit": "4626a2cdb701",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-6: Requirement coverage (1.1-1.6): read every requirement in the SDD and decide whether the aspect this item names (behavior, input data, output data, memory, hardware I/O, runtime performance) is constrained by at least one of them, or is explicitly declared not applicable with a rationale. Deciding which aspect a shall-statement constrains is a judgement; no column or keyword convention is imposed on the requirements table. R1-R6 (traceability of ports, commands, events, telemetry and parameters to requirements) and R8 (1.7) remain tool-checked."
+      ]
+    },
+    {
+      "id": "1.5",
+      "section": "1",
+      "text": "Do requirements exist in the component SDD for all relevant hardware I/O usage constraints for the component?",
+      "status": "YES",
+      "notes": [],
+      "commit": "4626a2cdb701",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-6: Requirement coverage (1.1-1.6): read every requirement in the SDD and decide whether the aspect this item names (behavior, input data, output data, memory, hardware I/O, runtime performance) is constrained by at least one of them, or is explicitly declared not applicable with a rationale. Deciding which aspect a shall-statement constrains is a judgement; no column or keyword convention is imposed on the requirements table. R1-R6 (traceability of ports, commands, events, telemetry and parameters to requirements) and R8 (1.7) remain tool-checked."
+      ]
+    },
+    {
+      "id": "1.6",
+      "section": "1",
+      "text": "Do requirements exist in the component SDD for all relevant runtime performance constraints for the component?",
+      "status": "YES",
+      "notes": [],
+      "commit": "4626a2cdb701",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-6: Requirement coverage (1.1-1.6): read every requirement in the SDD and decide whether the aspect this item names (behavior, input data, output data, memory, hardware I/O, runtime performance) is constrained by at least one of them, or is explicitly declared not applicable with a rationale. Deciding which aspect a shall-statement constrains is a judgement; no column or keyword convention is imposed on the requirements table. R1-R6 (traceability of ports, commands, events, telemetry and parameters to requirements) and R8 (1.7) remain tool-checked."
+      ]
+    },
+    {
+      "id": "1.7",
+      "section": "1",
+      "text": "Does every requirement specify a verification method?",
+      "status": "YES",
+      "notes": [
+        "R8 pass (55 requirement(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "R8 pass (55 requirement(s) checked)"
+      ]
+    },
+    {
+      "id": "1.8",
+      "section": "1",
+      "text": "Are there any relevant external interface or functional requirements documented elsewhere such as ICDs/FDDs? If so, please specify in notes.",
+      "status": "YES",
+      "notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ]
+    },
+    {
+      "id": "2.1",
+      "section": "2",
+      "text": "Is the high level component functionality documented/described in the SDD?",
+      "status": "YES",
+      "notes": [
+        "SDD pass (tier platinum)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "SDD pass (tier platinum)"
+      ]
+    },
+    {
+      "id": "2.2",
+      "section": "2",
+      "text": "Is the component block diagram documented in the SDD and consistent with the FPP model?",
+      "status": "YES",
+      "notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ]
+    },
+    {
+      "id": "2.3",
+      "section": "2",
+      "text": "Is the component port table documented in the SDD and consistent with the FPP model?",
+      "status": "YES",
+      "notes": [
+        "D7 pass (7 port(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D7 pass (7 port(s) checked)"
+      ]
+    },
+    {
+      "id": "2.4",
+      "section": "2",
+      "text": "Are the component input port behaviors described in the SDD?",
+      "status": "YES",
+      "notes": [
+        "D10 pass (3 input port(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D10 pass (3 input port(s) checked)"
+      ]
+    },
+    {
+      "id": "2.5",
+      "section": "2",
+      "text": "Are the component input port handlers defined?",
+      "status": "YES",
+      "notes": [
+        "D1 pass (3 input port(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D1 pass (3 input port(s) checked)"
+      ]
+    },
+    {
+      "id": "2.6",
+      "section": "2",
+      "text": "Are the component command handlers defined?",
+      "status": "YES",
+      "notes": [
+        "D2 pass (1 command(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D2 pass (1 command(s) checked)"
+      ]
+    },
+    {
+      "id": "2.7",
+      "section": "2",
+      "text": "Are the component sequence diagrams documented?",
+      "status": "YES",
+      "notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ]
+    },
+    {
+      "id": "2.8",
+      "section": "2",
+      "text": "Are component state machines and use-cases described in the SDD?",
+      "status": "YES",
+      "notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ]
+    },
+    {
+      "id": "2.9",
+      "section": "2",
+      "text": "Are the state machine actions defined?",
+      "status": "N/A",
+      "notes": [
+        "D3: no state machines declared"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "N/A",
+      "tool_notes": [
+        "D3: no state machines declared"
+      ]
+    },
+    {
+      "id": "2.10",
+      "section": "2",
+      "text": "Are component commands, telemetry, events and parameters documented in the SDD (and consistent with the FPP model)?",
+      "status": "YES",
+      "notes": [
+        "D8 pass (183 dictionary item(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D8 pass (183 dictionary item(s) checked)"
+      ]
+    },
+    {
+      "id": "2.11",
+      "section": "2",
+      "text": "Are component data products documented and consistent with the FPP model?",
+      "status": "YES",
+      "notes": [
+        "D8 pass (183 dictionary item(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D8 pass (183 dictionary item(s) checked)"
+      ]
+    },
+    {
+      "id": "2.12",
+      "section": "2",
+      "text": "Are all data product containers assigned a default priority?",
+      "status": "YES",
+      "notes": [
+        "D4 pass (1 container(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D4 pass (1 container(s) checked)"
+      ]
+    },
+    {
+      "id": "2.13",
+      "section": "2",
+      "text": "Does each component port in the FPP model have a known/planned use-case?",
+      "status": "YES",
+      "notes": [
+        "R6 pass (7 port(s) traced against 55 requirement(s); 7 covered by companion/SDD evidence)",
+        "D10 pass (3 input port(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "R6 pass (7 port(s) traced against 55 requirement(s); 7 covered by companion/SDD evidence)",
+        "D10 pass (3 input port(s) checked)"
+      ]
+    },
+    {
+      "id": "2.14",
+      "section": "2",
+      "text": "Are port directions and types as expected?",
+      "status": "YES",
+      "notes": [
+        "D7 pass (7 port(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D7 pass (7 port(s) checked)"
+      ]
+    },
+    {
+      "id": "2.15",
+      "section": "2",
+      "text": "Is the component type as expected (passive, queued or active)?",
+      "status": "YES",
+      "notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)"
+      ]
+    },
+    {
+      "id": "2.16",
+      "section": "2",
+      "text": "Are all the component requirements mapped to design description and/or artifacts?",
+      "status": "YES",
+      "notes": [
+        "D5 pass (55 requirement(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D5 pass (55 requirement(s) checked)"
+      ]
+    },
+    {
+      "id": "2.17",
+      "section": "2",
+      "text": "Does the component FPP compile and generate auto-code?",
+      "status": "YES",
+      "notes": [
+        "D6 pass (5 FPP file(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D6 pass (5 FPP file(s) checked)"
+      ]
+    },
+    {
+      "id": "3.1",
+      "section": "3",
+      "text": "Are all component source dependencies listed in the CMakeLists.txt file for the component?",
+      "status": "YES",
+      "notes": [
+        "I1 pass (1 dependency module(s) checked; 1 provided by FPP/implicit framework dependencies)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "I1 pass (1 dependency module(s) checked; 1 provided by FPP/implicit framework dependencies)"
+      ]
+    },
+    {
+      "id": "3.2",
+      "section": "3",
+      "text": "Does the component compile without warnings for all required targets?",
+      "status": "YES",
+      "notes": [
+        "I2 pass (1 log(s) scanned)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "I2 pass (1 log(s) scanned)"
+      ]
+    },
+    {
+      "id": "3.3",
+      "section": "3",
+      "text": "Are all loops properly terminated/bounded?",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1239 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1242 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1286 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1316 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:382 The loop counter sent is not always incremented in the loop body.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:439 This loop does not have a fixed bound.",
+        "... 2 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1239 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1242 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1286 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1316 This loop does not have a fixed bound.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:382 The loop counter sent is not always incremented in the loop body.",
+        "`cpp/fprime/jpl-c/loop-bounds` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:439 This loop does not have a fixed bound.",
+        "... 2 more"
+      ]
+    },
+    {
+      "id": "3.4",
+      "section": "3",
+      "text": "Has gating been provided for any potential cyclic error/status messages (e.g. log messages, events)?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/unthrottled-cyclic-event` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/unthrottled-cyclic-event` 0 findings"
+      ]
+    },
+    {
+      "id": "3.5",
+      "section": "3",
+      "text": "Do all switch statements have a break after each case and terminate with a default case?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/switch-default` 0 findings",
+        "`cpp/fprime/switch-case-fallthrough` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/switch-default` 0 findings",
+        "`cpp/fprime/switch-case-fallthrough` 0 findings"
+      ]
+    },
+    {
+      "id": "3.6",
+      "section": "3",
+      "text": "Verify all non-empty case statements that fall through to the following case statement are explicitly commented as such",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/switch-case-fallthrough` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/switch-case-fallthrough` 0 findings"
+      ]
+    },
+    {
+      "id": "3.7",
+      "section": "3",
+      "text": "Are all variables locally defined unless global or specific visibility is required?",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/global-mutable-variable` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:110 Namespace-scope variable LIBUSB_CALL is mutable; declare it local or as a member."
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/global-mutable-variable` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:110 Namespace-scope variable LIBUSB_CALL is mutable; declare it local or as a member."
+      ]
+    },
+    {
+      "id": "3.8",
+      "section": "3",
+      "text": "Are all class members defined appropriately using private, public and protected keywords?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/public-data-member` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/public-data-member` 0 findings"
+      ]
+    },
+    {
+      "id": "3.9",
+      "section": "3",
+      "text": "Verify that no floating point expressions are tested for equality/inequality",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:286 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:328 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:331 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:385 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "... 12 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:286 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:328 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:331 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:385 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "... 12 more"
+      ]
+    },
+    {
+      "id": "3.10",
+      "section": "3",
+      "text": "Is the precision of floating point numbers sufficient to ensure accuracy and floating-point equivalence is evaluated with margin (i.e. safe floating-point usage), and is not used in a loop control?",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/float-narrowing` 0 findings",
+        "`cpp/fprime/float-loop-control` 0 findings",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:286 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:328 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "... 14 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/float-narrowing` 0 findings",
+        "`cpp/fprime/float-loop-control` 0 findings",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:286 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "`cpp/fprime/float-equality` lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:328 Floating-point values are compared with !=; compare against a tolerance instead.",
+        "... 14 more"
+      ]
+    },
+    {
+      "id": "3.11",
+      "section": "3",
+      "text": "Are all variables initialized before use?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/uninitialized-member` 0 findings",
+        "`cpp/uninitialized-local` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/uninitialized-member` 0 findings",
+        "`cpp/uninitialized-local` 0 findings"
+      ]
+    },
+    {
+      "id": "3.12",
+      "section": "3",
+      "text": "Are the priorities of all data products produced by the component configurable via command(s) or parameter(s)?",
+      "status": "YES",
+      "notes": [
+        "I3 pass (1 container(s) checked against 75 command(s)/parameter(s))"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "I3 pass (1 container(s) checked against 75 command(s)/parameter(s))"
+      ]
+    },
+    {
+      "id": "3.13",
+      "section": "3",
+      "text": "Are all commands acknowledged with success/failure?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/command-response` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/command-response` 0 findings"
+      ]
+    },
+    {
+      "id": "3.14",
+      "section": "3",
+      "text": "Do all validation failure cases for port and command handlers include a return statement to avoid unintended code execution beyond validation failures?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/validation-failure-return` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/validation-failure-return` 0 findings"
+      ]
+    },
+    {
+      "id": "3.15",
+      "section": "3",
+      "text": "Are all internal port interfaces invoked via the auto-coded internal port invoke() function?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/internal-port-invoke` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/internal-port-invoke` 0 findings"
+      ]
+    },
+    {
+      "id": "3.16",
+      "section": "3",
+      "text": "All pointer arguments to functions are checked to be not nullptr using FW_ASSERT",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/checking-parameter-values` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149 Parameter aux is used as an array index or divisor without first being checked (e.g. with FW_ASSERT or a condition)."
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/checking-parameter-values` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149 Parameter aux is used as an array index or divisor without first being checked (e.g. with FW_ASSERT or a condition)."
+      ]
+    },
+    {
+      "id": "3.17",
+      "section": "3",
+      "text": "Assumptions on software state are validated using FW_ASSERT.",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:225 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:263 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:323 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:549 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:618 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:691 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "... 10 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:225 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:263 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:323 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:549 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:618 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "`cpp/fprime/jpl-c/use-of-assertions-density` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:691 All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+        "... 10 more"
+      ]
+    },
+    {
+      "id": "3.18",
+      "section": "3",
+      "text": "Assertions shall not be used to validate state that could be dependent on hardware or user input.",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/assert-on-untrusted-input` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/assert-on-untrusted-input` 0 findings"
+      ]
+    },
+    {
+      "id": "3.19",
+      "section": "3",
+      "text": "Verify all ISR code is free of floating point operations",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/no-float-in-isr` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/no-float-in-isr` 0 findings"
+      ]
+    },
+    {
+      "id": "3.20",
+      "section": "3",
+      "text": "Has the ISR code been optimized to minimize length/execution time?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/isr-complexity` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/isr-complexity` 0 findings"
+      ]
+    },
+    {
+      "id": "3.21",
+      "section": "3",
+      "text": "Verify any software state that's expected upon receive of an interrupt is configured prior to enabling/setting conditions that would allow the interrupt to trigger.",
+      "status": "N/A",
+      "notes": [
+        "The component has no interrupt service routine."
+      ],
+      "commit": "81d7b8a0961d",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-1: ISR state before enable (3.21): for every ISR-named function (*_isr, *interrupt_handler*, *_irq*) find the code that enables its interrupt; every variable the ISR reads or writes must be assigned on a path that completes before that enable call."
+      ]
+    },
+    {
+      "id": "3.22",
+      "section": "3",
+      "text": "Verify there are no blocking operations in ISRs",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/no-blocking-in-isr` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/no-blocking-in-isr` 0 findings"
+      ]
+    },
+    {
+      "id": "3.23",
+      "section": "3",
+      "text": "Verify any relevant interrupt enables and interrupts are cleared during initialization and re-enabled selectively as needed.",
+      "status": "N/A",
+      "notes": [
+        "The component enables no interrupt."
+      ],
+      "commit": "81d7b8a0961d",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-2: Interrupt enables cleared at init (3.23): in the constructor/init/configure/preamble, interrupt-enable bits must be explicitly cleared or masked before peripheral configuration, not assumed clear from reset."
+      ]
+    },
+    {
+      "id": "3.24",
+      "section": "3",
+      "text": "Are RateGroup schedule calls non-blocking?",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/no-blocking-in-sched-handler` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/no-blocking-in-sched-handler` 0 findings"
+      ]
+    },
+    {
+      "id": "3.25",
+      "section": "3",
+      "text": "Verify no synchronous file access is done within a critical region (e.g. SchedIn)",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/no-file-access-in-critical` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:148 Synchronous file access close performed in a critical region (lock held)."
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/no-file-access-in-critical` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:148 Synchronous file access close performed in a critical region (lock held)."
+      ]
+    },
+    {
+      "id": "3.26",
+      "section": "3",
+      "text": "Verify that all loops and if/else statements are compound statements (i.e. always use brackets {})",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/compound-statements` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/compound-statements` 0 findings"
+      ]
+    },
+    {
+      "id": "3.27",
+      "section": "3",
+      "text": "Verify that all divisions first check for small numbers (including zero)",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/division-guard` 0 findings",
+        "`cpp/fprime/float-division-guard` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:137 The floating-point divisor divisor is not checked against zero (or a minimum magnitude) before this division.",
+        "`cpp/fprime/float-division-guard` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:143 The floating-point divisor number is not checked against zero (or a minimum magnitude) before this division.",
+        "`cpp/fprime/float-division-guard` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149 The floating-point divisor aux is not checked against zero (or a minimum magnitude) before this division."
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/division-guard` 0 findings",
+        "`cpp/fprime/float-division-guard` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:137 The floating-point divisor divisor is not checked against zero (or a minimum magnitude) before this division.",
+        "`cpp/fprime/float-division-guard` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:143 The floating-point divisor number is not checked against zero (or a minimum magnitude) before this division.",
+        "`cpp/fprime/float-division-guard` lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149 The floating-point divisor aux is not checked against zero (or a minimum magnitude) before this division."
+      ]
+    },
+    {
+      "id": "3.28",
+      "section": "3",
+      "text": "Verify all array accesses are checked to be within array index bounds",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:931 Index index is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:213 Index m_payloadSize is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:240 Index m_headerLength is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:244 Index m_payloadRead is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:252 Index m_payloadRead is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:359 Index index is not checked against the array bounds before this access.",
+        "... 1 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:931 Index index is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:213 Index m_payloadSize is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:240 Index m_headerLength is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:244 Index m_payloadRead is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:252 Index m_payloadRead is not checked against the array bounds before this access.",
+        "`cpp/fprime/unchecked-array-index` lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:359 Index index is not checked against the array bounds before this access.",
+        "... 1 more"
+      ]
+    },
+    {
+      "id": "3.29",
+      "section": "3",
+      "text": "Verify there are no function declarations within a function.",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/no-function-decl-in-function` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/no-function-decl-in-function` 0 findings"
+      ]
+    },
+    {
+      "id": "3.30",
+      "section": "3",
+      "text": "Verify that the three expressions in all for statements only concern flow control",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/for-header-flow-control` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/for-header-flow-control` 0 findings"
+      ]
+    },
+    {
+      "id": "3.31",
+      "section": "3",
+      "text": "Verify that there are no dependencies on signed integer overflow behavior",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/signed-overflow` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/signed-overflow` 0 findings"
+      ]
+    },
+    {
+      "id": "3.32",
+      "section": "3",
+      "text": "Verify return values are used or voided otherwise.",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/jpl-c/checking-return-values` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/jpl-c/checking-return-values` 0 findings"
+      ]
+    },
+    {
+      "id": "3.33",
+      "section": "3",
+      "text": "Verify units are incorporated into variable name, where applicable",
+      "status": "YES",
+      "notes": [],
+      "commit": "81d7b8a0961d",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-3: Units in names (3.33): every variable, member, parameter, telemetry channel and command argument carrying a physical quantity must encode its unit in the name (timeoutMs, angleRad, sizeBytes) or in an FPP annotation."
+      ]
+    },
+    {
+      "id": "3.34",
+      "section": "3",
+      "text": "Verify that all invariant numbers are in enums, static constexpr or #defines. Enums or static constexpr must be used unless #define is only way to specify constant.",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:641 Magic number 1500; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:642 Magic number 1500; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:831 Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:831 Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:834 Magic number 5; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:842 Magic number 6; consider a named constant (enum, static constexpr, or #define).",
+        "... 140 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:641 Magic number 1500; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:642 Magic number 1500; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:831 Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:831 Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:834 Magic number 5; consider a named constant (enum, static constexpr, or #define).",
+        "`cpp/fprime/magic-numbers` lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:842 Magic number 6; consider a named constant (enum, static constexpr, or #define).",
+        "... 140 more"
+      ]
+    },
+    {
+      "id": "3.35",
+      "section": "3",
+      "text": "Verify no use of printf",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/no-printf` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/no-printf` 0 findings"
+      ]
+    },
+    {
+      "id": "3.36",
+      "section": "3",
+      "text": "Does the component use platform independent standard data types (e.g. I32, F32 etc.) rather than primitive data types (e.g. int, float etc.)?",
+      "status": "NO",
+      "notes": [
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.hpp:76 m_fd uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:13 rc uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:28 ctx uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:29 rc uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:39 devices uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:40 n uses the basic integral type int rather than a typedef with size and signedness.",
+        "... 8 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/SocketTransport.hpp:76 m_fd uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:13 rc uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:28 ctx uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:29 rc uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:39 devices uses the basic integral type int rather than a typedef with size and signedness.",
+        "`cpp/fprime/jpl-c/basic-int-types` lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:40 n uses the basic integral type int rather than a typedef with size and signedness.",
+        "... 8 more"
+      ]
+    },
+    {
+      "id": "3.37",
+      "section": "3",
+      "text": "Does the component pass static analysis?",
+      "status": "NO",
+      "notes": [
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149: [medium] cpp/fprime/checking-parameter-values: Parameter aux is used as an array index or divisor without first being checked (e.g. with FW_ASSERT or a condition).",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:137: [medium] cpp/fprime/float-division-guard: The floating-point divisor divisor is not checked against zero (or a minimum magnitude) before this division.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:143: [medium] cpp/fprime/float-division-guard: The floating-point divisor number is not checked against zero (or a minimum magnitude) before this division.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149: [medium] cpp/fprime/float-division-guard: The floating-point divisor aux is not checked against zero (or a minimum magnitude) before this division.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "... 36 more"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149: [medium] cpp/fprime/checking-parameter-values: Parameter aux is used as an array index or divisor without first being checked (e.g. with FW_ASSERT or a condition).",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:137: [medium] cpp/fprime/float-division-guard: The floating-point divisor divisor is not checked against zero (or a minimum magnitude) before this division.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:143: [medium] cpp/fprime/float-division-guard: The floating-point divisor number is not checked against zero (or a minimum magnitude) before this division.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149: [medium] cpp/fprime/float-division-guard: The floating-point divisor aux is not checked against zero (or a minimum magnitude) before this division.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "I4: lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "... 36 more"
+      ]
+    },
+    {
+      "id": "3.38",
+      "section": "3",
+      "text": "Does the implementation address all component requirements and remains consistent with the documented design?",
+      "status": "YES",
+      "notes": [],
+      "commit": "81d7b8a0961d",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-4: Implementation matches requirements and design (3.38): for each requirement row locate the handler(s) that satisfy it and confirm the behaviour including each error path the SDD describes; report requirements with no implementing code and handler behaviour the SDD does not describe."
+      ]
+    },
+    {
+      "id": "4.1",
+      "section": "4",
+      "text": "Have all test output/results been published?",
+      "status": "UNCHECKED",
+      "notes": [
+        "U1 not run: not done yet: no published unit-test artifacts given (--artifacts-dir)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "UNCHECKED",
+      "tool_notes": [
+        "U1 not run: not done yet: no published unit-test artifacts given (--artifacts-dir)"
+      ]
+    },
+    {
+      "id": "4.2",
+      "section": "4",
+      "text": "Are all component unit test source dependencies listed in the CMakeLists.txt file for the component?",
+      "status": "YES",
+      "notes": [
+        "U3 pass (4 dependency module(s) checked)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "U3 pass (4 dependency module(s) checked)"
+      ]
+    },
+    {
+      "id": "4.3",
+      "section": "4",
+      "text": "Have input data ranges been tested for boundary conditions?",
+      "status": "NO",
+      "notes": [
+        "Tested at the limit: image timeout tick (`DropsHoldTimeout`), acknowledgement cap (`AckWaitCapped`), request ID wrap, socket record sizes (`SocketBadRecord`), holding area (`SocketHoldingFull`), pending and ignored acknowledgement counts. Not tested at the limit and one past: slot 9 / 10, device name of 108 characters, stall waits 49, leader and trailer minimum sizes, alignment shift, payload size 0, start budget at exactly 10 000 ms, limit pair with equal values."
+      ],
+      "commit": "81d7b8a0961d",
+      "kind": "review",
+      "tool_status": "REVIEW",
+      "tool_notes": [
+        "CL-5: Boundary tests (4.3): for each bounded quantity (array sizes, FW_ASSERT limits, configuration constants, command-argument ranges, queue depths) a unit test must exercise the limit value and one past it."
+      ]
+    },
+    {
+      "id": "4.4",
+      "section": "4",
+      "text": "Do the unit tests pass a memory leak check?",
+      "status": "UNCHECKED",
+      "notes": [
+        "U4 not run: not done yet: the leak check (unit-test executable under LeakSanitizer/valgrind) has not been run"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "UNCHECKED",
+      "tool_notes": [
+        "U4 not run: not done yet: the leak check (unit-test executable under LeakSanitizer/valgrind) has not been run"
+      ]
+    },
+    {
+      "id": "4.5",
+      "section": "4",
+      "text": "Is there sufficient code coverage?",
+      "status": "UNCHECKED",
+      "notes": [
+        "U5 not run: not done yet: no coverage/summary.txt; 'fprime-util check --coverage' has not been run for the module"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "UNCHECKED",
+      "tool_notes": [
+        "U5 not run: not done yet: no coverage/summary.txt; 'fprime-util check --coverage' has not been run for the module"
+      ]
+    },
+    {
+      "id": "5.1",
+      "section": "5",
+      "text": "Verify no TBDs, TODOs or printfs in the code (no incomplete code).",
+      "status": "YES",
+      "notes": [
+        "`cpp/fprime/incomplete-code` 0 findings",
+        "`cpp/fprime/no-printf` 0 findings"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "`cpp/fprime/incomplete-code` 0 findings",
+        "`cpp/fprime/no-printf` 0 findings"
+      ]
+    },
+    {
+      "id": "5.2",
+      "section": "5",
+      "text": "Verify that component can be instantiated, connected, and compiled along with the Topology for all applicable targets.",
+      "status": "UNCHECKED",
+      "notes": [
+        "C1 not run: not done yet: no topology build performed by this run (pass --deployment with --build, or the process builds the deployment)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "UNCHECKED",
+      "tool_notes": [
+        "C1 not run: not done yet: no topology build performed by this run (pass --deployment with --build, or the process builds the deployment)"
+      ]
+    },
+    {
+      "id": "5.3",
+      "section": "5",
+      "text": "Verify that the flight deployment with component instantiation/connections runs successfully on a hardware platform. Indicate hardware platform used for checkout in Notes.",
+      "status": "NO",
+      "notes": [
+        "Human: Run the flight deployment that instantiates this component on the target hardware and record platform, deployment, commit, date, result and tester in docs/hardware-run.md (check C2 validates the record).",
+        "C2: no docs/hardware-run.md: record the hardware run (Platform, Deployment, Commit, Date, Result, Tester)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "NO",
+      "tool_notes": [
+        "Human: Run the flight deployment that instantiates this component on the target hardware and record platform, deployment, commit, date, result and tester in docs/hardware-run.md (check C2 validates the record).",
+        "C2: no docs/hardware-run.md: record the hardware run (Platform, Deployment, Commit, Date, Result, Tester)"
+      ]
+    },
+    {
+      "id": "5.4",
+      "section": "5",
+      "text": "Update the SDD to accurately reflect the final state of the component. Add any additional design detail, including any known idiosyncrasies.",
+      "status": "YES",
+      "notes": [
+        "D7 pass (7 port(s) checked)",
+        "D8 pass (183 dictionary item(s) checked)",
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)",
+        "SDD pass (tier platinum)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "YES",
+      "tool_notes": [
+        "D7 pass (7 port(s) checked)",
+        "D8 pass (183 dictionary item(s) checked)",
+        "D9 pass (external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules)",
+        "SDD pass (tier platinum)"
+      ]
+    },
+    {
+      "id": "5.5",
+      "section": "5",
+      "text": "Validate that CI passes.",
+      "status": "UNCHECKED",
+      "notes": [
+        "C3 not run: not done yet: CI status not consulted (needs the repository, the commit and GITHUB_TOKEN)"
+      ],
+      "commit": "4626a2cdb701b922cd740a412da01bf54d96e45d",
+      "kind": "tool",
+      "tool_status": "UNCHECKED",
+      "tool_notes": [
+        "C3 not run: not done yet: CI status not consulted (needs the repository, the commit and GITHUB_TOKEN)"
+      ]
+    }
+  ],
+  "queue": [],
+  "checks": {
+    "R1": {
+      "id": "R1",
+      "name": "Requirement per command",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "1 command(s) traced against 55 requirement(s)"
+    },
+    "R2": {
+      "id": "R2",
+      "name": "Requirement per telemetry channel",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "fail",
+      "failures": [
+        "telemetry channel 'SlotBackend' has no requirement referencing it (add a requirement mentioning 'SlotBackend')",
+        "telemetry channel 'ImagesStored' has no requirement referencing it (add a requirement mentioning 'ImagesStored')",
+        "telemetry channel 'ImagesDropped' has no requirement referencing it (add a requirement mentioning 'ImagesDropped')",
+        "telemetry channel 'ImagesDiscarded' has no requirement referencing it (add a requirement mentioning 'ImagesDiscarded')",
+        "telemetry channel 'CameraFramesMissed' has no requirement referencing it (add a requirement mentioning 'CameraFramesMissed')",
+        "telemetry channel 'ParametersLocked' has no requirement referencing it (add a requirement mentioning 'ParametersLocked')",
+        "telemetry channel 'PayloadSize' has no requirement referencing it (add a requirement mentioning 'PayloadSize')",
+        "telemetry channel 'ResultingFrameRate' has no requirement referencing it (add a requirement mentioning 'ResultingFrameRate')",
+        "telemetry channel 'CameraSerial' has no requirement referencing it (add a requirement mentioning 'CameraSerial')",
+        "telemetry channel 'ControlTraceEntries' has no requirement referencing it (add a requirement mentioning 'ControlTraceEntries')",
+        "telemetry channel 'DeviceLinkThroughputLimit' has no requirement referencing it (add a requirement mentioning 'DeviceLinkThroughputLimit')",
+        "telemetry channel 'DeviceLinkBandwidthReserve' has no requirement referencing it (add a requirement mentioning 'DeviceLinkBandwidthReserve')",
+        "telemetry channel 'DeviceIndicatorMode' has no requirement referencing it (add a requirement mentioning 'DeviceIndicatorMode')",
+        "telemetry channel 'PixelFormat' has no requirement referencing it (add a requirement mentioning 'PixelFormat')",
+        "telemetry channel 'AdcBitDepth' has no requirement referencing it (add a requirement mentioning 'AdcBitDepth')",
+        "telemetry channel 'IspEnable' has no requirement referencing it (add a requirement mentioning 'IspEnable')",
+        "telemetry channel 'BinningHorizontalMode' has no requirement referencing it (add a requirement mentioning 'BinningHorizontalMode')",
+        "telemetry channel 'BinningVerticalMode' has no requirement referencing it (add a requirement mentioning 'BinningVerticalMode')",
+        "telemetry channel 'BinningHorizontal' has no requirement referencing it (add a requirement mentioning 'BinningHorizontal')",
+        "telemetry channel 'BinningVertical' has no requirement referencing it (add a requirement mentioning 'BinningVertical')",
+        "telemetry channel 'DecimationHorizontal' has no requirement referencing it (add a requirement mentioning 'DecimationHorizontal')",
+        "telemetry channel 'DecimationVertical' has no requirement referencing it (add a requirement mentioning 'DecimationVertical')",
+        "telemetry channel 'Width' has no requirement referencing it (add a requirement mentioning 'Width')",
+        "telemetry channel 'Height' has no requirement referencing it (add a requirement mentioning 'Height')",
+        "telemetry channel 'OffsetX' has no requirement referencing it (add a requirement mentioning 'OffsetX')",
+        "telemetry channel 'OffsetY' has no requirement referencing it (add a requirement mentioning 'OffsetY')",
+        "telemetry channel 'ReverseX' has no requirement referencing it (add a requirement mentioning 'ReverseX')",
+        "telemetry channel 'ReverseY' has no requirement referencing it (add a requirement mentioning 'ReverseY')",
+        "telemetry channel 'TestPattern' has no requirement referencing it (add a requirement mentioning 'TestPattern')",
+        "telemetry channel 'ExposureMode' has no requirement referencing it (add a requirement mentioning 'ExposureMode')",
+        "telemetry channel 'SensorShutterMode' has no requirement referencing it (add a requirement mentioning 'SensorShutterMode')",
+        "telemetry channel 'ExposureAuto' has no requirement referencing it (add a requirement mentioning 'ExposureAuto')",
+        "telemetry channel 'ExposureTime' has no requirement referencing it (add a requirement mentioning 'ExposureTime')",
+        "telemetry channel 'TriggerMode' has no requirement referencing it (add a requirement mentioning 'TriggerMode')",
+        "telemetry channel 'TriggerSource' has no requirement referencing it (add a requirement mentioning 'TriggerSource')",
+        "telemetry channel 'TriggerActivation' has no requirement referencing it (add a requirement mentioning 'TriggerActivation')",
+        "telemetry channel 'TriggerOverlap' has no requirement referencing it (add a requirement mentioning 'TriggerOverlap')",
+        "telemetry channel 'TriggerDelay' has no requirement referencing it (add a requirement mentioning 'TriggerDelay')",
+        "telemetry channel 'GainAuto' has no requirement referencing it (add a requirement mentioning 'GainAuto')",
+        "telemetry channel 'Gain' has no requirement referencing it (add a requirement mentioning 'Gain')",
+        "telemetry channel 'BlackLevel' has no requirement referencing it (add a requirement mentioning 'BlackLevel')",
+        "telemetry channel 'BlackLevelClampingEnable' has no requirement referencing it (add a requirement mentioning 'BlackLevelClampingEnable')",
+        "telemetry channel 'GammaEnable' has no requirement referencing it (add a requirement mentioning 'GammaEnable')",
+        "telemetry channel 'Gamma' has no requirement referencing it (add a requirement mentioning 'Gamma')",
+        "telemetry channel 'BalanceWhiteAuto' has no requirement referencing it (add a requirement mentioning 'BalanceWhiteAuto')",
+        "telemetry channel 'BalanceRatioRed' has no requirement referencing it (add a requirement mentioning 'BalanceRatioRed')",
+        "telemetry channel 'BalanceRatioBlue' has no requirement referencing it (add a requirement mentioning 'BalanceRatioBlue')",
+        "telemetry channel 'AutoExposureTargetGreyValueAuto' has no requirement referencing it (add a requirement mentioning 'AutoExposureTargetGreyValueAuto')",
+        "telemetry channel 'AutoExposureTargetGreyValue' has no requirement referencing it (add a requirement mentioning 'AutoExposureTargetGreyValue')",
+        "telemetry channel 'AutoExposureLightingMode' has no requirement referencing it (add a requirement mentioning 'AutoExposureLightingMode')",
+        "telemetry channel 'AutoExposureMeteringMode' has no requirement referencing it (add a requirement mentioning 'AutoExposureMeteringMode')",
+        "telemetry channel 'AutoExposureExposureTimeLowerLimit' has no requirement referencing it (add a requirement mentioning 'AutoExposureExposureTimeLowerLimit')",
+        "telemetry channel 'AutoExposureExposureTimeUpperLimit' has no requirement referencing it (add a requirement mentioning 'AutoExposureExposureTimeUpperLimit')",
+        "telemetry channel 'AutoExposureGainLowerLimit' has no requirement referencing it (add a requirement mentioning 'AutoExposureGainLowerLimit')",
+        "telemetry channel 'AutoExposureGainUpperLimit' has no requirement referencing it (add a requirement mentioning 'AutoExposureGainUpperLimit')",
+        "telemetry channel 'AutoExposureGreyValueLowerLimit' has no requirement referencing it (add a requirement mentioning 'AutoExposureGreyValueLowerLimit')",
+        "telemetry channel 'AutoExposureGreyValueUpperLimit' has no requirement referencing it (add a requirement mentioning 'AutoExposureGreyValueUpperLimit')",
+        "telemetry channel 'AutoExposureEVCompensation' has no requirement referencing it (add a requirement mentioning 'AutoExposureEVCompensation')",
+        "telemetry channel 'AutoExposureControlLoopDamping' has no requirement referencing it (add a requirement mentioning 'AutoExposureControlLoopDamping')",
+        "telemetry channel 'AutoExposureControlPriority' has no requirement referencing it (add a requirement mentioning 'AutoExposureControlPriority')",
+        "telemetry channel 'AasRoiEnable' has no requirement referencing it (add a requirement mentioning 'AasRoiEnable')",
+        "telemetry channel 'AasRoiOffsetX' has no requirement referencing it (add a requirement mentioning 'AasRoiOffsetX')",
+        "telemetry channel 'AasRoiOffsetY' has no requirement referencing it (add a requirement mentioning 'AasRoiOffsetY')",
+        "telemetry channel 'AasRoiWidth' has no requirement referencing it (add a requirement mentioning 'AasRoiWidth')",
+        "telemetry channel 'AasRoiHeight' has no requirement referencing it (add a requirement mentioning 'AasRoiHeight')",
+        "telemetry channel 'BalanceWhiteAutoProfile' has no requirement referencing it (add a requirement mentioning 'BalanceWhiteAutoProfile')",
+        "telemetry channel 'BalanceWhiteAutoDamping' has no requirement referencing it (add a requirement mentioning 'BalanceWhiteAutoDamping')",
+        "telemetry channel 'BalanceWhiteAutoLowerLimit' has no requirement referencing it (add a requirement mentioning 'BalanceWhiteAutoLowerLimit')",
+        "telemetry channel 'BalanceWhiteAutoUpperLimit' has no requirement referencing it (add a requirement mentioning 'BalanceWhiteAutoUpperLimit')",
+        "telemetry channel 'ExposureActiveMode' has no requirement referencing it (add a requirement mentioning 'ExposureActiveMode')",
+        "telemetry channel 'ColorTransformationEnable' has no requirement referencing it (add a requirement mentioning 'ColorTransformationEnable')",
+        "telemetry channel 'RgbTransformLightSource' has no requirement referencing it (add a requirement mentioning 'RgbTransformLightSource')",
+        "telemetry channel 'SaturationEnable' has no requirement referencing it (add a requirement mentioning 'SaturationEnable')",
+        "telemetry channel 'Saturation' has no requirement referencing it (add a requirement mentioning 'Saturation')",
+        "telemetry channel 'SharpeningEnable' has no requirement referencing it (add a requirement mentioning 'SharpeningEnable')",
+        "telemetry channel 'SharpeningAuto' has no requirement referencing it (add a requirement mentioning 'SharpeningAuto')",
+        "telemetry channel 'Sharpening' has no requirement referencing it (add a requirement mentioning 'Sharpening')",
+        "telemetry channel 'SharpeningThreshold' has no requirement referencing it (add a requirement mentioning 'SharpeningThreshold')",
+        "telemetry channel 'DefectCorrectStaticEnable' has no requirement referencing it (add a requirement mentioning 'DefectCorrectStaticEnable')",
+        "telemetry channel 'DefectCorrectionMode' has no requirement referencing it (add a requirement mentioning 'DefectCorrectionMode')",
+        "telemetry channel 'AcquisitionFrameRateEnable' has no requirement referencing it (add a requirement mentioning 'AcquisitionFrameRateEnable')",
+        "telemetry channel 'AcquisitionFrameRate' has no requirement referencing it (add a requirement mentioning 'AcquisitionFrameRate')"
+      ],
+      "detail": "84 telemetry channel(s) traced against 55 requirement(s)"
+    },
+    "R3": {
+      "id": "R3",
+      "name": "Requirement per event",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "fail",
+      "failures": [
+        "event 'CaptureStarted' has no requirement referencing it (add a requirement mentioning 'CaptureStarted')",
+        "event 'CaptureStopped' has no requirement referencing it (add a requirement mentioning 'CaptureStopped')",
+        "event 'CaptureStartIgnored' has no requirement referencing it (add a requirement mentioning 'CaptureStartIgnored')",
+        "event 'CameraOpenFailed' has no requirement referencing it (add a requirement mentioning 'CameraOpenFailed')",
+        "event 'CameraIdentityMismatch' has no requirement referencing it (add a requirement mentioning 'CameraIdentityMismatch')",
+        "event 'ControlFailed' has no requirement referencing it (add a requirement mentioning 'ControlFailed')",
+        "event 'ParameterRefused' has no requirement referencing it (add a requirement mentioning 'ParameterRefused')",
+        "event 'ParameterLocked' has no requirement referencing it (add a requirement mentioning 'ParameterLocked')",
+        "event 'CaptureStartNotAcknowledged' has no requirement referencing it (add a requirement mentioning 'CaptureStartNotAcknowledged')",
+        "event 'ImageTimeout' has no requirement referencing it (add a requirement mentioning 'ImageTimeout')",
+        "event 'CameraDisconnected' has no requirement referencing it (add a requirement mentioning 'CameraDisconnected')",
+        "event 'StreamFailed' has no requirement referencing it (add a requirement mentioning 'StreamFailed')",
+        "event 'CaptureStopFailed' has no requirement referencing it (add a requirement mentioning 'CaptureStopFailed')",
+        "event 'ImageDiscarded' has no requirement referencing it (add a requirement mentioning 'ImageDiscarded')",
+        "event 'ImagesDroppedNoBuffer' has no requirement referencing it (add a requirement mentioning 'ImagesDroppedNoBuffer')",
+        "event 'ReadBackUnknown' has no requirement referencing it (add a requirement mentioning 'ReadBackUnknown')",
+        "event 'ControlTraceDumped' has no requirement referencing it (add a requirement mentioning 'ControlTraceDumped')",
+        "event 'ControlTraceDumpFailed' has no requirement referencing it (add a requirement mentioning 'ControlTraceDumpFailed')",
+        "event 'CaptureStopIgnored' has no requirement referencing it (add a requirement mentioning 'CaptureStopIgnored')",
+        "event 'PayloadTooLarge' has no requirement referencing it (add a requirement mentioning 'PayloadTooLarge')",
+        "event 'CaptureStartAbandoned' has no requirement referencing it (add a requirement mentioning 'CaptureStartAbandoned')"
+      ],
+      "detail": "21 event(s) traced against 55 requirement(s)"
+    },
+    "R4": {
+      "id": "R4",
+      "name": "Requirement per parameter",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "fail",
+      "failures": [
+        "parameter 'THROUGHPUT_LIMIT' has no requirement referencing it (add a requirement mentioning 'THROUGHPUT_LIMIT')",
+        "parameter 'BANDWIDTH_RESERVE' has no requirement referencing it (add a requirement mentioning 'BANDWIDTH_RESERVE')",
+        "parameter 'INDICATOR_MODE' has no requirement referencing it (add a requirement mentioning 'INDICATOR_MODE')",
+        "parameter 'PIXEL_FORMAT' has no requirement referencing it (add a requirement mentioning 'PIXEL_FORMAT')",
+        "parameter 'ADC_BIT_DEPTH' has no requirement referencing it (add a requirement mentioning 'ADC_BIT_DEPTH')",
+        "parameter 'ISP_ENABLE' has no requirement referencing it (add a requirement mentioning 'ISP_ENABLE')",
+        "parameter 'BINNING_HORIZONTAL_MODE' has no requirement referencing it (add a requirement mentioning 'BINNING_HORIZONTAL_MODE')",
+        "parameter 'BINNING_VERTICAL_MODE' has no requirement referencing it (add a requirement mentioning 'BINNING_VERTICAL_MODE')",
+        "parameter 'BINNING_HORIZONTAL' has no requirement referencing it (add a requirement mentioning 'BINNING_HORIZONTAL')",
+        "parameter 'BINNING_VERTICAL' has no requirement referencing it (add a requirement mentioning 'BINNING_VERTICAL')",
+        "parameter 'DECIMATION_HORIZONTAL' has no requirement referencing it (add a requirement mentioning 'DECIMATION_HORIZONTAL')",
+        "parameter 'DECIMATION_VERTICAL' has no requirement referencing it (add a requirement mentioning 'DECIMATION_VERTICAL')",
+        "parameter 'WIDTH' has no requirement referencing it (add a requirement mentioning 'WIDTH')",
+        "parameter 'HEIGHT' has no requirement referencing it (add a requirement mentioning 'HEIGHT')",
+        "parameter 'OFFSET_X' has no requirement referencing it (add a requirement mentioning 'OFFSET_X')",
+        "parameter 'OFFSET_Y' has no requirement referencing it (add a requirement mentioning 'OFFSET_Y')",
+        "parameter 'REVERSE_X' has no requirement referencing it (add a requirement mentioning 'REVERSE_X')",
+        "parameter 'REVERSE_Y' has no requirement referencing it (add a requirement mentioning 'REVERSE_Y')",
+        "parameter 'TEST_PATTERN' has no requirement referencing it (add a requirement mentioning 'TEST_PATTERN')",
+        "parameter 'EXPOSURE_MODE' has no requirement referencing it (add a requirement mentioning 'EXPOSURE_MODE')",
+        "parameter 'SHUTTER_MODE' has no requirement referencing it (add a requirement mentioning 'SHUTTER_MODE')",
+        "parameter 'EXPOSURE_AUTO' has no requirement referencing it (add a requirement mentioning 'EXPOSURE_AUTO')",
+        "parameter 'EXPOSURE_TIME' has no requirement referencing it (add a requirement mentioning 'EXPOSURE_TIME')",
+        "parameter 'TRIGGER_MODE' has no requirement referencing it (add a requirement mentioning 'TRIGGER_MODE')",
+        "parameter 'TRIGGER_SOURCE' has no requirement referencing it (add a requirement mentioning 'TRIGGER_SOURCE')",
+        "parameter 'TRIGGER_ACTIVATION' has no requirement referencing it (add a requirement mentioning 'TRIGGER_ACTIVATION')",
+        "parameter 'TRIGGER_OVERLAP' has no requirement referencing it (add a requirement mentioning 'TRIGGER_OVERLAP')",
+        "parameter 'TRIGGER_DELAY' has no requirement referencing it (add a requirement mentioning 'TRIGGER_DELAY')",
+        "parameter 'GAIN_AUTO' has no requirement referencing it (add a requirement mentioning 'GAIN_AUTO')",
+        "parameter 'GAIN' has no requirement referencing it (add a requirement mentioning 'GAIN')",
+        "parameter 'BLACK_LEVEL' has no requirement referencing it (add a requirement mentioning 'BLACK_LEVEL')",
+        "parameter 'BLACK_LEVEL_CLAMPING_ENABLE' has no requirement referencing it (add a requirement mentioning 'BLACK_LEVEL_CLAMPING_ENABLE')",
+        "parameter 'GAMMA_ENABLE' has no requirement referencing it (add a requirement mentioning 'GAMMA_ENABLE')",
+        "parameter 'GAMMA' has no requirement referencing it (add a requirement mentioning 'GAMMA')",
+        "parameter 'BALANCE_WHITE_AUTO' has no requirement referencing it (add a requirement mentioning 'BALANCE_WHITE_AUTO')",
+        "parameter 'BALANCE_RATIO_RED' has no requirement referencing it (add a requirement mentioning 'BALANCE_RATIO_RED')",
+        "parameter 'BALANCE_RATIO_BLUE' has no requirement referencing it (add a requirement mentioning 'BALANCE_RATIO_BLUE')",
+        "parameter 'AUTO_EXPOSURE_TARGET_GREY_VALUE_AUTO' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_TARGET_GREY_VALUE_AUTO')",
+        "parameter 'AUTO_EXPOSURE_TARGET_GREY_VALUE' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_TARGET_GREY_VALUE')",
+        "parameter 'AUTO_EXPOSURE_LIGHTING_MODE' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_LIGHTING_MODE')",
+        "parameter 'AUTO_EXPOSURE_METERING_MODE' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_METERING_MODE')",
+        "parameter 'AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT')",
+        "parameter 'AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT')",
+        "parameter 'AUTO_EXPOSURE_GAIN_LOWER_LIMIT' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_GAIN_LOWER_LIMIT')",
+        "parameter 'AUTO_EXPOSURE_GAIN_UPPER_LIMIT' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_GAIN_UPPER_LIMIT')",
+        "parameter 'AUTO_EXPOSURE_GREY_VALUE_LOWER_LIMIT' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_GREY_VALUE_LOWER_LIMIT')",
+        "parameter 'AUTO_EXPOSURE_GREY_VALUE_UPPER_LIMIT' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_GREY_VALUE_UPPER_LIMIT')",
+        "parameter 'AUTO_EXPOSURE_EV_COMPENSATION' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_EV_COMPENSATION')",
+        "parameter 'AUTO_EXPOSURE_CONTROL_LOOP_DAMPING' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_CONTROL_LOOP_DAMPING')",
+        "parameter 'AUTO_EXPOSURE_CONTROL_PRIORITY' has no requirement referencing it (add a requirement mentioning 'AUTO_EXPOSURE_CONTROL_PRIORITY')",
+        "parameter 'AAS_ROI_ENABLE' has no requirement referencing it (add a requirement mentioning 'AAS_ROI_ENABLE')",
+        "parameter 'AAS_ROI_OFFSET_X' has no requirement referencing it (add a requirement mentioning 'AAS_ROI_OFFSET_X')",
+        "parameter 'AAS_ROI_OFFSET_Y' has no requirement referencing it (add a requirement mentioning 'AAS_ROI_OFFSET_Y')",
+        "parameter 'AAS_ROI_WIDTH' has no requirement referencing it (add a requirement mentioning 'AAS_ROI_WIDTH')",
+        "parameter 'AAS_ROI_HEIGHT' has no requirement referencing it (add a requirement mentioning 'AAS_ROI_HEIGHT')",
+        "parameter 'BALANCE_WHITE_AUTO_PROFILE' has no requirement referencing it (add a requirement mentioning 'BALANCE_WHITE_AUTO_PROFILE')",
+        "parameter 'BALANCE_WHITE_AUTO_DAMPING' has no requirement referencing it (add a requirement mentioning 'BALANCE_WHITE_AUTO_DAMPING')",
+        "parameter 'BALANCE_WHITE_AUTO_LOWER_LIMIT' has no requirement referencing it (add a requirement mentioning 'BALANCE_WHITE_AUTO_LOWER_LIMIT')",
+        "parameter 'BALANCE_WHITE_AUTO_UPPER_LIMIT' has no requirement referencing it (add a requirement mentioning 'BALANCE_WHITE_AUTO_UPPER_LIMIT')",
+        "parameter 'EXPOSURE_ACTIVE_MODE' has no requirement referencing it (add a requirement mentioning 'EXPOSURE_ACTIVE_MODE')",
+        "parameter 'COLOR_TRANSFORMATION_ENABLE' has no requirement referencing it (add a requirement mentioning 'COLOR_TRANSFORMATION_ENABLE')",
+        "parameter 'RGB_TRANSFORM_LIGHT_SOURCE' has no requirement referencing it (add a requirement mentioning 'RGB_TRANSFORM_LIGHT_SOURCE')",
+        "parameter 'SATURATION_ENABLE' has no requirement referencing it (add a requirement mentioning 'SATURATION_ENABLE')",
+        "parameter 'SATURATION' has no requirement referencing it (add a requirement mentioning 'SATURATION')",
+        "parameter 'SHARPENING_ENABLE' has no requirement referencing it (add a requirement mentioning 'SHARPENING_ENABLE')",
+        "parameter 'SHARPENING_AUTO' has no requirement referencing it (add a requirement mentioning 'SHARPENING_AUTO')",
+        "parameter 'SHARPENING' has no requirement referencing it (add a requirement mentioning 'SHARPENING')",
+        "parameter 'SHARPENING_THRESHOLD' has no requirement referencing it (add a requirement mentioning 'SHARPENING_THRESHOLD')",
+        "parameter 'DEFECT_CORRECT_STATIC_ENABLE' has no requirement referencing it (add a requirement mentioning 'DEFECT_CORRECT_STATIC_ENABLE')",
+        "parameter 'DEFECT_CORRECTION_MODE' has no requirement referencing it (add a requirement mentioning 'DEFECT_CORRECTION_MODE')",
+        "parameter 'FRAME_RATE_ENABLE' has no requirement referencing it (add a requirement mentioning 'FRAME_RATE_ENABLE')"
+      ],
+      "detail": "74 parameter(s) traced against 55 requirement(s)"
+    },
+    "R5": {
+      "id": "R5",
+      "name": "Requirement per data product",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "fail",
+      "failures": [
+        "data product 'Info' has no requirement referencing it (add a requirement mentioning 'Info')",
+        "data product 'Pixels' has no requirement referencing it (add a requirement mentioning 'Pixels')"
+      ],
+      "detail": "3 data product(s) traced against 55 requirement(s)"
+    },
+    "R6": {
+      "id": "R6",
+      "name": "Requirement per port/interface",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "7 port(s) traced against 55 requirement(s); 7 covered by companion/SDD evidence"
+    },
+    "R7": {
+      "id": "R7",
+      "name": "Requirement parent traceability",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "55 requirement(s) checked"
+    },
+    "R8": {
+      "id": "R8",
+      "name": "Requirement verification method",
+      "category": "requirements",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "55 requirement(s) checked"
+    },
+    "D1": {
+      "id": "D1",
+      "name": "Input port handlers defined",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "3 input port(s) checked"
+    },
+    "D2": {
+      "id": "D2",
+      "name": "Command handlers defined",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "1 command(s) checked"
+    },
+    "D3": {
+      "id": "D3",
+      "name": "State machine actions defined",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "skip",
+      "failures": [],
+      "detail": "no state machines declared"
+    },
+    "D4": {
+      "id": "D4",
+      "name": "Data product containers have default priority",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "1 container(s) checked"
+    },
+    "D5": {
+      "id": "D5",
+      "name": "Requirements mapped to design artifacts",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "55 requirement(s) checked"
+    },
+    "D7": {
+      "id": "D7",
+      "name": "SDD port table matches FPP",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "7 port(s) checked"
+    },
+    "D8": {
+      "id": "D8",
+      "name": "SDD dictionary tables match FPP",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "183 dictionary item(s) checked"
+    },
+    "D9": {
+      "id": "D9",
+      "name": "SDD design sections present",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "external references table: Standard AIA USB3 Vision 1.0: USB3 Vision specification; Standard EMVA GenCP 1.0: GenICam Generic Control Protocol; ICD XML model `BFS_U3_244S8`, schema 1.1, SHA-256 `9be43bbdcd76435a93e9dce4dd64e3535f0889b56e96095d0007616f98ffd4ad`; delivered by the camera as a zip of 67623 bytes, SHA-1 `ad4370397be7c60b6c00af21b3baa24054daebf1`; never committed: BFS-U3-244S8C GenICam device description; Datasheet Teledyne FLIR, revised 11/17/2022, SHA-256 `55eb792110512c0499a7568928c8b1afdb6a61b494dedc299c046d104dcb4d64`; never committed: Blackfly S BFS-U3-244S8 technical reference; Other lestarch-autobot/fprime-devices `blackfly-design` @ 2c1a25a, `Blackfly/pathfinder/REPORT.md`, `truth/`, `genicam/`: Blackfly S pathfinder report and traces; ICD nasa/fprime `devel` @ 433db6e, `Fw/Dp/docs/sdd.md`: F Prime data product container; Other lestarch-autobot/ldc-project `devel` @ 3a9c0cc, `docs/ssdd.md` (with its section Idiosyncrasies), `docs/design-record/sketch`, `test/system/plan.md`: System design and plan; Other 1.0: libusb; Standard lestarch-autobot/fprime `system-campaign-skills` @ 90bc322, `.github/skills/fprime-cpp-design/SKILL.md`: F Prime C++ design rules"
+    },
+    "D10": {
+      "id": "D10",
+      "name": "Input port behaviour documented",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "3 input port(s) checked"
+    },
+    "I1": {
+      "id": "I1",
+      "name": "Source dependencies listed in CMakeLists",
+      "category": "implementation",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "1 dependency module(s) checked; 1 provided by FPP/implicit framework dependencies"
+    },
+    "I3": {
+      "id": "I3",
+      "name": "Data product priorities configurable",
+      "category": "implementation",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "1 container(s) checked against 75 command(s)/parameter(s)"
+    },
+    "U3": {
+      "id": "U3",
+      "name": "Unit-test dependencies in CMakeLists",
+      "category": "unit-testing",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "4 dependency module(s) checked"
+    },
+    "C2": {
+      "id": "C2",
+      "name": "Hardware run record",
+      "category": "close-out",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "fail",
+      "failures": [
+        "no docs/hardware-run.md: record the hardware run (Platform, Deployment, Commit, Date, Result, Tester)"
+      ],
+      "detail": ""
+    },
+    "D6": {
+      "id": "D6",
+      "name": "FPP compiles and generates auto-code",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "5 FPP file(s) checked"
+    },
+    "I4": {
+      "id": "I4",
+      "name": "Passes static analysis",
+      "category": "implementation",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "fail",
+      "failures": [
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149: [medium] cpp/fprime/checking-parameter-values: Parameter aux is used as an array index or divisor without first being checked (e.g. with FW_ASSERT or a condition).",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:137: [medium] cpp/fprime/float-division-guard: The floating-point divisor divisor is not checked against zero (or a minimum magnitude) before this division.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:143: [medium] cpp/fprime/float-division-guard: The floating-point divisor number is not checked against zero (or a minimum magnitude) before this division.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:149: [medium] cpp/fprime/float-division-guard: The floating-point divisor aux is not checked against zero (or a minimum magnitude) before this division.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:250: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:283: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:286: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:328: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:331: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:385: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:415: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:421: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:427: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:430: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:439: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp:445: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:81: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:90: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:93: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:97: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:100: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp:141: [medium] cpp/fprime/float-equality: Floating-point values are compared with !=; compare against a tolerance instead.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp:110: [medium] cpp/fprime/global-mutable-variable: Namespace-scope variable LIBUSB_CALL is mutable; declare it local or as a member.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1239: [medium] cpp/fprime/jpl-c/loop-bounds: This loop does not have a fixed bound.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1242: [medium] cpp/fprime/jpl-c/loop-bounds: This loop does not have a fixed bound.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1286: [medium] cpp/fprime/jpl-c/loop-bounds: This loop does not have a fixed bound.",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:1316: [medium] cpp/fprime/jpl-c/loop-bounds: This loop does not have a fixed bound.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:382: [medium] cpp/fprime/jpl-c/loop-bounds: The loop counter sent is not always incremented in the loop body.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:439: [medium] cpp/fprime/jpl-c/loop-bounds: This loop does not have a fixed bound.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:86: [medium] cpp/fprime/jpl-c/loop-bounds: The loop counter MAX_DEVICES is not always decremented in the loop body.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:86: [medium] cpp/fprime/jpl-c/loop-bounds: The loop counter count is not always incremented in the loop body.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:75: [medium] cpp/fprime/jpl-c/no-boolean-side-effects: This Boolean expression is not side-effect free.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:82: [medium] cpp/fprime/jpl-c/no-boolean-side-effects: This Boolean expression is not side-effect free.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:90: [medium] cpp/fprime/jpl-c/no-boolean-side-effects: This Boolean expression is not side-effect free.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:94: [medium] cpp/fprime/jpl-c/no-boolean-side-effects: This Boolean expression is not side-effect free.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:148: [medium] cpp/fprime/no-file-access-in-critical: Synchronous file access close performed in a critical region (lock held).",
+        "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp:931: [medium] cpp/fprime/unchecked-array-index: Index index is not checked against the array bounds before this access.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:213: [medium] cpp/fprime/unchecked-array-index: Index m_payloadSize is not checked against the array bounds before this access.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:240: [medium] cpp/fprime/unchecked-array-index: Index m_headerLength is not checked against the array bounds before this access.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:244: [medium] cpp/fprime/unchecked-array-index: Index m_payloadRead is not checked against the array bounds before this access.",
+        "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp:252: [medium] cpp/fprime/unchecked-array-index: Index m_payloadRead is not checked against the array bounds before this access.",
+        "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp:359: [medium] cpp/fprime/unchecked-array-index: Index index is not checked against the array bounds before this access."
+      ],
+      "detail": "217 finding(s) in module; threshold medium"
+    },
+    "I2": {
+      "id": "I2",
+      "name": "Compiles without warnings",
+      "category": "implementation",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "1 log(s) scanned"
+    },
+    "U5": {
+      "id": "U5",
+      "name": "Sufficient code coverage",
+      "category": "unit-test",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "skip",
+      "failures": [],
+      "detail": "not done yet: no coverage/summary.txt; 'fprime-util check --coverage' has not been run for the module"
+    },
+    "U4": {
+      "id": "U4",
+      "name": "Unit tests pass a memory leak check",
+      "category": "unit-test",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "skip",
+      "failures": [],
+      "detail": "not done yet: the leak check (unit-test executable under LeakSanitizer/valgrind) has not been run"
+    },
+    "C1": {
+      "id": "C1",
+      "name": "Component builds in the topology",
+      "category": "close-out",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "skip",
+      "failures": [],
+      "detail": "not done yet: no topology build performed by this run (pass --deployment with --build, or the process builds the deployment)"
+    },
+    "U1": {
+      "id": "U1",
+      "name": "Unit-test results published",
+      "category": "unit-test",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "skip",
+      "failures": [],
+      "detail": "not done yet: no published unit-test artifacts given (--artifacts-dir)"
+    },
+    "C3": {
+      "id": "C3",
+      "name": "CI passes",
+      "category": "close-out",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "skip",
+      "failures": [],
+      "detail": "not done yet: CI status not consulted (needs the repository, the commit and GITHUB_TOKEN)"
+    },
+    "SDD": {
+      "id": "SDD",
+      "name": "SDD structural grade",
+      "category": "design",
+      "module": "/home/ubuntu/repos/ldc-project/lib/fprime-devices/Blackfly/CameraManager",
+      "status": "pass",
+      "failures": [],
+      "detail": "tier platinum"
+    }
+  },
+  "codeql": {
+    "ran": true,
+    "tool": "clang-tidy",
+    "reason": "",
+    "rules_run": [
+      "cpp/fprime/assert-on-untrusted-input",
+      "cpp/fprime/checking-parameter-values",
+      "cpp/fprime/command-response",
+      "cpp/fprime/compound-statements",
+      "cpp/fprime/define-constant",
+      "cpp/fprime/division-guard",
+      "cpp/fprime/float-division-guard",
+      "cpp/fprime/float-equality",
+      "cpp/fprime/float-loop-control",
+      "cpp/fprime/float-narrowing",
+      "cpp/fprime/for-header-flow-control",
+      "cpp/fprime/global-mutable-variable",
+      "cpp/fprime/incomplete-code",
+      "cpp/fprime/internal-port-invoke",
+      "cpp/fprime/isr-complexity",
+      "cpp/fprime/jpl-c/basic-int-types",
+      "cpp/fprime/jpl-c/checking-return-values",
+      "cpp/fprime/jpl-c/loop-bounds",
+      "cpp/fprime/jpl-c/multiple-stmts-per-line",
+      "cpp/fprime/jpl-c/multiple-var-decls-per-line",
+      "cpp/fprime/jpl-c/no-boolean-side-effects",
+      "cpp/fprime/jpl-c/non-const-function-pointer",
+      "cpp/fprime/jpl-c/preprocessor-use-ifdef",
+      "cpp/fprime/jpl-c/use-of-assertions-constant",
+      "cpp/fprime/jpl-c/use-of-assertions-density",
+      "cpp/fprime/jpl-c/use-of-assertions-non-boolean",
+      "cpp/fprime/jpl-c/use-of-assertions-side-effect",
+      "cpp/fprime/magic-numbers",
+      "cpp/fprime/no-blocking-in-isr",
+      "cpp/fprime/no-blocking-in-sched-handler",
+      "cpp/fprime/no-file-access-in-critical",
+      "cpp/fprime/no-float-in-isr",
+      "cpp/fprime/no-function-decl-in-function",
+      "cpp/fprime/no-printf",
+      "cpp/fprime/public-data-member",
+      "cpp/fprime/signed-overflow",
+      "cpp/fprime/suppression-format",
+      "cpp/fprime/switch-case-fallthrough",
+      "cpp/fprime/switch-default",
+      "cpp/fprime/unchecked-array-index",
+      "cpp/fprime/unguarded-unsigned-subtraction",
+      "cpp/fprime/uninitialized-member",
+      "cpp/fprime/unthrottled-cyclic-event",
+      "cpp/fprime/validation-failure-return",
+      "cpp/uninitialized-local"
+    ],
+    "autocode_findings": 0,
+    "findings": {
+      "cpp/fprime/checking-parameter-values": [
+        {
+          "rule": "cpp/fprime/checking-parameter-values",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 149,
+          "message": "Parameter aux is used as an array index or divisor without first being checked (e.g. with FW_ASSERT or a condition).",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/float-division-guard": [
+        {
+          "rule": "cpp/fprime/float-division-guard",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 137,
+          "message": "The floating-point divisor divisor is not checked against zero (or a minimum magnitude) before this division.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-division-guard",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 143,
+          "message": "The floating-point divisor number is not checked against zero (or a minimum magnitude) before this division.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-division-guard",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 149,
+          "message": "The floating-point divisor aux is not checked against zero (or a minimum magnitude) before this division.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/float-equality": [
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 250,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 283,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 286,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 328,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 331,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 385,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 415,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 421,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 427,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 430,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 439,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 445,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 81,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 90,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 93,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 97,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 100,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/float-equality",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 141,
+          "message": "Floating-point values are compared with !=; compare against a tolerance instead.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/global-mutable-variable": [
+        {
+          "rule": "cpp/fprime/global-mutable-variable",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 110,
+          "message": "Namespace-scope variable LIBUSB_CALL is mutable; declare it local or as a member.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/jpl-c/basic-int-types": [
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.hpp",
+          "line": 76,
+          "message": "m_fd uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 13,
+          "message": "rc uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 28,
+          "message": "ctx uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 29,
+          "message": "rc uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 39,
+          "message": "devices uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 40,
+          "message": "n uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 52,
+          "message": "rc uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 61,
+          "message": "opened uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 62,
+          "message": "rc uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 75,
+          "message": "opened uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 77,
+          "message": "rc uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 86,
+          "message": "speed uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 99,
+          "message": "transferred uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/basic-int-types",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 100,
+          "message": "rc uses the basic integral type int rather than a typedef with size and signedness.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/jpl-c/loop-bounds": [
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1239,
+          "message": "This loop does not have a fixed bound.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1242,
+          "message": "This loop does not have a fixed bound.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1286,
+          "message": "This loop does not have a fixed bound.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1316,
+          "message": "This loop does not have a fixed bound.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 382,
+          "message": "The loop counter sent is not always incremented in the loop body.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 439,
+          "message": "This loop does not have a fixed bound.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 86,
+          "message": "The loop counter MAX_DEVICES is not always decremented in the loop body.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/loop-bounds",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 86,
+          "message": "The loop counter count is not always incremented in the loop body.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/jpl-c/no-boolean-side-effects": [
+        {
+          "rule": "cpp/fprime/jpl-c/no-boolean-side-effects",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 75,
+          "message": "This Boolean expression is not side-effect free.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/no-boolean-side-effects",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 82,
+          "message": "This Boolean expression is not side-effect free.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/no-boolean-side-effects",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 90,
+          "message": "This Boolean expression is not side-effect free.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/no-boolean-side-effects",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 94,
+          "message": "This Boolean expression is not side-effect free.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/jpl-c/use-of-assertions-density": [
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 225,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 263,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 323,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 549,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 618,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 691,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 876,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 906,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1130,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1201,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1236,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1265,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1281,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/GenCpControl.cpp",
+          "line": 211,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 201,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/jpl-c/use-of-assertions-density",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbCallsLibusb.cpp",
+          "line": 13,
+          "message": "All functions of more than 10 lines should have at least one assertion, unless they handle errors by returning a status enum or bool, or by emitting a WARNING/FATAL event.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/magic-numbers": [
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 641,
+          "message": "Magic number 1500; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 642,
+          "message": "Magic number 1500; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 831,
+          "message": "Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 831,
+          "message": "Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 834,
+          "message": "Magic number 5; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 842,
+          "message": "Magic number 6; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 860,
+          "message": "Magic number 0xFFFF0000u; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 869,
+          "message": "Magic number 9; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1171,
+          "message": "Magic number 5; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1174,
+          "message": "Magic number 6; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 1194,
+          "message": "Magic number 9; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 24,
+          "message": "Magic number 5; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 25,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 27,
+          "message": "Magic number 6; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 36,
+          "message": "Magic number 9; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 42,
+          "message": "Magic number 11; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 45,
+          "message": "Magic number 12; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 48,
+          "message": "Magic number 13; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 51,
+          "message": "Magic number 14; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 58,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 60,
+          "message": "Magic number 17; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 61,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 63,
+          "message": "Magic number 18; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 66,
+          "message": "Magic number 19; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 69,
+          "message": "Magic number 20; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 72,
+          "message": "Magic number 21; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 75,
+          "message": "Magic number 22; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 78,
+          "message": "Magic number 23; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 81,
+          "message": "Magic number 24; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 84,
+          "message": "Magic number 25; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 87,
+          "message": "Magic number 26; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 90,
+          "message": "Magic number 27; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 93,
+          "message": "Magic number 28; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 96,
+          "message": "Magic number 29; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 99,
+          "message": "Magic number 30; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 103,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 106,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 108,
+          "message": "Magic number 33; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 111,
+          "message": "Magic number 34; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 114,
+          "message": "Magic number 35; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 117,
+          "message": "Magic number 36; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 120,
+          "message": "Magic number 37; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 123,
+          "message": "Magic number 38; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 126,
+          "message": "Magic number 39; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 129,
+          "message": "Magic number 40; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 132,
+          "message": "Magic number 41; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 135,
+          "message": "Magic number 42; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 138,
+          "message": "Magic number 43; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 141,
+          "message": "Magic number 44; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 144,
+          "message": "Magic number 45; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 147,
+          "message": "Magic number 46; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 150,
+          "message": "Magic number 47; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 153,
+          "message": "Magic number 48; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 156,
+          "message": "Magic number 49; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 159,
+          "message": "Magic number 50; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 160,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 162,
+          "message": "Magic number 51; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 165,
+          "message": "Magic number 52; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 168,
+          "message": "Magic number 53; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 171,
+          "message": "Magic number 54; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 174,
+          "message": "Magic number 55; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 177,
+          "message": "Magic number 56; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 180,
+          "message": "Magic number 57; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 183,
+          "message": "Magic number 58; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 186,
+          "message": "Magic number 59; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 189,
+          "message": "Magic number 60; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 190,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 192,
+          "message": "Magic number 61; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 195,
+          "message": "Magic number 62; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 196,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 202,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 204,
+          "message": "Magic number 65; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 205,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 207,
+          "message": "Magic number 66; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 210,
+          "message": "Magic number 67; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 213,
+          "message": "Magic number 68; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 214,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 216,
+          "message": "Magic number 69; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 219,
+          "message": "Magic number 70; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 220,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 222,
+          "message": "Magic number 71; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 249,
+          "message": "Magic number 5; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 252,
+          "message": "Magic number 6; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 261,
+          "message": "Magic number 9; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 267,
+          "message": "Magic number 11; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 270,
+          "message": "Magic number 12; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 273,
+          "message": "Magic number 13; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 276,
+          "message": "Magic number 14; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 285,
+          "message": "Magic number 17; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 288,
+          "message": "Magic number 18; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 291,
+          "message": "Magic number 19; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 294,
+          "message": "Magic number 20; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 297,
+          "message": "Magic number 21; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 300,
+          "message": "Magic number 22; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 303,
+          "message": "Magic number 23; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 306,
+          "message": "Magic number 24; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 309,
+          "message": "Magic number 25; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 312,
+          "message": "Magic number 26; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 315,
+          "message": "Magic number 27; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 318,
+          "message": "Magic number 28; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 321,
+          "message": "Magic number 29; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 324,
+          "message": "Magic number 30; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 333,
+          "message": "Magic number 33; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 336,
+          "message": "Magic number 34; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 339,
+          "message": "Magic number 35; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 342,
+          "message": "Magic number 36; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 345,
+          "message": "Magic number 37; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 348,
+          "message": "Magic number 38; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 351,
+          "message": "Magic number 39; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 354,
+          "message": "Magic number 40; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 357,
+          "message": "Magic number 41; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 360,
+          "message": "Magic number 42; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 363,
+          "message": "Magic number 43; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 366,
+          "message": "Magic number 44; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 369,
+          "message": "Magic number 45; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 372,
+          "message": "Magic number 46; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 375,
+          "message": "Magic number 47; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 378,
+          "message": "Magic number 48; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 381,
+          "message": "Magic number 49; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 384,
+          "message": "Magic number 50; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 387,
+          "message": "Magic number 51; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 390,
+          "message": "Magic number 52; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 393,
+          "message": "Magic number 53; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 396,
+          "message": "Magic number 54; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 399,
+          "message": "Magic number 55; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 402,
+          "message": "Magic number 56; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 405,
+          "message": "Magic number 57; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 408,
+          "message": "Magic number 58; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 411,
+          "message": "Magic number 59; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 414,
+          "message": "Magic number 60; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 417,
+          "message": "Magic number 61; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 420,
+          "message": "Magic number 62; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 429,
+          "message": "Magic number 65; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 432,
+          "message": "Magic number 66; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 435,
+          "message": "Magic number 67; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 438,
+          "message": "Magic number 68; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 441,
+          "message": "Magic number 69; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 444,
+          "message": "Magic number 70; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManagerParams.cpp",
+          "line": 447,
+          "message": "Magic number 71; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 27,
+          "message": "Magic number 2147483648.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 27,
+          "message": "Magic number 2147483647.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 32,
+          "message": "Magic number 4294967295.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 84,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 120,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/magic-numbers",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/RegisterTable.cpp",
+          "line": 124,
+          "message": "Magic number 1.0; consider a named constant (enum, static constexpr, or #define).",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/no-file-access-in-critical": [
+        {
+          "rule": "cpp/fprime/no-file-access-in-critical",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 148,
+          "message": "Synchronous file access close performed in a critical region (lock held).",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/unchecked-array-index": [
+        {
+          "rule": "cpp/fprime/unchecked-array-index",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/CameraManager.cpp",
+          "line": 931,
+          "message": "Index index is not checked against the array bounds before this access.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/unchecked-array-index",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 213,
+          "message": "Index m_payloadSize is not checked against the array bounds before this access.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/unchecked-array-index",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 240,
+          "message": "Index m_headerLength is not checked against the array bounds before this access.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/unchecked-array-index",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 244,
+          "message": "Index m_payloadRead is not checked against the array bounds before this access.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/unchecked-array-index",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/SocketTransport.cpp",
+          "line": 252,
+          "message": "Index m_payloadRead is not checked against the array bounds before this access.",
+          "reason": null
+        },
+        {
+          "rule": "cpp/fprime/unchecked-array-index",
+          "file": "lib/fprime-devices/Blackfly/CameraManager/UsbTransport.cpp",
+          "line": 359,
+          "message": "Index index is not checked against the array bounds before this access.",
+          "reason": null
+        }
+      ],
+      "cpp/fprime/unthrottled-cyclic-event": [],
+      "cpp/fprime/switch-default": [],
+      "cpp/fprime/switch-case-fallthrough": [],
+      "cpp/fprime/public-data-member": [],
+      "cpp/fprime/float-narrowing": [],
+      "cpp/fprime/float-loop-control": [],
+      "cpp/fprime/uninitialized-member": [],
+      "cpp/uninitialized-local": [],
+      "cpp/fprime/command-response": [],
+      "cpp/fprime/validation-failure-return": [],
+      "cpp/fprime/internal-port-invoke": [],
+      "cpp/fprime/assert-on-untrusted-input": [],
+      "cpp/fprime/no-float-in-isr": [],
+      "cpp/fprime/isr-complexity": [],
+      "cpp/fprime/no-blocking-in-isr": [],
+      "cpp/fprime/no-blocking-in-sched-handler": [],
+      "cpp/fprime/compound-statements": [],
+      "cpp/fprime/division-guard": [],
+      "cpp/fprime/no-function-decl-in-function": [],
+      "cpp/fprime/for-header-flow-control": [],
+      "cpp/fprime/signed-overflow": [],
+      "cpp/fprime/jpl-c/checking-return-values": [],
+      "cpp/fprime/define-constant": [],
+      "cpp/fprime/no-printf": [],
+      "cpp/fprime/incomplete-code": []
+    },
+    "suppressed": {}
+  }
+}

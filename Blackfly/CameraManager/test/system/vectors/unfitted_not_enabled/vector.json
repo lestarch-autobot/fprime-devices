@@ -1,0 +1,12 @@
+{
+ "baseline": "baseline",
+ "kind": "single-fault",
+ "plant": {
+  "L2-21": "unfitted_not_enabled"
+ },
+ "profile": "limited",
+ "source": "LDC bench, camera 01908168 in slot 0 and simulators in slots 1 to 11, 1.9 GHz cap, 4 GB scope, limited profile, ldc-project e9cea52 with fprime-devices 16ec892; development run (not a record) v_unfitted_not_enabled",
+ "tests": [
+  "L2-21"
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "events.jsonl": 363,
+  "channels.jsonl": 10329,
+  "commands.jsonl": 61,
+  "evidence.jsonl": 228,
+  "raw evidence": 228,
+  "raw": {
+    "event.log lines": 363,
+    "event.log after dedup": 363,
+    "channel.log lines": 10331,
+    "channel.log after dedup": 10329,
+    "boot_event": {
+      "name": "Ldc.timeSync.BootTimeSet",
+      "rows": 5
+    },
+    "boots": 5,
+    "event-recv.log": {
+      "lines": 363,
+      "attached": 363,
+      "first disagreeing line": null
+    },
+    "command.log lines": 61,
+    "command.log after dedup": 61
+  },
+  "torn packets": {
+    "Health": []
+  },
+  "boot alignment": "boot_event by receive time",
+  "clocks": {
+    "fsw": "FSW time (TB_PROC_TIME) of the row; t = epoch*1e6 + fsw orders across reboots",
+    "sent": "ground wall clock of the command sender (not comparable with fsw)"
+  }
+}

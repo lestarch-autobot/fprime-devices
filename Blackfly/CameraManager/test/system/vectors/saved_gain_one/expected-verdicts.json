@@ -1,0 +1,10 @@
+{
+ "tests": {
+  "L3-1": {
+   "failed": [
+    "W2: last(camera5.Gain) within 0.1 of 3.0"
+   ],
+   "verdict": "FAIL"
+  }
+ }
+}

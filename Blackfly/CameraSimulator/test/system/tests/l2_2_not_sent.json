@@ -1,0 +1,50 @@
+{
+ "note": "CS-A4: the values of test/int/all_parameters.json that L2-2 does not send, by reason; measured on the reference camera 01908168 and the simulator, CameraManager ledger (release lane)",
+ "not_sent": {
+  "refused by the reference camera (GenCP 0x8002)": [
+   "DECIMATION_HORIZONTAL",
+   "DECIMATION_VERTICAL",
+   "WIDTH",
+   "HEIGHT",
+   "TRIGGER_ACTIVATION",
+   "TRIGGER_DELAY",
+   "AUTO_EXPOSURE_CONTROL_LOOP_DAMPING",
+   "AUTO_EXPOSURE_EXPOSURE_TIME_UPPER_LIMIT"
+  ],
+  "locked on the reference camera with the other values of the list": [
+   "AUTO_EXPOSURE_CONTROL_PRIORITY",
+   "AUTO_EXPOSURE_METERING_MODE",
+   "AUTO_EXPOSURE_TARGET_GREY_VALUE",
+   "BALANCE_RATIO_BLUE",
+   "BALANCE_RATIO_RED",
+   "BALANCE_WHITE_AUTO",
+   "BALANCE_WHITE_AUTO_DAMPING",
+   "BALANCE_WHITE_AUTO_LOWER_LIMIT",
+   "BALANCE_WHITE_AUTO_PROFILE",
+   "BALANCE_WHITE_AUTO_UPPER_LIMIT",
+   "COLOR_TRANSFORMATION_ENABLE",
+   "DEFECT_CORRECTION_MODE",
+   "DEFECT_CORRECT_STATIC_ENABLE",
+   "EXPOSURE_ACTIVE_MODE",
+   "GAMMA",
+   "ISP_ENABLE",
+   "RGB_TRANSFORM_LIGHT_SOURCE",
+   "SATURATION",
+   "SATURATION_ENABLE",
+   "SHARPENING",
+   "SHARPENING_AUTO",
+   "SHARPENING_ENABLE",
+   "SHARPENING_THRESHOLD"
+  ],
+  "locks ExposureTime, TriggerMode and TriggerOverlap on the reference camera": [
+   "EXPOSURE_MODE"
+  ],
+  "taken by the reference camera, not by the simulator (CS-F5)": [
+   "AUTO_EXPOSURE_EXPOSURE_TIME_LOWER_LIMIT",
+   "AAS_ROI_OFFSET_X",
+   "AAS_ROI_OFFSET_Y",
+   "AAS_ROI_WIDTH",
+   "AAS_ROI_HEIGHT"
+  ]
+ }
+}

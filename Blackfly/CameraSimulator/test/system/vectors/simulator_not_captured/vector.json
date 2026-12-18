@@ -1,0 +1,14 @@
+{
+ "baseline": "baseline",
+ "kind": "single-fault",
+ "plant": {
+  "L2-1": "simulator_not_captured"
+ },
+ "source": "LDC box devin-ldc, capped 1.9 GHz, 4 GB scope, slot 0 = USB camera 01908168 (L0-1, L2-1, L2-2), twelve simulators (L2-3); ldc-project beaad45 at /home/devin/ldc-project.final, fprime-devices b19bff9, harness ae6ae68, image bfc78b66, simulator a95e284f, gcc 13.3.0-6ubuntu2~24.04.2; development run (not a record) m1",
+ "tests": [
+  "L0-1",
+  "L2-1",
+  "L2-2",
+  "L2-3"
+ ]
+}
