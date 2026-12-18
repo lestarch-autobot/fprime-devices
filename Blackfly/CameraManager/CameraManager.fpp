@@ -42,6 +42,9 @@ module Blackfly {
     @ Return of an image buffer that will not become a product
     output port bufferReturnOut: Fw.BufferSend
 
+    @ Copy of the companding table, taken at a capture start that stores at depth 8
+    output port tableCopyOut: CompandTableCopy
+
     @ From the stream reader: one frame was received into the buffer it held
     internal port frameReceived(
       sequence: U32        @< Sequence the frame was read in
@@ -52,6 +55,10 @@ module Blackfly {
       reason: DiscardReason @< The failed check
       got: U32             @< Value found
       expected: U32        @< Value expected
+      exposureTime: F64    @< Exposure time of the image's chunk data, microseconds
+      gain: F64            @< Gain of the image's chunk data, dB
+      measured: bool       @< True when the reader measured the image for software auto-exposure
+      measuredValue: U16   @< Measured value, 0 when not measured
     ) block
 
     @ To itself: run the next slice of a capture start
@@ -240,6 +247,47 @@ module Blackfly {
     ) severity activity high id 20 \
       format "Capture start of sequence {} abandoned by a stop request"
 
+    @ A capture start at storage depth 8 with a 12-bit format found no companding table loaded
+    event TableNotLoaded(
+      pixelFormat: PixelFormat @< Pixel format read back
+    ) severity warning high id 21 \
+      format "Storage depth 8 with pixel format {}: no companding table loaded"
+
+    @ A capture start with software auto-exposure on read back a pixel format that is not a 12-bit format
+    event SoftwareAeFormat(
+      pixelFormat: PixelFormat @< Pixel format read back
+    ) severity warning high id 22 \
+      format "Software auto-exposure on with pixel format {}: not a 12-bit format"
+
+    @ The camera does not have a feature the system fixes
+    event FixedFeatureUnavailable(
+      feature: string size FeatureNameSize @< Camera feature
+    ) severity warning high id 23 \
+      format "Fixed feature {} unavailable on the camera"
+
+    @ A slot parameter value outside its range was ignored; the value in use stays
+    event SlotParameterIgnored(
+      parameter: SlotParameter @< Parameter
+      value: F64               @< Value ignored; for AE_WINDOW the width
+    ) severity warning low id 24 \
+      format "Parameter {} value {} outside its range: ignored"
+
+    @ The metering window does not lie inside the image at a capture start: the whole image is counted
+    event AeWindowOutsideImage(
+      window: AeWindow @< Window in use
+      width: U32       @< Image width read back
+      height: U32      @< Image height read back
+    ) severity warning low id 25 \
+      format "Metering window {} outside the image of {} x {}: whole image counted"
+
+    @ An exposure write of software auto-exposure failed; raised once per sequence
+    event AeExposureWriteFailed(
+      exposureTime: F64     @< Exposure time written, microseconds
+      status: ControlStatus @< Outcome
+      gencpStatus: U16      @< GenCP status of the acknowledgement, 0 when there was none
+    ) severity warning low id 26 \
+      format "Exposure write of {} us failed: {}, GenCP status {x}"
+
     # ----------------------------------------------------------------------
     # Telemetry
     # ----------------------------------------------------------------------
@@ -280,6 +328,57 @@ module Blackfly {
     @ Control exchanges held in the control trace
     telemetry ControlTraceEntries: U32 id 11 update on change
 
+    @ Measured value of the last image measured by software auto-exposure
+    telemetry AeMeasuredValue: U16 id 12 update on change
+
+    @ Software auto-exposure action for the last image handed to storage
+    telemetry AeLastAction: AeAction id 13 update on change
+
+    @ Limited flag of the last software auto-exposure action
+    telemetry AeLimited: bool id 14 update on change
+
+    @ Exposure time last written by software auto-exposure (us); 0 until the first write of a sequence
+    telemetry AeExposureWritten: F64 id 15 update on change
+
+    @ Exposure writes of software auto-exposure refused or not acknowledged since startup
+    telemetry AeWritesFailed: U32 id 16 update on change
+
+    @ Value in use of parameter STORAGE_DEPTH
+    telemetry StorageDepth: U8 id 17 update on change
+
+    @ CRC-32 of the companding table copied at the last capture start; 0 when none was copied
+    telemetry TableCrc: U32 id 18 update on change
+
+    @ Value in use of parameter AE_FRACTION
+    telemetry AeFraction: F32 id 19 update on change
+
+    @ Value in use of parameter AE_TARGET
+    telemetry AeTarget: F32 id 20 update on change
+
+    @ Value in use of parameter AE_BAND
+    telemetry AeBand: F32 id 21 update on change
+
+    @ Value in use of parameter AE_CLIP
+    telemetry AeClip: U16 id 22 update on change
+
+    @ Value in use of parameter AE_DESATURATION
+    telemetry AeDesaturation: F32 id 23 update on change
+
+    @ Value in use of parameter AE_BLACK
+    telemetry AeBlack: F32 id 24 update on change
+
+    @ Value in use of parameter AE_EXPOSURE_MIN (us)
+    telemetry AeExposureMin: F64 id 25 update on change
+
+    @ Value in use of parameter AE_EXPOSURE_MAX (us)
+    telemetry AeExposureMax: F64 id 26 update on change
+
+    @ Value in use of parameter AE_WINDOW
+    telemetry AeWindowInUse: AeWindow id 27 update on change
+
+    @ Value in use of parameter AE_STEP
+    telemetry AeStep: U32 id 28 update on change
+
     include "CameraReadBack.fppi"
 
     # ----------------------------------------------------------------------
@@ -294,6 +393,45 @@ module Blackfly {
     @ Time allowed between images while capturing (ms)
     param IMAGE_TIMEOUT: U32 default 5000 id 0x81
 
+    @ Bits per stored sample of an image of a 12-bit format: 12, as the camera sent it, or 8, companded
+    param STORAGE_DEPTH: U8 default 12 id 0x82
+
+    @ Software auto-exposure, applied at capture start
+    param SOFTWARE_AE: Fw.On default Fw.On.OFF id 0x83
+
+    @ Software auto-exposure: share of the counted samples at or above the measured value
+    param AE_FRACTION: F32 default 0.01 id 0x84
+
+    @ Software auto-exposure: sample value the measured value is driven to
+    param AE_TARGET: F32 default 3693.5 id 0x85
+
+    @ Software auto-exposure: share of the target within which the exposure is left alone
+    param AE_BAND: F32 default 0.05 id 0x86
+
+    @ Software auto-exposure: measured value at or above which the image counts as saturated
+    param AE_CLIP: U16 default 4095 id 0x87
+
+    @ Software auto-exposure: divisor of the exposure time after a saturated image
+    param AE_DESATURATION: F32 default 10.0 id 0x88
+
+    @ Software auto-exposure: sample value of a dark image
+    param AE_BLACK: F32 default 20.0 id 0x89
+
+    @ Software auto-exposure: least exposure time written (us); below the camera's minimum, the camera's minimum
+    param AE_EXPOSURE_MIN: F64 default 0.0 id 0x8A
+
+    @ Software auto-exposure: greatest exposure time written (us)
+    param AE_EXPOSURE_MAX: F64 default 100000.0 id 0x8B
+
+    @ Software auto-exposure: part of the image counted; zero width or height is the whole image
+    param AE_WINDOW: AeWindow default { offsetX = 0, offsetY = 0, width = 0, height = 0 } id 0x8C
+
+    @ Software auto-exposure: step between counted samples along rows and columns; odd
+    param AE_STEP: U32 default 1 id 0x8D
+
+    @ Software auto-exposure: on, images are measured and no exposure time is written
+    param AE_HOLD: Fw.On default Fw.On.OFF id 0x8E
+
     # ----------------------------------------------------------------------
     # Data products
     # ----------------------------------------------------------------------
@@ -304,7 +442,7 @@ module Blackfly {
     @ Image metadata
     product record Info: ImageInfo id 0
 
-    @ Pixel data as the camera sent it
+    @ Pixel data as the camera sent it, or companded at storage depth 8; no chunk data
     product record Pixels: U8 array id 1
 
   }

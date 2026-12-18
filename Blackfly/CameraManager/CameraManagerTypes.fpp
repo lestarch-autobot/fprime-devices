@@ -51,6 +51,7 @@ module Blackfly {
     PAYLOAD_SIZE   @< Trailer valid payload size differs from PayloadSize
     TRAILER_STATUS @< Trailer status is not success
     BLOCK_ID       @< Trailer block ID differs from the leader's
+    CHUNK_DATA     @< Exposure time or gain chunk absent, or chunk layout not readable
   }
 
   @ Why the stream reader stopped
@@ -60,6 +61,52 @@ module Blackfly {
     OUT_OF_STEP  @< A transfer was not the leader or trailer expected
     STALLED      @< A frame was begun and no more data came
   }
+
+  @ What software auto-exposure did for one image
+  enum AeAction {
+    OFF        @< Software auto-exposure off: image not measured
+    IN_BAND    @< Measured value within the band of the target: exposure left alone
+    ADJUST     @< Exposure scaled toward the target
+    DESATURATE @< Measured value at or above the clip value: exposure divided
+    HELD       @< Hold on: image measured, exposure not written
+  } default OFF
+
+  @ Part of the image software auto-exposure counts; a width or height of zero is the whole image
+  struct AeWindow {
+    offsetX: U32 @< First column counted, from the left of the image
+    offsetY: U32 @< First row counted, from the top of the image
+    width: U32   @< Columns
+    height: U32  @< Rows
+  }
+
+  @ Slot parameter that is not a camera feature and has a range the component checks
+  enum SlotParameter {
+    STORAGE_DEPTH
+    AE_FRACTION
+    AE_TARGET
+    AE_BAND
+    AE_CLIP
+    AE_DESATURATION
+    AE_BLACK
+    AE_EXPOSURE_MIN
+    AE_EXPOSURE_MAX
+    AE_WINDOW
+    AE_STEP
+  }
+
+  @ Entries of a companding table: one for each 12-bit sample value
+  constant CompandTableSize = 4096
+
+  @ A companding table: the 8-bit value of each 12-bit sample value
+  array CompandTableValues = [CompandTableSize] U8
+
+  @ Copy of the companding table in use, with its CRC-32
+  @ Synchronous: the receiver fills the caller's memory and does no file work
+  port CompandTableCopy(
+    ref table: CompandTableValues @< Receives the 4096 table values; unchanged when none is loaded
+    ref loaded: bool              @< Receives whether a table is loaded
+    ref crc: U32                  @< Receives the CRC-32 of the 4096 values as bytes in order; 0 when none is loaded
+  )
 
   @ Metadata record of one image product
   struct ImageInfo {
@@ -71,10 +118,19 @@ module Blackfly {
     height: U32                @< Image height in pixels
     offsetX: U32               @< Horizontal offset of the image on the sensor
     offsetY: U32               @< Vertical offset of the image on the sensor
-    pixelFormat: PixelFormat   @< Pixel format
-    pixelFormatCode: U32       @< Pixel format code of the leader (PFNC)
+    pixelFormat: PixelFormat   @< Pixel format of the stored pixel data
+    pixelFormatCode: U32       @< Pixel format code of the stored pixel data (PFNC)
     blockId: U64               @< Camera block ID of the frame
     cameraTimestamp: U64       @< Camera timestamp of the frame, nanoseconds
+    exposureTime: F64          @< Exposure time the camera attached to the image, microseconds
+    gain: F64                  @< Gain the camera attached to the image, dB
+    aeAction: AeAction         @< What software auto-exposure did for the image
+    aeLimited: bool            @< True when the new exposure time was cut to a limit
+    measuredValue: U16         @< Measured value of the image, 0 when not measured
+    storedBitDepth: U8         @< Bits per stored sample
+    tableCrc: U32              @< CRC-32 of the companding table applied, 0 when not companded
+    blackLevel: F64            @< Camera black level read back at capture start, percent
+    aeBlack: F32               @< Black parameter of software auto-exposure in use for the image
   }
 
   @ Capture control from the coordinator to one slot

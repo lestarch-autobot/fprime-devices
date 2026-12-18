@@ -10,13 +10,13 @@ param BANDWIDTH_RESERVE: F64 id 1
 param INDICATOR_MODE: IndicatorMode id 2
 
 @ Camera feature `PixelFormat`
-param PIXEL_FORMAT: PixelFormat default PixelFormat.BayerRG8 id 3
+param PIXEL_FORMAT: PixelFormat default PixelFormat.BayerRG12p id 3
 
 @ Camera feature `AdcBitDepth`
-param ADC_BIT_DEPTH: AdcBitDepth id 4
+param ADC_BIT_DEPTH: AdcBitDepth default AdcBitDepth.Bit12 id 4
 
 @ Camera feature `IspEnable`
-param ISP_ENABLE: bool id 5
+param ISP_ENABLE: bool default false id 5
 
 @ Camera feature `BinningHorizontalMode`
 param BINNING_HORIZONTAL_MODE: BinningMode id 6
@@ -55,7 +55,7 @@ param REVERSE_X: bool id 16
 param REVERSE_Y: bool id 17
 
 @ Camera feature `TestPattern`
-param TEST_PATTERN: TestPattern id 18
+param TEST_PATTERN: TestPattern default TestPattern.Off id 18
 
 @ Camera feature `ExposureMode`
 param EXPOSURE_MODE: ExposureMode id 19
@@ -91,25 +91,25 @@ param GAIN_AUTO: AutoMode default AutoMode.Off id 28
 param GAIN: F64 default 0.0 id 29
 
 @ Camera feature `BlackLevel` (percent)
-param BLACK_LEVEL: F64 id 30
+param BLACK_LEVEL: F64 default 0.5 id 30
 
 @ Camera feature `BlackLevelClampingEnable`
 param BLACK_LEVEL_CLAMPING_ENABLE: bool id 31
 
 @ Camera feature `GammaEnable`
-param GAMMA_ENABLE: bool id 32
+param GAMMA_ENABLE: bool default false id 32
 
 @ Camera feature `Gamma`
 param GAMMA: F64 id 33
 
 @ Camera feature `BalanceWhiteAuto`
-param BALANCE_WHITE_AUTO: AutoMode id 34
+param BALANCE_WHITE_AUTO: AutoMode default AutoMode.Off id 34
 
 @ Camera feature `BalanceRatio[Red]`
-param BALANCE_RATIO_RED: F64 id 35
+param BALANCE_RATIO_RED: F64 default 1.0 id 35
 
 @ Camera feature `BalanceRatio[Blue]`
-param BALANCE_RATIO_BLUE: F64 id 36
+param BALANCE_RATIO_BLUE: F64 default 1.0 id 36
 
 @ Camera feature `AutoExposureTargetGreyValueAuto`
 param AUTO_EXPOSURE_TARGET_GREY_VALUE_AUTO: TargetGreyValueAuto id 37
@@ -181,19 +181,19 @@ param BALANCE_WHITE_AUTO_UPPER_LIMIT: F64 id 58
 param EXPOSURE_ACTIVE_MODE: ExposureActiveMode id 59
 
 @ Camera feature `ColorTransformationEnable`
-param COLOR_TRANSFORMATION_ENABLE: bool id 60
+param COLOR_TRANSFORMATION_ENABLE: bool default false id 60
 
 @ Camera feature `RgbTransformLightSource`
 param RGB_TRANSFORM_LIGHT_SOURCE: LightSource id 61
 
 @ Camera feature `SaturationEnable`
-param SATURATION_ENABLE: bool id 62
+param SATURATION_ENABLE: bool default false id 62
 
 @ Camera feature `Saturation`
 param SATURATION: F64 id 63
 
 @ Camera feature `SharpeningEnable`
-param SHARPENING_ENABLE: bool id 64
+param SHARPENING_ENABLE: bool default false id 64
 
 @ Camera feature `SharpeningAuto`
 param SHARPENING_AUTO: bool id 65

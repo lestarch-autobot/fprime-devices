@@ -40,7 +40,7 @@ the simulator is built and tested against.
 | REQ-CamSim-021 | Each image of at least 800 by 256 pixels shall carry the Table 7 stamp. | Unit Test, Integration Test | REQ-CamSim-004 |
 | REQ-CamSim-022 | Each stamp character shall be at least 64 pixels high. | Unit Test | REQ-CamSim-004 |
 | REQ-CamSim-023 | The stamp shall equal the leader's block ID modulo 10^9 and its timestamp in whole milliseconds. | Unit Test, Integration Test | REQ-CamSim-004 |
-| REQ-CamSim-024 | Image pixels shall depend only on the Table 5 values. | Unit Test | REQ-CamSim-003, REQ-CamSim-004 |
+| REQ-CamSim-024 | Image pixels of the `default` scene shall depend only on the Table 5 values. | Unit Test | REQ-CamSim-003, REQ-CamSim-004 |
 | REQ-CamSim-025 | Given Table 5 values as arguments, the program shall write that image, or exit nonzero if the file cannot be written. | Unit Test | REQ-CamSim-003, REQ-CamSim-004 |
 | REQ-CamSim-026 | The simulator shall log each received message with a Table 6 verdict. | Unit Test, Integration Test | REQ-CamSim-001 |
 | REQ-CamSim-027 | A failed log write shall end the process with a nonzero exit status. | Unit Test | REQ-CamSim-001 |
@@ -61,6 +61,16 @@ the simulator is built and tested against.
 | REQ-CamSim-042 | After a stream reset and the next acknowledgement, no earlier acquisition's record shall be sent. | Unit Test | REQ-CamSim-001 |
 | REQ-CamSim-043 | The mascot's horizontal place shall follow the leader timestamp: left to right once per 10 s, then again from the left. | Unit Test | REQ-CamSim-004 |
 | REQ-CamSim-044 | The mascot's vertical place shall go one step down per block ID, below the stamp box, and return to the top after 16 steps. | Unit Test | REQ-CamSim-004 |
+| REQ-CamSim-045 | The simulator shall serve `BayerRG12p` and `BayerRG16` images at the width, height and offsets written to it, 12-bit samples laid out as in Table 10. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-046 | `AdcBitDepth`, `LUTEnable`, `TestPattern` and the other features of Table 11 shall be readable and writable, with the reference camera's power-up values. | Unit Test | REQ-CamSim-006 |
+| REQ-CamSim-047 | With `ChunkModeActive` on, each payload shall end with the chunks of Table 12 that are enabled, and `PayloadSize` shall include them. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-048 | The exposure time and gain chunks of an image shall hold the values applied to that image. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-049 | An `ExposureTime` or `Gain` written during acquisition shall apply from the second image that starts after the write's acknowledgement. | Unit Test, Integration Test | REQ-CamSim-001 |
+| REQ-CamSim-050 | In the scenes of Table 13 other than `default`, each sample shall be the scene's value for the exposure time and gain applied to the image, limited to 4095. | Unit Test, Integration Test | REQ-CamSim-003 |
+| REQ-CamSim-051 | The scene shall be the one named in the scene file when an image starts; with no file or no readable name, `default`. | Unit Test | REQ-CamSim-003 |
+| REQ-CamSim-052 | The simulator shall log, per image, block ID, a hash of the bytes sent, exposure time and gain applied and scene; and each feature write with its time. | Unit Test, Integration Test | REQ-CamSim-026 |
+| REQ-CamSim-053 | With the frame log argument given, the simulator shall keep a copy of the bytes sent for each of the last images, up to the count given. | Unit Test | REQ-CamSim-026 |
+| REQ-CamSim-054 | `ExposureTime` shall report the reference camera's limits for the `AdcBitDepth` in force and refuse a value outside them. | Unit Test | REQ-CamSim-008 |
 
 Rows 001 to 004 are the top-level requirements, taken from the request for a camera
 simulator. Every other row refines one of them. `Unit Test` is a test of `### Unit-test list`;
@@ -191,6 +201,43 @@ and their clients on four hardware threads of a 1.9 GHz processor.
 | One instance | 5 frames/s |
 | Eleven instances together | slot N at 0.4 + 0.2·(N−1) frames/s, N = 1 to 11: 0.4 to 2.4 frames/s, 15.4 frames/s in total |
 
+### Table 10 — 12-bit sample layout
+
+| Format | Bytes | Samples |
+|---|---|---|
+| `BayerRG12p` | b0, b1, b2 for two samples of one row | p0 = b0 \| (b1 & 0x0F) << 8; p1 = (b1 >> 4) \| (b2 << 4) |
+| `BayerRG16` | little-endian 16-bit value | p × 16 + 4: the low four bits read 4 on the reference camera |
+
+### Table 11 — features of the linear raw set-up
+
+`AdcBitDepth`, `PixelFormat`, `GammaEnable`, `BalanceWhiteAuto`, `BalanceRatio` (red, blue), `LUTEnable`, `IspEnable`, `SharpeningEnable`, `ColorTransformationEnable`, `SaturationEnable`, `BlackLevel`, `ExposureAuto`, `GainAuto`, `Gain`, `ChunkModeActive`, `ChunkSelector`, `ChunkEnable`, `TestPattern`.
+
+### Table 12 — chunk data
+
+Each chunk is its data, then a 32-bit id, then a 32-bit data length, little-endian. Order after the image: image chunk id and length, the enabled chunks in the order below, CRC last.
+
+| Chunk | Id | Data | Enabled at power-up |
+|---|---|---|---|
+| Image | 0x00000001 | the image itself; only id and length follow it | yes |
+| `ExposureTime` | 0x05040008 | unsigned 32-bit, µs | no |
+| `Gain` | 0x05200009 | signed 32-bit, the `Gain` register value | no |
+| CRC | 0x07040002 | 32-bit CRC of the image | yes |
+
+With chunk mode on the leader payload type is 0x4001, and `PayloadSize` is the image size plus 20 bytes plus 12 for each of the two chunks enabled (36 708 044 for a full `BayerRG12p` image with both).
+
+### Table 13 — scenes
+
+E is the exposure time applied to the image in µs, g the gain factor 10^(gain dB / 20), b the black level sample value: 4095 × `BlackLevel` percent / 100, rounded (20 at 0.5 percent).
+
+| Scene name | Sample value, before the limit to 4095 | Depends on |
+|---|---|---|
+| `default` | the image of `### Image`: mascot, background and stamp | Table 5 only |
+| `ramp` | b + (i mod 4096 − b) × E × g / 10000, i the index of the sample in the image in row order; at E 10000 and gain 0 every value 0 to 4095 occurs | E, g, geometry |
+| `flat_<X>` | b + 3673.5 × E × g / X, rounded; X a whole number of µs from 1 to 30 000 000 | E, g |
+| `noise` | uniform random 12-bit samples from a generator seeded with slot and block ID | slot, block ID |
+
+A scene other than `default` is served in the 12-bit formats; in another format the simulator serves `default`.
+
 ## External References
 
 | Document | Identifier / Revision | Type | Governs |
@@ -299,7 +346,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 
 ### Stream behaviour
 
-- A frame is a 52-byte leader (`U3VL`, block ID, payload type 0x0001, timestamp, pixel format, size, offset), the payload, and a 32-byte trailer (`U3VT`, block ID, status, valid payload size, line count).
+- A frame is a 52-byte leader (`U3VL`, block ID, payload type 0x0001, or 0x4001 with chunk mode on, timestamp, pixel format, size, offset), the payload, and a 32-byte trailer (`U3VT`, block ID, status, valid payload size, line count).
 - The payload is split as the SIRM says: `count` transfers of the programmed size, then final transfer 1, then final transfer 2. No zero-length transfer is sent.
 - The first leader leaves 180 ms plus the exposure time after `AcquisitionStart`. An `AcquisitionStart` within 100 ms of the `AcquisitionStop` that ended an acquisition, with no stream disable or RESET in between, is acknowledged 60 ms later (240 ms): the reference camera's start-stop-ordering trace shows it. Later frames start one frame period apart, on the monotonic clock.
 - The block ID counts frames. It continues over stop and start while the stream stays enabled. It restarts at 0 when the stream is enabled again.
@@ -320,12 +367,23 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Glyphs are 5 by 7 dots in a 6 by 8 cell. A dot is a square of `k` pixels, `k` is the image width divided by 80, rounded down, kept between 10 and 32. A character is 7·k pixels high: 70 at least. The longest lines have 13 characters: 13 × 6 × 10 = 780 pixels wide and 3 × 8 × 10 = 240 high at `k` = 10. The box adds a margin of 8 pixels on each side: 796 by 256.
 - The stamp is drawn light on a dark box. In Bayer formats every pixel of a dot has the same value, so the characters survive without colour processing.
 - The image is drawn in sensor coordinates. `OffsetX` and `OffsetY` move the window over the mascot and background; the stamp stays at the window's top left. `ReverseX` and `ReverseY` mirror the background and mascot, not the stamp.
-- Pixel formats rendered: `BayerRG8`, `BayerRG16`, `BayerRG10p`, `BayerRG12p`, `Mono8`, `RGB8Packed`. Exposure, gain and the other analog features change no pixel.
+- Pixel formats rendered: `BayerRG8`, `BayerRG16`, `BayerRG10p`, `BayerRG12p`, `Mono8`, `RGB8Packed`. In the `default` scene exposure, gain and the other analog features change no pixel; the other scenes are in `### Scenes, chunk data and exposure lag`.
 - Reading the stamp back: a checker finds the box, measures `k`, and matches each cell against the 5 by 7 font.
 - Computing an image again: take slot, `blockId`, `cameraTimestamp`, format and geometry from the product record, run `--render`, and compare the files.
 - Cost: the whole image is drawn into the one buffer when format or geometry changes. Each frame redraws only three rectangles: the mascot's old place (background restored by computing it), its new place, and the stamp box.
 - The mascot's sixteen vertical places are all below the stamp box. The box is 24·k + 16 pixels high and the mascot a quarter of the image height, so the mascot is whole when three quarters of the height is at least the box height. That holds for every image of 1920 by 1200 or larger (box at most 784 high). In a smaller image the mascot may be cut or covered by the stamp box. When the height is less than the box height plus the mascot's side, the top place is lowered to `H − S` and the sixteen places are one: such an image does not show the index by the mascot.
 - The time stamp reaches the pixels through the stamp text and the mascot's horizontal place, both in whole milliseconds. To compute an image again, `--timestamp-ns` takes the product's `cameraTimestamp`.
+
+### Scenes, chunk data and exposure lag
+
+- Exposure and gain applied: each image has an applied exposure time and gain. A write of `ExposureTime` or `Gain` acknowledged while acquiring is held with the count of images started since; it becomes the applied value of the second image that starts after the acknowledgement. Before `AcquisitionStart` a write applies to the first image.
+- The applied values go into the image's chunks (Table 12) and into the scene (Table 13). The `ExposureTime` register reads the value written, rounded as the reference camera rounds it; the chunk holds the applied value.
+- `ExposureTime` limits follow `AdcBitDepth`: 23 to 30 000 010 µs at 12 bits, 16 to 30 000 003 µs at 8 bits; a value outside is refused with the status of Table 3.
+- Scene file: startup argument `--scene-file <path>`. The file holds one scene name on one line of at most 32 characters. It is read when each image starts, with one bounded read; an unknown name, an empty file or no file gives `default`. The scene of an image is in its log line.
+- The frame period does not depend on the scene. `noise` and `ramp` draw the whole image for each frame; `flat` fills it when the applied values change. The load of Table 9 holds for `default`.
+- Frame log: startup argument `--frame-log <directory> <count>`. The bytes sent for an image (leader, payload, trailer) are written to one file per block ID; the oldest is replaced when `count` files exist. The memory for one image copy is taken at startup.
+- Log lines added: `IMAGE <block id> <sha256 of the bytes sent> <exposure µs> <gain register> <scene>` per image and `WRITE <feature> <value> <device time ns>` per accepted feature write.
+- The simulator still imitates no faulty camera: a chunk is absent only when its `ChunkEnable` is off.
 
 ### Message log
 
@@ -440,6 +498,16 @@ talk to it over its socket.
 | ProcessFiveHz | One instance, full-size BayerRG8, 5 frames/s for 60 s: every block ID arrives, overflow count 0. | REQ-CamSim-039 |
 | ProcessElevenInstances | Eleven instances at the Table 9 load for 60 s, each frame asked for by a software trigger at the slot's rate: every block ID arrives, overflow counts 0. | REQ-CamSim-040 |
 | ProcessSigterm | SIGTERM removes the socket and ends the process with status 0 within 1 s. | REQ-CamSim-032 |
+| TwelveBitLayout | `BayerRG12p` and `BayerRG16` images of a known sample set unpack by Table 10 to that set, at three sizes and with offsets. | REQ-CamSim-045 |
+| SetUpFeatures | Each Table 11 feature reads its power-up value, takes a write and reads it back. | REQ-CamSim-046 |
+| ChunkPayload | With chunk mode on and each combination of the two enables, the payload ends with the Table 12 chunks, `PayloadSize` and the trailer's valid size include them, and the leader type is 0x4001; with chunk mode off none is sent. | REQ-CamSim-047 |
+| ChunkValues | Chunks of successive images hold the applied exposure and gain. | REQ-CamSim-048 |
+| ExposureLag | An `ExposureTime` written between images n and n + 1 is in the chunk and the samples of image n + 2 and not of n + 1; the same for `Gain`; a write before `AcquisitionStart` is in image 0. | REQ-CamSim-049 |
+| SceneValues | `ramp`, each of three `flat_<X>` and `noise` give the Table 13 samples at two exposures and two gains, limited to 4095; `flat_<X>` at exposure X gives 20 + 3673.5 rounded. | REQ-CamSim-050 |
+| SceneFile | The scene follows the file at the next image; no file, an empty file and an unknown name give `default`; a scene in an 8-bit format gives `default`. | REQ-CamSim-051 |
+| ImageLog | Each image has one `IMAGE` line whose hash equals that of the bytes the client received, with exposure, gain and scene; each feature write has one `WRITE` line. | REQ-CamSim-052 |
+| FrameLog | With `--frame-log` and count 3, after five images the files of the last three exist and equal the bytes received. | REQ-CamSim-053 |
+| ExposureLimits | `ExposureTime` at each limit is taken and one step outside refused, at both `AdcBitDepth` values. | REQ-CamSim-054 |
 | AcquisitionModes | `SingleFrame` sends one frame, `MultiFrame` `AcquisitionFrameCount` frames, then the acquisition ends. | REQ-CamSim-001 |
 | QueueDrops | With nine frames waiting a further frame is dropped: a block ID gap and one more in `TransferQueueOverflowCount`. | REQ-CamSim-001 |
 | ReferenceImages | The image of each slot at 1920 by 1200 RGB8Packed has the stored checksum. | REQ-CamSim-003 |
