@@ -283,12 +283,12 @@ module Blackfly {
       format "Exposure write of {} us failed: {}, GenCP status {x}"
 
     @ The power-on request of a capture start was not answered with OP_OK; the wait for the camera goes on
-    event PowerOnRefused(
+    event PowerOnRequestFailed(
       status: Drv.GpioStatus @< Status the power-on port returned
     ) severity warning high id 27 \
-      format "Power-on request refused: {}"
+      format "Power-on request not answered with OP_OK: {}"
 
-    @ The camera did not answer at a capture start with AUTO_POWER on: the start looks for it again
+    @ First failed try of a capture start with AUTO_POWER on and a wait above 0: the start looks for the camera again
     event CameraPowerWait(
       sequence: U32 @< Capture sequence number
       waitS: U32    @< Longest time the start looks for the camera, seconds
@@ -386,7 +386,7 @@ module Blackfly {
     @ Value in use of parameter AE_HOLD
     telemetry AeHold: Fw.On id 30 update on change
 
-    @ Value of parameter AUTO_POWER the next capture start takes
+    @ Value in use of parameter AUTO_POWER: the one the next capture start takes
     telemetry AutoPower: Fw.On id 31 update on change
 
     @ Value in use of parameter POWER_ON_WAIT: the one the next capture start takes (s)

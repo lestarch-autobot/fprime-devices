@@ -31,13 +31,13 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-011 | A parameter whose feature the camera reports locked or unavailable shall be skipped with a `WARNING_LO` event and counted in `ParametersLocked`, the capture start continuing. | Unit Test | REQ-LDC-008, REQ-LDC-195 |
 | REQ-CamMgr-012 | A capture start request shall start image acquisition and report the slot capturing. | Unit Test, Integration Test | REQ-LDC-001, REQ-LDC-015, REQ-LDC-017 |
 | REQ-CamMgr-013 | A capture stop request the camera acknowledges with success shall end acquisition and report the slot idle. | Unit Test, Integration Test | REQ-LDC-016, REQ-LDC-103 |
-| REQ-CamMgr-014 | A capture start request during capture shall be ignored with a `WARNING_LO` event. | Unit Test | REQ-LDC-015 |
+| REQ-CamMgr-014 | A capture start request during capture or during a capture start shall be ignored with a `WARNING_LO` event; it shall make no call of `powerOnOut` and leave a running start, and its search for the camera (REQ-CamMgr-096), unchanged. | Unit Test | REQ-LDC-015, REQ-LDC-229 |
 | REQ-CamMgr-015 | A capture stop request while not capturing shall leave the slot state unchanged. | Unit Test | REQ-LDC-016, REQ-LDC-026 |
 | REQ-CamMgr-016 | The component shall report its slot state, idle, capturing or faulted, at each change. | Unit Test, Integration Test | REQ-LDC-021 |
 | REQ-CamMgr-017 | A capture start not acknowledged with success within `ACK_TIMEOUT` shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-022 |
 | REQ-CamMgr-018 | A capturing slot shall become faulted, with a `WARNING_HI` event, between `IMAGE_TIMEOUT` and `IMAGE_TIMEOUT` plus two tick periods after its last image (stored, dropped or discarded) or, with none, its capturing report, each discarded scheduler tick (REQ-CamMgr-044) or refused arming message adding one period. | Unit Test, Integration Test | REQ-LDC-023 |
 | REQ-CamMgr-019 | A transport disconnect or read error during capture shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-024 |
-| REQ-CamMgr-020 | A camera that cannot be opened at capture start shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-026, REQ-LDC-112 |
+| REQ-CamMgr-020 | A camera that cannot be opened at capture start shall fault the slot with a `WARNING_HI` event, at the first failed open with `AUTO_POWER` off and as REQ-CamMgr-103 gives with it on. | Unit Test, Integration Test | REQ-LDC-026, REQ-LDC-112 |
 | REQ-CamMgr-021 | A faulted slot shall stay faulted until a capture start request, which tries the camera again. | Unit Test, Integration Test | REQ-LDC-026 |
 | REQ-CamMgr-022 | Each image received complete shall be handed to storage as one RAW data product. | Unit Test, Integration Test | REQ-LDC-001, REQ-LDC-033 |
 | REQ-CamMgr-023 | Each image product shall hold the camera's pixel bytes unchanged. | Unit Test, Integration Test | REQ-LDC-033, REQ-LDC-189 |
@@ -57,27 +57,27 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-037 | A stream transfer that is not the expected leader or trailer shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-003, REQ-LDC-027 |
 | REQ-CamMgr-038 | From startup until the first capture start request, the slot shall be idle and send the camera nothing. | Unit Test | REQ-LDC-017 |
 | REQ-CamMgr-039 | Each capture start shall first stop any acquisition the camera has running. | Unit Test | REQ-LDC-017 |
-| REQ-CamMgr-040 | A failed control exchange of a capture start, other than a parameter write or `AcquisitionStart`, shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-003, REQ-LDC-026 |
+| REQ-CamMgr-040 | A failed control exchange of a capture start, other than a parameter write, `AcquisitionStart` or an exchange tried again under REQ-CamMgr-096, shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-003, REQ-LDC-026 |
 | REQ-CamMgr-041 | A capture stop the camera does not acknowledge with success shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-016 |
 | REQ-CamMgr-042 | The component's code shall allocate no memory after startup configuration. | Inspection | request: "no allocation after initialization" |
 | REQ-CamMgr-043 | A capture stop request received while capturing shall be answered with an idle or faulted report within 1500 ms of receipt. | Integration Test, Unit Test | REQ-LDC-016, REQ-LDC-103 |
 | REQ-CamMgr-044 | A scheduler tick the component cannot accept shall be discarded, capture continuing. | Unit Test | REQ-LDC-023 |
 | REQ-CamMgr-045 | The wait for one control acknowledgement shall be the smaller of `ACK_TIMEOUT` and 1000 ms. | Unit Test | REQ-LDC-016, REQ-LDC-022 |
-| REQ-CamMgr-046 | A capture start request shall be answered with a capturing or faulted report within `START_BUDGET_MS` of transport waits. | Unit Test, Integration Test | REQ-LDC-017 |
+| REQ-CamMgr-046 | A capture start request shall be answered with a capturing or faulted report within `START_BUDGET_MS` of transport waits, counted with `AUTO_POWER` on from the first exchange the camera answers. | Unit Test, Integration Test | REQ-LDC-017 |
 | REQ-CamMgr-047 | A capture start whose image, by its read-back width, height and pixel format, exceeds the configured largest image shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-033, REQ-LDC-187 |
-| REQ-CamMgr-048 | A capture stop request during a capture start shall end the start and report the slot idle within 1500 ms of receipt. | Unit Test | REQ-LDC-016, REQ-LDC-103 |
-| REQ-CamMgr-049 | During a capture start, the component shall accept its next request within 1500 ms. | Unit Test, Integration Test | REQ-LDC-016, REQ-LDC-026 |
+| REQ-CamMgr-048 | A capture stop request during a capture start shall end the start and report the slot idle within 1500 ms of receipt. | Unit Test | REQ-LDC-016, REQ-LDC-103, REQ-LDC-229 |
+| REQ-CamMgr-049 | During a capture start, the component shall accept its next request within 1500 ms. | Unit Test, Integration Test | REQ-LDC-016, REQ-LDC-026, REQ-LDC-229 |
 | REQ-CamMgr-050 | With no camera present on its configured transport, the component shall complete startup configuration, leave the slot idle and raise no event. | Unit Test, Integration Test | REQ-LDC-112 |
 | REQ-CamMgr-051 | The component shall report the slot number, 0 to 11, given at startup configuration in its slot status, image notice and image metadata. | Unit Test, Integration Test | REQ-LDC-001 |
 | REQ-CamMgr-052 | REQ-CamMgr-018 shall hold at every tick period given at startup configuration. | Unit Test | REQ-LDC-023 |
 | REQ-CamMgr-053 | With the queue size of section 3.5, scheduler ticks at the configured period shall not cause a capture request or image buffer to be refused while the component services no input for up to 1500 ms. | Unit Test | REQ-LDC-016, REQ-LDC-103 |
 | REQ-CamMgr-054 | A capture start shall make the same exchanges and end within one tick period of the same time at every configured tick period. | Unit Test | REQ-LDC-017 |
-| REQ-CamMgr-055 | An open of the transport whose result the component has not received when its wait of `OPEN_WAIT_MAX_MS` ends shall fault the slot with a `WARNING_HI` event. | Unit Test, Integration Test | REQ-LDC-026, REQ-LDC-112 |
+| REQ-CamMgr-055 | An open of the transport whose result the component has not received when its wait of `OPEN_WAIT_MAX_MS` ends shall count as a failed open (REQ-CamMgr-020). | Unit Test, Integration Test | REQ-LDC-026, REQ-LDC-112 |
 | REQ-CamMgr-056 | Each capture start shall write the features of the Linear raw set-up table in that table's order, each parameter row at its parameter value, before every other parameter. | Unit Test, Integration Test | REQ-LDC-188 |
 | REQ-CamMgr-057 | Each capture start shall write the fixed rows of the Linear raw set-up table at the values of that table. | Unit Test, Integration Test | REQ-LDC-184, REQ-LDC-188 |
 | REQ-CamMgr-058 | A fixed row of the Linear raw set-up table that the camera reports unavailable, or does not acknowledge with success, shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-195 |
 | REQ-CamMgr-059 | The exposure time and the gain of each image shall be read from the chunk data of that image. | Unit Test, Integration Test | REQ-LDC-184 |
-| REQ-CamMgr-060 | The pixel record of each image product shall hold width × height samples of the stored pixel format and no other byte. | Unit Test, Integration Test | REQ-LDC-033 |
+| REQ-CamMgr-060 | The pixel record of each image product shall hold width × height samples of the read-back pixel format and no other byte. | Unit Test, Integration Test | REQ-LDC-033 |
 | REQ-CamMgr-067 | With `SOFTWARE_AE` on at a capture start, each image product of the sequence shall record its measured value. | Unit Test, Integration Test | REQ-LDC-200 |
 | REQ-CamMgr-068 | With `SOFTWARE_AE` on, a capture start shall write Off to `ExposureAuto` and `GainAuto` in place of the values of `EXPOSURE_AUTO` and `GAIN_AUTO`. | Unit Test | REQ-LDC-206 |
 | REQ-CamMgr-069 | With `SOFTWARE_AE` on, a capture start whose read-back pixel format is not a 12-bit format shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-206 |
@@ -98,23 +98,26 @@ The camera it accepts is identified in section 3.9.
 | REQ-CamMgr-084 | Telemetry shall report the measured value, the action, the limited flag and the exposure time last written by software auto-exposure. | Unit Test, Integration Test | REQ-LDC-213 |
 | REQ-CamMgr-085 | An exposure write of software auto-exposure shall leave the `ExposureTime` read-back channel unchanged. | Unit Test | REQ-LDC-213 |
 | REQ-CamMgr-086 | With `FRAME_RATE` 10, `SOFTWARE_AE` off and an exposure time of at most 10 ms, a USB3 slot given a buffer for every image shall hand to storage every 5320 × 4600 BayerRG12p image the camera sends in 60 s: at least 570 products, block IDs continuous, `ImagesDropped`, `ImagesDiscarded` and `CameraFramesMissed` unchanged. | Integration Test | REQ-LDC-183 |
-| REQ-CamMgr-087 | Telemetry shall report the value in use of each Software auto-exposure table parameter, and the values of `AUTO_POWER` and `POWER_ON_WAIT` the next capture start takes. | Unit Test | REQ-LDC-210, REQ-LDC-228, REQ-LDC-229 |
+| REQ-CamMgr-087 | Telemetry shall report the value in use of each Software auto-exposure table parameter, of `AUTO_POWER` and of `POWER_ON_WAIT`. | Unit Test | REQ-LDC-210, REQ-LDC-228, REQ-LDC-229 |
 | REQ-CamMgr-088 | The 12-bit value of a sample shall be, for BayerRG12p, p0 = b0 \| (b1 & 0x0F) << 8 and p1 = (b1 >> 4) \| (b2 << 4) of each byte triple of a row, and for BayerRG16 the little-endian 16-bit value divided by 16, rounded down. | Unit Test | REQ-LDC-201 |
 | REQ-CamMgr-089 | A capture start whose read-back `PayloadSize` is below the image bytes or exceeds them by more than `CHUNK_BYTES_MAX` shall fault the slot with a `WARNING_HI` event. | Unit Test | REQ-LDC-184, REQ-LDC-027 |
 | REQ-CamMgr-090 | With `SOFTWARE_AE` off at a capture start, no exposure time shall be written during capture and each product shall record action `OFF` and measured value 0. | Unit Test, Integration Test | REQ-LDC-200 |
 | REQ-CamMgr-091 | At startup, loaded Software auto-exposure table values that are in range as a set shall all be taken. | Unit Test | REQ-LDC-210 |
 | REQ-CamMgr-092 | Telemetry shall report the chunk exposure time of the last image handed to storage. | Unit Test | REQ-LDC-213, REQ-LDC-184 |
 | REQ-CamMgr-093 | After a failed exposure write of software auto-exposure, no exposure time shall be written for the next `AE_WRITE_RETRY_IMAGES` images, each still measured, and the image after those shall be written as REQ-CamMgr-072 to 076 give. | Unit Test | REQ-LDC-211 |
-| REQ-CamMgr-094 | With `AUTO_POWER` on, each capture start shall call `powerOnOut` once with `HIGH`, before it first opens the transport; with `AUTO_POWER` off a capture start shall make no call of `powerOnOut`. | Unit Test | REQ-LDC-228, REQ-LDC-231 |
+| REQ-CamMgr-094 | With `AUTO_POWER` on and `powerOnOut` connected, each capture start shall call `powerOnOut` once with `HIGH`, before its first transport call; with `AUTO_POWER` off a capture start shall make no call of `powerOnOut`. | Unit Test | REQ-LDC-228, REQ-LDC-231 |
 | REQ-CamMgr-095 | The component shall make no call of `powerOnOut` with `LOW`. | Unit Test | REQ-LDC-228 |
-| REQ-CamMgr-096 | With `AUTO_POWER` on, a capture start whose camera cannot be opened, or does not answer the identity read, shall try again every `POWER_RETRY_MS` until the camera answers or the `POWER_ON_WAIT` seconds in use have passed since the capture start request, and shall then go on as any capture start or fault the slot as REQ-CamMgr-020 gives. | Unit Test, Integration Test | REQ-LDC-229 |
+| REQ-CamMgr-096 | With `AUTO_POWER` on, a capture start whose camera cannot be opened, or has answered no control exchange of that start (the transport open from an earlier capture or not) when one ends without an acknowledgement, shall close the transport and try again from the open, two tries beginning at least `POWER_RETRY_MS` apart and the next beginning no later than one tick period after the later of that time and the end of the failed try, until the camera answers or the `POWER_ON_WAIT` in use at the capture start request has passed since that request. | Unit Test, Integration Test | REQ-LDC-229 |
 | REQ-CamMgr-097 | A `powerOnOut` call that returns a status other than `OP_OK` shall raise a `WARNING_HI` event, the capture start going on as REQ-CamMgr-096 gives. | Unit Test | REQ-LDC-229 |
-| REQ-CamMgr-098 | A capture stop request received while a capture start looks for its camera shall be answered with an idle report within 1500 ms of receipt. | Unit Test, Integration Test | REQ-LDC-229 |
-| REQ-CamMgr-099 | While a capture start looks for its camera, no try shall keep the component thread longer than `OPEN_WAIT_MAX_MS`, and requests, pings and ticks shall be handled between two tries. | Unit Test | REQ-LDC-229 |
-| REQ-CamMgr-101 | A `POWER_ON_WAIT` value above 60 shall be ignored with a `WARNING_LO` event, the value in use staying. | Unit Test | REQ-LDC-229 |
-| REQ-CamMgr-100 | With `AUTO_POWER` off, a capture start whose camera cannot be opened shall fault the slot after one try. | Unit Test | REQ-LDC-229, REQ-LDC-112 |
+| REQ-CamMgr-098 | A capture stop request received while a capture start looks for its camera shall end the search and be answered with an idle report within 1500 ms of receipt. | Unit Test | REQ-LDC-229 |
+| REQ-CamMgr-099 | While a capture start looks for its camera, the component shall answer a ping and accept its next request within 1500 ms. | Unit Test | REQ-LDC-229 |
+| REQ-CamMgr-100 | With `AUTO_POWER` off, a capture start whose camera cannot be opened shall fault the slot after one try. | Unit Test | REQ-LDC-228, REQ-LDC-112 |
+| REQ-CamMgr-101 | A `POWER_ON_WAIT` value above 60 shall be rejected with a `WARNING_LO` event, the value in use staying; at startup the default shall be in use. | Unit Test | REQ-LDC-229 |
+| REQ-CamMgr-102 | With `powerOnOut` not connected, a capture start with `AUTO_POWER` on shall make no call of it and shall look for the camera as REQ-CamMgr-096 gives. | Unit Test | REQ-LDC-228 |
+| REQ-CamMgr-103 | A capture start that looks for its camera (REQ-CamMgr-096) shall, when a try has failed and `POWER_ON_WAIT` has passed, fault the slot with the `WARNING_HI` event of the last failed try, no later than `POWER_ON_WAIT` plus 2100 ms plus one tick period after the capture start request; when the camera answers it shall go on as any capture start. | Unit Test, Integration Test | REQ-LDC-229, REQ-LDC-112 |
+| REQ-CamMgr-104 | A `POWER_ON_WAIT` or `AUTO_POWER` value set during a capture start shall act from the next capture start. | Unit Test | REQ-LDC-229 |
 
-`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS`, `AE_ACK_WAIT_MAX_MS`, `AE_WRITE_RETRY_IMAGES` and `CHUNK_BYTES_MAX` also. The Exposure limits table is in 3.14. REQ-CamMgr-081 waits 100 ms at most, not the whole `ACK_TIMEOUT`: the wait is made on the component thread during capture, and with a longer one a capture stop would not be answered within the 1500 ms of REQ-CamMgr-043. `EXPOSURE_TIME` has a default, so REQ-CamMgr-006 writes the exposure of the first image at every start. No row has an identifier from 061 to 066. `POWER_RETRY_MS` has its value in section 3.5. The entry to SAFING reaches the component as a capture stop request (REQ-CamMgr-098). The Linear raw set-up table is in 3.7, the Software auto-exposure table in 5.2. The 12-bit formats are BayerRG12p and BayerRG16.
+`Integration Test` is a test of section 9: a component test of this component or a system test of the deployment's plan. `Unit Test` is a test of section 8. `CONTROL_TRACE_CAPACITY` and `START_BUDGET_MS` have their values in section 3.5. `OPEN_WAIT_MAX_MS`, `AE_ACK_WAIT_MAX_MS`, `AE_WRITE_RETRY_IMAGES` and `CHUNK_BYTES_MAX` also. The Exposure limits table is in 3.14. REQ-CamMgr-081 waits 100 ms at most, not the whole `ACK_TIMEOUT`: the wait is made on the component thread during capture, and with a longer one a capture stop would not be answered within the 1500 ms of REQ-CamMgr-043. `EXPOSURE_TIME` has a default, so REQ-CamMgr-006 writes the exposure of the first image at every start. No row has an identifier from 061 to 066. `POWER_RETRY_MS` has its value in section 3.5. The entry to SAFING ends a search for the camera only through a capture stop request (REQ-CamMgr-098): the sender must send it to a slot whose start it has requested, whatever state the slot reports. "Rejected" in REQ-CamMgr-101 is the treatment of every slot parameter out of range (REQ-CamMgr-078, section 7 "Ignored slot parameter value"). The 2100 ms of REQ-CamMgr-103 is the longest try: an open of `OPEN_WAIT_MAX_MS`, one control write of 100 ms and one acknowledgement wait of 1000 ms. The Linear raw set-up table is in 3.7, the Software auto-exposure table in 5.2. The 12-bit formats are BayerRG12p and BayerRG16.
 
 ### External References
 
@@ -210,7 +213,7 @@ A full queue drops a tick, a ping and a drop report (the count stays with the re
 | `m_state` | `IDLE`, `CAPTURING`, `FAULTED` | slot state |
 | `m_sequence` | U32 | sequence number of the current or last capture |
 | `m_imageIndex` | U32 | index of the next product in the sequence |
-| `m_start` | active flag, step, position in the step, waits used; auto power of this start, time of the request, time of the last try | capture start in progress; the slot state stays `IDLE` or `FAULTED` until it ends |
+| `m_start` | active flag, step, position in the step, waits used; auto power and wait of this start, time of the request, time the last try began, camera-answered flag, retry-sent flag | capture start in progress; the slot state stays `IDLE` or `FAULTED` until it ends |
 | `m_ticksSinceImage` | U32 | ticks since the `ARM` step or the last frame |
 | `m_armed` | bool | image timeout armed: set by the `ARM` step, cleared at every capture start, stop and fault |
 | `m_bufferRequested` | bool | an image buffer request is unanswered |
@@ -278,7 +281,7 @@ Queue size, stack size and priority are set by the deployment. The queue must ho
 
 ### 3.6 Port Handlers
 
-**`captureIn`, start.** Admitted when the state is `IDLE` or `FAULTED` and no start is running; otherwise it raises `CaptureStartIgnored`. It empties the control trace, marks the start running, notes the time of the request and the `AUTO_POWER` and `POWER_ON_WAIT` values of the start (after the parameter check below), and sends `startStep` to itself.
+**`captureIn`, start.** Admitted when the state is `IDLE` or `FAULTED` and no start is running; otherwise it raises `CaptureStartIgnored` and does nothing else: no call of `powerOnOut`, the running start and its times unchanged. It empties the control trace, marks the start running, notes the time of the request and the `AUTO_POWER` and `POWER_ON_WAIT` values of the start (after the parameter check below), and sends `startStep` to itself.
 
 **`startStep`.** Runs the capture start steps of 3.7 in order, one slice per message: exchanges are made until the slice has used `START_SLICE_MS` of acknowledgement waits, or `START_SLICE_MS` of time by the clock (which counts control writes too), or the start ends, then the handler sends `startStep` to itself again. One message therefore keeps the thread for at most `START_SLICE_MS` plus one control write and one acknowledgement wait (1350 ms), and requests, pings and ticks are served between slices. The first failure closes the transport, raises that step's event and reports `FAULTED`; success reports `CAPTURING` with `CaptureStarted` and sends one more `startStep` message, the `ARM` step of 3.7. The start counts as running until `ARM` is handled, so an `ARM` message refused by a full queue is sent again by the next tick (3.3); a stop or a fault before `ARM` ends the start, and the late `ARM` is ignored. A message whose sequence is not the running start's is ignored.
 
@@ -306,9 +309,9 @@ Queue size, stack size and priority are set by the deployment. The queue must ho
 
 | Step | Exchanges | Failure event |
 |---|---|---|
-| `POWER` | with `AUTO_POWER` on in this start and `powerOnOut` connected: one call of `powerOnOut` with `HIGH`; a status other than `OP_OK` raises `PowerOnRefused` and the start goes on. No exchange with the camera | - |
+| `POWER` | with `AUTO_POWER` on in this start and `powerOnOut` connected: one call of `powerOnOut` with `HIGH`; a status other than `OP_OK` raises `PowerOnRequestFailed` and the start goes on. No exchange with the camera | - |
 | `OPEN` | open the transport, when it is not open; the call is made by the reader task and awaited for at most `OPEN_WAIT_MAX_MS` (3.2). With auto power on in this start a failure is tried again as the Power-on wait table gives | `CameraOpenFailed` |
-| `BOOTSTRAP` | read the Camera identity registers one at a time, when the transport was just opened. With auto power on in this start a read that ends as `TIMEOUT` or `DISCONNECTED` closes the transport and is tried again from `OPEN` as the Power-on wait table gives | `CameraIdentityMismatch`, `ControlFailed` |
+| `BOOTSTRAP` | read the Camera identity registers one at a time, when the transport was just opened. With auto power on in this start, a read that ends without an acknowledgement before the camera has answered is tried again as the Power-on wait table gives | `CameraIdentityMismatch`, `ControlFailed` |
 | `RESET` | write `AcquisitionStop`, clear the stream enable bit, `streamReset()`, `streamRecover()` (made by the reader task and awaited for at most `OPEN_WAIT_MAX_MS`; alone in its slice) | `ControlFailed` |
 | `FIXED` | write `AcquisitionMode` Continuous, `TransferControlMode` Basic | `ControlFailed` |
 | `PARAMETERS` | the rows of the Linear raw set-up table in order, then every other parameter that holds a value in Parameters table order: read the feature's flag register, then write the value unless locked or unavailable; limit pairs as below. A fixed row is written whatever the flag register says of locking; unavailable, it fails the step | `ParameterRefused`, `FixedFeatureUnavailable` |
@@ -332,19 +335,21 @@ Linear raw set-up (write order of the `PARAMETERS` step; the parameters keep the
 | 9 | `ChunkModeActive`; `ChunkSelector` ExposureTime, `ChunkEnable`; `ChunkSelector` Gain, `ChunkEnable` | on | fixed |
 | 10 | `TestPattern` | `TEST_PATTERN`, default Off | parameter |
 
-Power-on wait (steps `OPEN` and `BOOTSTRAP` of a start with auto power on; `AUTO_POWER` and `POWER_ON_WAIT` are the values held when the start request is admitted):
+Power-on wait (a start with auto power on, until the camera has answered one control exchange of the start: steps `OPEN`, `BOOTSTRAP` and, with the transport open from an earlier capture, the first write of `RESET`; `AUTO_POWER` and `POWER_ON_WAIT` are the values held when the start request is admitted):
 
 | Moment | Behaviour |
 |---|---|
-| A try fails: the open fails or is not answered in `OPEN_WAIT_MAX_MS`, or an identity read ends as `TIMEOUT` or `DISCONNECTED` | the transport is closed (by the reader, when the open was not answered: 3.2); at the first failure of the start `CameraPowerWait` is raised; the start stays running at step `OPEN` and no `startStep` message is sent |
-| Tick with the start running, at least `POWER_RETRY_MS` after the last try began, less than `POWER_ON_WAIT` seconds after the request | `schedIn` sends `startStep`: the next try |
-| Tick `POWER_ON_WAIT` seconds or more after the request, the last try having failed | no further try: the slot faults with the event of the last failed try (`CameraOpenFailed`, or `ControlFailed` of the identity read), as a start with auto power off does at its first failure |
-| A try succeeds | the start goes on with `RESET`; `START_BUDGET_MS` counts the transport waits from here |
+| A try fails: the open fails or is not answered in `OPEN_WAIT_MAX_MS`, or a control exchange ends without an acknowledgement (`TIMEOUT`, `DISCONNECTED` or a transport error) and the camera has acknowledged none in this start | the transport is closed (by the reader, when the open was not answered: 3.2), so the next try opens it and reads the identity; with the wait of the start above 0, `CameraPowerWait` is raised at the first failure; the start stays running at step `OPEN`, the retry-sent flag is cleared and no `startStep` message is sent. With the wait 0, or `POWER_ON_WAIT` already passed, the slot faults in the same handler |
+| Tick with the start waiting for its next try, at least `POWER_RETRY_MS` after the last try began, less than `POWER_ON_WAIT` seconds after the request | `schedIn` sends `startStep` and sets the retry-sent flag: the next try. A tick with the flag set sends nothing, so at most one `startStep` is in the queue however many ticks queued behind a try |
+| Tick `POWER_ON_WAIT` seconds or more after the request, the start waiting for its next try | no further try: the slot faults with the event of the last failed try (`CameraOpenFailed`, or `ControlFailed` of the exchange), as a start with auto power off does at its first failure |
+| The camera acknowledges an exchange | the camera-answered flag is set and the start goes on as any start; `START_BUDGET_MS` counts the transport waits from here |
 | Capture stop request | as for any running start (3.6): the start ends, `CaptureStartAbandoned`, report `IDLE`; no call of `powerOnOut` |
-| `CameraIdentityMismatch`, or any failure after `BOOTSTRAP` | faults the slot at once: the camera has answered |
+| `CameraIdentityMismatch`, an acknowledgement with an error status, or any failure after the camera has answered | faults the slot at once |
+| Capture start request | `CaptureStartIgnored`; nothing else (3.6) |
 
-- Times are read from the clock, not counted in ticks, so a dropped tick does not lengthen the wait. The fault comes at most one try (`OPEN_WAIT_MAX_MS`) and one tick period after `POWER_ON_WAIT` has passed.
-- `POWER_ON_WAIT` 0 gives one try.
+- Times are read from the monotonic clock (`Os::RawTime`), not from the time port and not counted in ticks: a dropped tick or a change of the system time does not change the wait. The fault comes at most one try and one tick period after `POWER_ON_WAIT` has passed; a try is at most 2100 ms over two handlers (an open of `OPEN_WAIT_MAX_MS`, then one control write of 100 ms and one acknowledgement wait of 1000 ms), and no handler of a try is longer than a start slice (3.10).
+- The next try begins at the first tick handled `POWER_RETRY_MS` or more after the last try began: the tries are not closer than `POWER_RETRY_MS` and their spacing follows the tick period and the length of the failed try.
+- `POWER_ON_WAIT` 0 gives one try and no `CameraPowerWait`.
 - The wait is made whether or not the power-on call changed anything: at a capture on boot the line was switched on moments before.
 - The slot state stays `IDLE` or `FAULTED` during the wait, as during any start; each instance waits on its own thread and delays no other slot.
 - With `powerOnOut` not connected the `POWER` step makes no call and the wait is the same.
@@ -409,7 +414,7 @@ Budgets. Each is measured by component test `CM-3` (section 9) and reported; the
 | Register table | constant data, shared by all slots; size measured at build | 142 features and their enumeration entries |
 | Message queue | at least 32 messages at a 100 ms tick (3.5, 3.12) | ticks that arrive while the thread is busy, and the messages of 3.12; ticks and pings are dropped when full |
 | Tasks | 2: component, stream reader | — |
-| Capture start time | at most `START_BUDGET_MS` (10 s) of waits; `AcquisitionStart` alone takes 163 to 225 ms | REQ-CamMgr-046 |
+| Capture start time | at most `START_BUDGET_MS` (10 s) of waits, with `AUTO_POWER` on counted from the camera's first answer, after at most `POWER_ON_WAIT` plus 2100 ms plus one tick period; `AcquisitionStart` alone takes 163 to 225 ms | REQ-CamMgr-046 |
 | Longest time the component thread is busy | 1350 ms in a start slice (250 ms slice, then one more write of at most 100 ms and one acknowledgement wait of at most 1000 ms), 1400 ms in a stop; an open of the transport is a slice of its own of at most `OPEN_WAIT_MAX_MS` (1000 ms), and the clear-halt of the `RESET` step is a slice of its own of at most `OPEN_WAIT_MAX_MS`: the slice before it ends after the step's second write and `streamReset()` (at most `STREAM_RESET_MAX_MS` more, 1450 ms in all). The sums are checked at compile time against `BUSY_MAX_MS`. Every term is a limit the component enforces, on both transports, so the 1500 ms of REQ-CamMgr-049 is a bound of the design; unit tests show it with a transport stand-in that does not return from the call, and CM-3 on a camera | health ping budget: at most two pings of a 1 s cycle are late |
 | Open of a fitted camera | not measured: the open reads the serial string of each `1e10:4000` device until it finds its own and makes three claims, against `OPEN_WAIT_MAX_MS` of 1000 ms. CM-3 records the open of the fitted camera with every bench camera on the bus and passes under 500 ms; twelve opens at one capture start are shown by system test L2-1, not by CM-3 | a slot whose open takes longer is faulted with `TIMEOUT` at every start |
 | Tick load at 100 ms | per tick and slot at most 6 channel writes (`ImagesStored`, `ImagesDropped`, `ImagesDiscarded`, `CameraFramesMissed`, `State`, `Sequence`; the others change at a capture start only): at most 60 channel writes per second per slot and 720 for twelve slots, against 6 and 60 at the earlier 1 s tick and ten slots. An estimate from the channel list, not a measurement; CM-3 records the processor time of a slot ticked at 100 ms and the system plan measures twelve | writes of changed channels only |
@@ -450,7 +455,7 @@ The component has no parameter or command that marks a slot unfitted: the enable
 
 ### 3.12 Tick period
 
-`schedIn` does four things, and only the first counts ticks:
+`schedIn` does five things, and only the first counts ticks:
 
 | Use of the tick | Time kept when the period changes |
 |---|---|
@@ -458,8 +463,9 @@ The component has no parameter or command that marks a slot unfitted: the enable
 | Buffer request after a refusal | repeated at the next tick: after at most one period (REQ-CamMgr-029) |
 | `startStep` message lost to a full queue | sent again at the next tick: after at most one period |
 | Telemetry, drop report | written at each tick when changed |
+| Next try of the Power-on wait, and its expiry | sent at the first tick `POWER_RETRY_MS` or more after the last try began; times from the monotonic clock, so the wait keeps its length and a try or the fault comes at most one period late (3.7) |
 
-The steps of a capture start and of a capture stop are not counted in ticks, and no step waits for a tick (REQ-CamMgr-054): their waits are transport waits and clock time in milliseconds (`START_BUDGET_MS`, `START_SLICE_MS`, `ACK_WAIT_MAX_MS`, `OPEN_WAIT_MAX_MS`, `STOP_MAX_MS`, the wait of REQ-CamMgr-045), so they do not change with the tick period. `ACK_TIMEOUT` is not counted in ticks either.
+The steps of a capture start and of a capture stop are not counted in ticks, and no step waits for a tick (REQ-CamMgr-054), but the next try of the Power-on wait (3.7): their waits are transport waits and clock time in milliseconds (`START_BUDGET_MS`, `START_SLICE_MS`, `ACK_WAIT_MAX_MS`, `OPEN_WAIT_MAX_MS`, `STOP_MAX_MS`, the wait of REQ-CamMgr-045), so they do not change with the tick period. `ACK_TIMEOUT` is not counted in ticks either.
 
 At a period of 100 ms the component thread can be busy for longer than a period: up to 1350 ms in a start slice and 1400 ms in a stop, and never more than 1500 ms, each term being a wait the component limits (3.10, REQ-CamMgr-049). Ticks arrive meanwhile and wait in the queue; `drop` reserves no place, so a tick is dropped only when the whole queue is full. The queue must keep room for the messages whose port asserts when the queue is full:
 
@@ -493,7 +499,7 @@ Payload of one image with chunk data on (little-endian; each chunk is its data, 
 - The frame is discarded with reason `CHUNK_DATA` when the walk leaves the chunk bytes, a length is not that of its chunk, the image chunk length is not the image bytes, or the exposure time or gain chunk is absent.
 - Leader payload type and trailer valid payload size are those of a payload with chunk data; a frame without is discarded by the existing size check.
 
-Stored pixel data:
+Pixel data:
 
 | Camera format | Image bytes (width W, height H) | Stored |
 |---|---|---|
@@ -598,7 +604,7 @@ Image metadata (`Blackfly.ImageInfo`):
 | `blackLevel` | `F64` | camera `BlackLevel` read back at capture start, percent |
 | `aeBlack` | `F32` | `AE_BLACK` in use when the image was handled |
 
-The fields are appended to the record in this order; the earlier fields keep their place. A reader of the product must use this record definition. A product of the earlier definition has a shorter `Info` record; a reader tells the two by the record's size in the container.
+The fields are appended to the record in this order; the earlier fields keep their place. A reader of the product must use this record definition. A product of the earlier definition has a shorter `Info` record; a reader tells the two by the record's size in the container. No product was written with a record that held `storedBitDepth` and `tableCrc`.
 
 `Pixels` holds the image bytes as received, in the camera's pixel format.
 
@@ -736,7 +742,7 @@ Types, units and enumeration entries are those of the register table generated f
 | `AeExposureWritten` | `F64` | exposure time last written by software auto-exposure, µs; 0 from a capture start until the first write |
 | `AeWritesFailed` | `U32` | exposure writes refused or not acknowledged, since startup |
 | `AeImageExposure` | `F64` | chunk exposure time of the last image handed to storage, µs |
-| `AutoPower` | `Fw.On` | value of `AUTO_POWER` the next capture start takes |
+| `AutoPower` | `Fw.On` | value in use of `AUTO_POWER`: the one the next capture start takes |
 | `PowerOnWait` | `U32` | value in use of `POWER_ON_WAIT`: the one the next capture start takes, s |
 | `AeFraction` to `AeStep`, `AeHold` | as the parameter | value in use of each Software auto-exposure table parameter (5.2) |
 
@@ -750,7 +756,7 @@ All channels are written on change.
 |---|---|---|
 | `CaptureStarted` | `ACTIVITY_HI` | capture start succeeded |
 | `CaptureStopped` | `ACTIVITY_HI` | capture stop succeeded |
-| `CaptureStartIgnored` | `WARNING_LO` | start request while capturing |
+| `CaptureStartIgnored` | `WARNING_LO` | start request while capturing or while a start is running |
 | `CaptureStopIgnored` | `ACTIVITY_LO` | stop request while not capturing |
 | `CameraOpenFailed` | `WARNING_HI` | the transport could not be opened |
 | `CameraIdentityMismatch` | `WARNING_HI` | an identity register differs |
@@ -769,8 +775,8 @@ All channels are written on change.
 | `ControlTraceDumpFailed` | `WARNING_HI` | trace file not written |
 | `PayloadTooLarge` | `WARNING_HI` | the image bytes of the read-back width, height and pixel format exceed the largest image configured |
 | `CaptureStartAbandoned` | `ACTIVITY_HI` | a stop request ended a running capture start |
-| `PowerOnRefused` | `WARNING_HI` | the power-on call of a capture start returned a status other than `OP_OK`; the start goes on |
-| `CameraPowerWait` | `ACTIVITY_HI` | first failed try of a capture start with `AUTO_POWER` on: the start looks for the camera for up to `POWER_ON_WAIT` |
+| `PowerOnRequestFailed` | `WARNING_HI` | the power-on call of a capture start returned a status other than `OP_OK` (refused, or a failure of the line); the start goes on |
+| `CameraPowerWait` | `ACTIVITY_HI` | first failed try of a capture start with `AUTO_POWER` on and a wait above 0: the start looks for the camera for up to `POWER_ON_WAIT` |
 | `SoftwareAeFormat` | `WARNING_HI` | capture start with software auto-exposure on and a format that is not 12-bit |
 | `FixedFeatureUnavailable` | `WARNING_HI` | the camera reports a fixed row of the Linear raw set-up table unavailable |
 | `SlotParameterIgnored` | `WARNING_LO` | a Software auto-exposure table value or a `POWER_ON_WAIT` value outside its range; for `AE_WINDOW` the value shown is the first member outside the image, in the order offsetX, offsetY, width, height |
@@ -788,7 +794,15 @@ sequenceDiagram
     participant CAM as Camera
     participant IS as Product store
     participant IC as Catalog
+    participant PWR as Power request
     CC->>CM: captureIn(start, sequence)
+    opt AUTO_POWER on
+        CM->>PWR: powerOnOut(HIGH)
+        PWR-->>CM: status
+        loop until the camera answers or POWER_ON_WAIT has passed
+            CM->>CAM: open, identity read
+        end
+    end
     CM->>CAM: reset, fixed features, parameters
     CAM-->>CM: acknowledgements
     CM->>CAM: read back
@@ -850,7 +864,8 @@ sequenceDiagram
 | `powerOnOut` not connected | a deployment without switched camera power: no call; with `AUTO_POWER` on the start still looks for the camera for `POWER_ON_WAIT` |
 | Wait without a power write | the start waits for the camera whether or not the power request changed anything: the owner of the power request, not this component, knows whether the line was written |
 | `POWER_ON_WAIT` shorter than the camera's start time | the slot faults with `CameraOpenFailed`; the next capture start finds the camera. A camera reset by `DeviceReset` answered control after 3.6 s on the bench; the time from power on is not measured |
-| Power request refused | `PowerOnRefused` and the wait in force: a camera already powered still starts |
+| Camera switched off after a capture | the transport stays open after a stop; the next start with `AUTO_POWER` on finds its first write unanswered, closes the transport and looks for the camera as at any wait. With `AUTO_POWER` off that start faults with `ControlFailed` |
+| Power request refused | `PowerOnRequestFailed` and the wait in force: a camera already powered still starts |
 | Auto power on a slot with no camera fitted | every capture start takes `POWER_ON_WAIT` to fault, with one `CameraPowerWait`; other slots are not delayed |
 | `POWER_ON_WAIT` set during a wait | acts from the next capture start |
 | `SharpeningEnable` with the defaults | the camera reports it unavailable in a Bayer format with `IspEnable` off: each capture start with the defaults passes it over with one `ParameterLocked` and counts it in `ParametersLocked` (REQ-CamMgr-011) |
@@ -906,14 +921,17 @@ Component tests of the chunk data, software auto-exposure and auto power design 
 | ExtendedMetadata | The metadata record holds black level read back and `AE_BLACK` in use, and has no member after `aeBlack`. | REQ-CamMgr-024 |
 | RawUnchanged | BayerRG8, BayerRG12p and BayerRG16 frames of a known pattern are stored byte-equal, with the read-back pixel format and its code, with software auto-exposure off and on. | REQ-CamMgr-023, REQ-CamMgr-060 |
 | AutoPowerOffNoCall | With `AUTO_POWER` off a start with a camera and one without make no call of `powerOnOut`; the one without faults after one open. | REQ-CamMgr-094, REQ-CamMgr-100 |
-| AutoPowerCall | With `AUTO_POWER` on each of three starts calls `powerOnOut` once with `HIGH`, before the first open; no call with `LOW` in the whole test, stop and fault included; with the port not connected no call and no assertion. | REQ-CamMgr-094, REQ-CamMgr-095 |
-| PowerWaitCameraAppears | Transport stand-in that fails the open for 3 s, then opens: `CameraPowerWait` once, a try every `POWER_RETRY_MS`, then `CaptureStarted` and products. The same with an open that succeeds and identity reads that time out for 3 s. | REQ-CamMgr-096 |
-| PowerWaitExpires | Open that never succeeds, `POWER_ON_WAIT` 2: no try begins after 2 s, the slot faults with `CameraOpenFailed` within 2 s plus `OPEN_WAIT_MAX_MS` plus one tick; `POWER_ON_WAIT` 0 faults after one try. | REQ-CamMgr-096, REQ-CamMgr-020 |
-| PowerRefused | `powerOnOut` returning `INVALID_MODE`, then `NOT_OPENED`: `PowerOnRefused` with the status each time, and the start waits and captures as in PowerWaitCameraAppears. | REQ-CamMgr-097 |
+| AutoPowerCall | With `AUTO_POWER` on each of three starts calls `powerOnOut` once with `HIGH`, before the first transport call; no call with `LOW` in the whole test, stop and fault included. | REQ-CamMgr-094, REQ-CamMgr-095 |
+| AutoPowerNotConnected | With `powerOnOut` not connected and `AUTO_POWER` on: no call, no assertion, and the start looks for a camera that appears after 2 s and captures. | REQ-CamMgr-102, REQ-CamMgr-096 |
+| PowerWaitCameraAppears | Transport stand-in that fails the open for 3 s, then opens: `CameraPowerWait` once, tries no closer than `POWER_RETRY_MS` and each at most one tick after it is due, at a 100 ms and at a 1000 ms tick, then `CaptureStarted` and products. The same with an open that succeeds and identity reads that end as `TIMEOUT`, and as `DISCONNECTED`, for 3 s. Ten ticks dropped during the wait do not change its length. | REQ-CamMgr-096, REQ-CamMgr-103 |
+| PowerWaitCameraLostWhileIdle | Capture, stop, stand-in disconnected with the transport left open, start with `AUTO_POWER` on: the first write fails, the transport is closed, `CameraPowerWait`, tries, and capture when the stand-in returns; with `AUTO_POWER` off the same start faults with `ControlFailed`. | REQ-CamMgr-096, REQ-CamMgr-040 |
+| PowerWaitExpires | Open that never succeeds, `POWER_ON_WAIT` 2: no try begins after 2 s, the slot faults with `CameraOpenFailed` within 2 s plus 2100 ms plus one tick; identity reads that never answer fault with `ControlFailed` within the same time; `POWER_ON_WAIT` 0 faults after one try, in the handler of the try, with no `CameraPowerWait`. | REQ-CamMgr-103, REQ-CamMgr-020 |
+| PowerRefused | `powerOnOut` returning `INVALID_MODE`, then `NOT_OPENED`: `PowerOnRequestFailed` with the status each time, and the start waits and captures as in PowerWaitCameraAppears; `UNKNOWN_ERROR` the same. | REQ-CamMgr-097 |
 | PowerWaitStop | A stop request during the wait, also one that arrives while an open is awaited: `CaptureStartAbandoned` and an idle report within 1500 ms, no later try, no call of `powerOnOut`. | REQ-CamMgr-098 |
-| PowerWaitThread | During a wait of 5 s with opens that take `OPEN_WAIT_MAX_MS` each: every ping is answered, no handler keeps the thread longer than `OPEN_WAIT_MAX_MS` plus one control write, and `DUMP_CONTROL_TRACE` is answered. | REQ-CamMgr-099 |
-| PowerWaitNoRetryAfterAnswer | With `AUTO_POWER` on, an identity mismatch and a refused parameter each fault the slot at once. | REQ-CamMgr-096, REQ-CamMgr-010 |
-| PowerParameterChannels | `AUTO_POWER` and `POWER_ON_WAIT` set by command show in `AutoPower` and `PowerOnWait`; `POWER_ON_WAIT` 0 and 60 are taken, 61 raises `SlotParameterIgnored` and the channel stays, by command and at startup load; a `POWER_ON_WAIT` set during a wait does not change that wait. | REQ-CamMgr-087, REQ-CamMgr-101 |
+| PowerWaitThread | During a wait of 5 s with opens that take `OPEN_WAIT_MAX_MS` each, at a 100 ms tick and a queue of 32: at most one `startStep` is queued at any time, no tick or ping is dropped, every ping is answered and `DUMP_CONTROL_TRACE` accepted within 1500 ms. | REQ-CamMgr-099, REQ-CamMgr-049 |
+| PowerWaitNoRetryAfterAnswer | With `AUTO_POWER` on, an identity mismatch, an acknowledgement with an error status, a refused parameter, and a timeout after the first answer each fault the slot at once; a start that waited 3 s for its camera and then meets exchanges answered after 900 ms ends with `ControlFailed` `TIMEOUT` once the waits after the first answer pass 10 s. | REQ-CamMgr-096, REQ-CamMgr-010, REQ-CamMgr-046 |
+| PowerWaitOtherSlot | Two instances, one with a camera and one whose camera never answers, both with `AUTO_POWER` on, started together: the first captures at its usual time and the second alone faults after its wait. | REQ-CamMgr-103 |
+| PowerParameterChannels | `AUTO_POWER` and `POWER_ON_WAIT` set by command show in `AutoPower` and `PowerOnWait`; `POWER_ON_WAIT` 0 and 60 are taken, 61 raises `SlotParameterIgnored` and the channel stays; a saved 61 gives the default at startup; `POWER_ON_WAIT` and `AUTO_POWER` set during a wait do not change that wait. | REQ-CamMgr-087, REQ-CamMgr-101, REQ-CamMgr-104 |
 
 Component tests of the earlier design, kept (hand-maintained, outside the derived table); `ImageProduct`, `ImageMetadata`, `DiscardWrongSize` and `PayloadTooLarge` take frames with chunk data:
 
@@ -947,7 +965,7 @@ Component tests of the earlier design, kept (hand-maintained, outside the derive
 | ParameterRefused | Each refusal status and a timeout on a parameter write fault the slot. | REQ-CamMgr-009, REQ-CamMgr-010 |
 | ParameterLocked | Two locked features are not written, raise `ParameterLocked` twice and set `ParametersLocked` to 2. | REQ-CamMgr-011 |
 | StopReportsIdle | A stop request writes AcquisitionStop, returns the unused buffer and reports idle. | REQ-CamMgr-013 |
-| StartWhileCapturing | A second start request raises the warning and sends the camera nothing. | REQ-CamMgr-014 |
+| StartWhileCapturing | A second start request raises the warning and sends the camera nothing. A start request during a running start, and one during a Power-on wait, raise the warning, make no call of `powerOnOut` and leave the tries and the expiry time unchanged. | REQ-CamMgr-014 |
 | StopWhileNotCapturing | A stop request when idle or faulted raises `CaptureStopIgnored`, sends no state report and no transport call. | REQ-CamMgr-015 |
 | StateReports | Each state change is sent on the status port and the state channel. | REQ-CamMgr-016 |
 | StartAckTimeout | Pending acknowledgements up to the timeout, or silence, fault the slot. | REQ-CamMgr-017 |
