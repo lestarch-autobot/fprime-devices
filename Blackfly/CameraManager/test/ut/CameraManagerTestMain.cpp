@@ -1023,7 +1023,7 @@ TEST(CameraManager, PowerWaitExpires) {
 
 TEST(CameraManager, PowerWaitClockFails) {
     REQUIREMENT("REQ-CamMgr-103");
-    COMMENT("On Linux and Darwin the request time and the time of the last try are of the monotonic clock. With the slot in the Power-on wait of 60 s and the request time moved two hours on, beyond what the clock difference can state, the next tick faults the slot with CameraOpenFailed, and no further try begins.");
+    COMMENT("On Linux and Darwin the request time and the time of the last try are of the monotonic clock: each has a difference to a time of that clock and none to one of the system time (Os::RAWTIME_REALTIME). With the slot in the Power-on wait of 60 s and the request time moved two hours on, beyond what the clock difference can state, the next tick faults the slot with CameraOpenFailed, and no further try begins.");
     Blackfly::CameraManagerTester tester;
     tester.PowerWaitClockFails();
 }

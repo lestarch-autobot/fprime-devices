@@ -28,6 +28,11 @@ register_fprime_executable(
   DEPENDS
     Blackfly_CameraSimulator
 )
+if (TARGET blackfly-camsim)
+    # The system tests of a project start this program: it is built by the project's default target ("all"),
+    # from which F Prime leaves out the targets of a library (FPRIME_EXCLUDE_LIBRARIES_FROM_ALL)
+    set_target_properties(blackfly-camsim PROPERTIES EXCLUDE_FROM_ALL FALSE)
+endif()
 
 register_fprime_ut(
     Blackfly_CameraSimulator_ut_exe

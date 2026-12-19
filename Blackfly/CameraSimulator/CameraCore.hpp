@@ -99,7 +99,7 @@ class CameraCore {
     //! Next stream record to send, if any. The bytes stay valid until streamRecordSent().
     bool streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs);
 
-    //! The record returned by streamRecord() has been written whole
+    //! The record returned by streamRecord() has been written whole. A stream reset may lie in between: the image ends here.
     void streamRecordSent();
 
     RegisterModel& registers() { return this->m_registers; }
@@ -111,6 +111,10 @@ class CameraCore {
 
   private:
     enum SendStage : U8 { STAGE_IDLE, STAGE_LEADER, STAGE_PAYLOAD, STAGE_TRAILER };
+    //! The record of the image being sent that is due or being written. The stage is not STAGE_IDLE.
+    void recordInFlight(const U8*& bytes, U32& sizeBytes) const;
+    //! End the image being sent at a stream reset: log line, stage STAGE_IDLE
+    void abandonFrame();
     struct QueuedFrame {
         U64 blockId;
         U64 timestampNs;

@@ -311,10 +311,11 @@ void CameraManagerTester::PowerWaitClockFails() {
 #if defined(TGT_OS_TYPE_LINUX) || defined(TGT_OS_TYPE_DARWIN)
     {
         // The request time and the time of the last try are of the monotonic clock: a time of that clock has a
-        // difference to each, one of the default clock (the system time) has none
+        // difference to each, one of the system time has none (the system time by name: a project may make the monotonic clock
+        // its default, as LDC does)
         U32 sinceUs = 0;
         Os::RawTime monotonic(Os::RAWTIME_MONOTONIC);
-        Os::RawTime system;
+        Os::RawTime system(Os::RAWTIME_REALTIME);
         ASSERT_EQ(monotonic.now(), Os::RawTime::OP_OK);
         ASSERT_EQ(system.now(), Os::RawTime::OP_OK);
         ASSERT_EQ(monotonic.getDiffUsec(other.component.m_requestTime, sinceUs), Os::RawTime::OP_OK);

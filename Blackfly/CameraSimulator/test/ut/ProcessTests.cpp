@@ -373,6 +373,43 @@ TEST(Process, AckBacklog) {
     EXPECT_EQ(next.readRegister(Addr::WIDTH).value(), SENSOR_WIDTH_PIXELS);
 }
 
+TEST(Process, ProcessResetRecordInFlight) {
+    Running running;
+    Client client;
+    hello(client, running.socket, 1);
+    client.setUp(PIXEL_BAYER_RG8, SENSOR_WIDTH_PIXELS, SENSOR_HEIGHT_PIXELS);
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_START, 1).status(), STATUS_SUCCESS);
+    // read nothing until no LEADER line appears for two periods: a stream record is partly in the socket
+    U32 leaders = 0;
+    for (U32 i = 0; i < 100; i++) {
+        (void)::usleep(400000);
+        const U32 now = countLines(running.log, "LEADER ");
+        if ((now == leaders) && (now > 0)) {
+            break;
+        }
+        leaders = now;
+    }
+    ASSERT_GT(leaders, 0u);
+    // the reset finds that record in flight; the client then reads, and the record goes out whole
+    ASSERT_TRUE(client.send(CHANNEL_STREAM, KIND_RESET, {}));
+    ASSERT_TRUE(waitForLine(running.log, "MSG stream RESET"));
+    EXPECT_EQ(client.readRegister(Addr::WIDTH).value(), SENSOR_WIDTH_PIXELS);
+    EXPECT_GT(client.streamRecordsSkipped, 0u);
+    EXPECT_TRUE(waitForLine(running.log, "ABANDONED"));
+    EXPECT_EQ(countLines(running.log, "ABANDONED"), 1u);
+    EXPECT_EQ(running.sim.wait(0), STILL_RUNNING);
+    // no stream record follows, and a new acquisition gives whole frames
+    Record record;
+    EXPECT_FALSE(client.read(record, 500));
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_START, 1).status(), STATUS_SUCCESS);
+    Frame whole;
+    ASSERT_TRUE(client.frame(whole));
+    EXPECT_EQ(whole.payload.size(), static_cast<size_t>(SENSOR_WIDTH_PIXELS) * SENSOR_HEIGHT_PIXELS);
+    EXPECT_EQ(whole.trailerStatus(), 0u);
+    EXPECT_EQ(running.sim.wait(0), STILL_RUNNING);
+    EXPECT_EQ(countLines(running.log, "CLIENT DISCONNECTED"), 0u);
+}
+
 TEST(Process, ProcessStartupFailure) {
     TempDir dir;
     Sim unreadable;

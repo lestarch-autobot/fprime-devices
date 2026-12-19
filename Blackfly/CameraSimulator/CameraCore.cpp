@@ -466,15 +466,20 @@ U64 CameraCore::nextDeadlineNs() const {
     return deadline;
 }
 
+void CameraCore::abandonFrame() {
+    char line[LOG_LINE_BYTES];
+    (void)::snprintf(line, sizeof line, "FRAME %llu %u 0x0000 ABANDONED", static_cast<unsigned long long>(this->m_current.blockId),
+                     this->m_payloadSent);
+    this->m_sink->logLine(line);
+    this->m_abandon = false;
+    this->m_stage = STAGE_IDLE;
+}
+
 bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
     (void)nowNs;
     char line[LOG_LINE_BYTES];
     if (this->m_abandon) {
-        (void)::snprintf(line, sizeof line, "FRAME %llu %u 0x0000 ABANDONED", static_cast<unsigned long long>(this->m_current.blockId),
-                         this->m_payloadSent);
-        this->m_sink->logLine(line);
-        this->m_abandon = false;
-        this->m_stage = STAGE_IDLE;
+        this->abandonFrame();
     }
     if (this->m_stage == STAGE_IDLE) {
         if (this->m_queueCount == 0) {
@@ -537,10 +542,15 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
         this->m_sink->logLine(line);
         this->m_stage = STAGE_LEADER;
     }
+    this->recordInFlight(bytes, sizeBytes);
+    return true;
+}
+
+void CameraCore::recordInFlight(const U8*& bytes, U32& sizeBytes) const {
     if (this->m_stage == STAGE_LEADER) {
         bytes = this->m_leader;
         sizeBytes = LEADER_BYTES;
-        return true;
+        return;
     }
     if (this->m_stage == STAGE_PAYLOAD) {
         // Transfers of the programmed size, then final transfer 1, then final transfer 2
@@ -555,12 +565,11 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
         }
         bytes = &this->m_image[this->m_payloadSent];
         sizeBytes = FW_MIN(FW_MIN(size, MAX_RECORD_BYTES), this->m_payloadLimit - this->m_payloadSent);
-        return true;
+        return;
     }
     FW_ASSERT(this->m_stage == STAGE_TRAILER, static_cast<FwAssertArgType>(this->m_stage));
     bytes = this->m_trailer;
     sizeBytes = TRAILER_BYTES;
-    return true;
 }
 
 void CameraCore::streamRecordSent() {
@@ -569,8 +578,9 @@ void CameraCore::streamRecordSent() {
         // The bytes just sent: into the digest of the image and to the owner's copy
         const U8* bytes = nullptr;
         U32 sizeBytes = 0;
-        const bool have = this->streamRecord(bytes, sizeBytes, 0);
-        FW_ASSERT(have && (this->m_stage != STAGE_IDLE));
+        // Not through streamRecord(): after a stream reset that would end this image and begin the next one
+        FW_ASSERT(this->m_stage != STAGE_IDLE);
+        this->recordInFlight(bytes, sizeBytes);
         const StreamPart part =
             (this->m_stage == STAGE_LEADER) ? PART_LEADER : ((this->m_stage == STAGE_PAYLOAD) ? PART_PAYLOAD : PART_TRAILER);
         if (this->m_hashOn) {
@@ -587,6 +597,11 @@ void CameraCore::streamRecordSent() {
         size = FW_MIN(FW_MIN(size, MAX_RECORD_BYTES), this->m_payloadLimit - this->m_payloadSent);
         this->m_payloadSent += size;
         this->m_transferIndex++;
+    }
+    if (this->m_abandon) {
+        // A stream reset came while this record was being written: the record went out whole and the image ends here
+        this->abandonFrame();
+        return;
     }
     if ((this->m_stage == STAGE_LEADER) || (this->m_stage == STAGE_PAYLOAD)) {
         // Skip transfers programmed with size zero: no zero-length transfer is sent

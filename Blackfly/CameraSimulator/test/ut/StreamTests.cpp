@@ -432,6 +432,60 @@ TEST(Stream, StopMidFrameRestart) {
     EXPECT_EQ(h.logCount("ABANDONED"), 1u);
 }
 
+TEST(Stream, ResetRecordInFlight) {
+    // The reset comes between streamRecord() and streamRecordSent(), as when the socket took a part of the record:
+    // with the leader, a payload transfer and the trailer in flight
+    for (U32 before = 0; before < 4; before++) {
+        SCOPED_TRACE(before);
+        CoreHarness h;
+        h.setSize(PIXEL_BAYER_RG8, 64, 32);
+        program(h, 1024, 2, 0, 0);  // leader, two payload transfers, trailer
+        start(h);
+        const U64 periodNs = h.core.registers().framePeriodNs();
+        h.advance(3 * periodNs);  // frames wait
+        std::vector<U8> bytes;
+        for (U32 i = 0; i < before; i++) {
+            ASSERT_TRUE(h.record(bytes));
+        }
+        const U8* data = nullptr;
+        U32 size = 0;
+        ASSERT_TRUE(h.core.streamRecord(data, size, h.nowNs));
+        const U32 expectedSize = (before == 0) ? LEADER_BYTES : ((before == 3) ? TRAILER_BYTES : 1024u);
+        ASSERT_EQ(size, expectedSize);
+        h.core.streamReset(h.nowNs);
+        h.core.streamRecordSent();
+        // the image ends with the record in flight: its payload bytes are counted, no FRAME line of a whole image
+        const char* const lines[4] = {"FRAME 0 0 0x0000 ABANDONED", "FRAME 0 1024 0x0000 ABANDONED", "FRAME 0 2048 0x0000 ABANDONED",
+                                      "FRAME 0 2048 0x0000 ABANDONED"};
+        EXPECT_EQ(h.logCount(lines[before]), 1u);
+        EXPECT_EQ(h.logCount("ABANDONED"), 1u);
+        EXPECT_EQ(h.logCount("IMAGE "), 0u);
+        EXPECT_EQ(h.core.framesSent(), 0u);
+        EXPECT_FALSE(h.record(bytes));
+        EXPECT_EQ(h.logCount("ABANDONED"), 1u);
+        // a new acquisition whose first frame waits before the record in flight is done: that frame is whole
+        ASSERT_EQ(h.write(SIRM_CONTROL_ADDRESS, 0).status(), STATUS_SUCCESS);
+        ASSERT_EQ(h.write(SIRM_CONTROL_ADDRESS, 1).status(), STATUS_SUCCESS);
+        start(h);
+        h.advance(2 * periodNs);
+        ASSERT_TRUE(h.core.streamRecord(data, size, h.nowNs));
+        ASSERT_EQ(size, LEADER_BYTES);
+        ASSERT_EQ(h.write(Addr::ACQUISITION_STOP, 1).status(), STATUS_SUCCESS);
+        h.core.streamReset(h.nowNs);
+        start(h);
+        h.advance(2 * periodNs);  // frames of the third acquisition wait while the leader is still in flight
+        h.core.streamRecordSent();
+        EXPECT_EQ(h.logCount("ABANDONED"), 2u);
+        Frame whole;
+        ASSERT_TRUE(h.frame(whole));
+        EXPECT_EQ(loadLe(&whole.leader[0], 4), PREFIX_LEADER);
+        EXPECT_EQ(whole.payload.size(), 64u * 32u);
+        EXPECT_EQ(whole.trailerStatus(), 0u);
+        EXPECT_EQ(whole.validPayload(), 64u * 32u);
+        EXPECT_EQ(h.core.framesSent(), 1u);
+    }
+}
+
 }  // namespace Test
 }  // namespace CamSim
 }  // namespace Blackfly
