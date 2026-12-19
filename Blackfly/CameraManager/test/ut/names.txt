@@ -122,6 +122,7 @@ AeParameterLoad
 ParameterCheckThread
 SampleValue
 PayloadSizeRange
+GeometryRefused
 AeConvergence
 AeTelemetry
 ExtendedMetadata

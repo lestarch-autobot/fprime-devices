@@ -550,6 +550,47 @@ void CameraManagerTester::PayloadSizeRange() {
     ASSERT_EQ(this->component.m_storedInfo.chunkBytes, 0u);
 }
 
+void CameraManagerTester::GeometryRefused() {
+    struct Case {
+        PixelFormat::T format;
+        U32 code;
+        U32 width;
+        U32 height;
+        const char* feature;  //!< nullptr: the start goes on
+    };
+    const Case cases[] = {{PixelFormat::BayerRG8, BAYER_RG8, 65536, 2, "Width"},
+                          {PixelFormat::BayerRG8, BAYER_RG8, 2, 65536, "Height"},
+                          {PixelFormat::BayerRG12p, BAYER_RG12P, WIDTH + 1, HEIGHT, "Width"},
+                          {PixelFormat::BayerRG12p, BAYER_RG12P, 65535, 2, "Width"},
+                          // 2^32 by 2^32 pixels of 16 bits: the image bytes wrap to 0 in 64 bits
+                          {PixelFormat::BayerRG16, BAYER_RG16, 0x80000000u, 0x80000000u, "Height"},
+                          {PixelFormat::BayerRG8, BAYER_RG8, WIDTH + 1, HEIGHT, nullptr},
+                          {PixelFormat::BayerRG16, BAYER_RG16, WIDTH + 1, HEIGHT, nullptr},
+                          {PixelFormat::BayerRG8, BAYER_RG8, 65535, 2, nullptr},
+                          {PixelFormat::BayerRG8, BAYER_RG8, 2, 65535, nullptr},
+                          {PixelFormat::BayerRG12p, BAYER_RG12P, 65534, 2, nullptr}};
+    U32 sequence = 1;
+    for (const Case& c : cases) {
+        SCOPED_TRACE(testing::Message() << "format " << c.code << " " << c.width << " by " << c.height);
+        CameraManagerTester other;
+        other.component.m_maxPayloadBytes = 0xFFFFFFFFu;
+        other.setFormat(c.format, c.code, c.width, c.height);
+        if (c.feature == nullptr) {
+            other.startCapture(sequence++);
+            ASSERT_EQ(other.eventHistory_ControlFailed->size(), 0u);
+            ASSERT_EQ(other.component.m_storedInfo.imageBytes, imageBytes(c.width, c.height, c.code));
+        } else {
+            other.requestStart(sequence++);
+            other.expectFaulted();
+            ASSERT_EQ(other.eventHistory_ControlFailed->size(), 1u);
+            ASSERT_EQ(other.eventHistory_ControlFailed->at(0).status, ControlStatus::MALFORMED);
+            ASSERT_EQ(other.eventHistory_ControlFailed->at(0).address, other.address(c.feature));
+            ASSERT_EQ(other.eventHistory_PayloadTooLarge->size(), 0u);
+            ASSERT_EQ(other.camera.writeCount(other.address("AcquisitionStart")), 0u);
+        }
+    }
+}
+
 // ----------------------------------------------------------------------
 // Stored pixel data and metadata
 // ----------------------------------------------------------------------

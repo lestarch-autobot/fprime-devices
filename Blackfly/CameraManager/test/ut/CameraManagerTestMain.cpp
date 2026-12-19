@@ -926,6 +926,14 @@ TEST(CameraManager, PayloadSizeRange) {
     tester.PayloadSizeRange();
 }
 
+TEST(CameraManager, GeometryRefused) {
+    REQUIREMENT("REQ-CamMgr-060");
+    REQUIREMENT("REQ-CamMgr-089");
+    COMMENT("A read-back width of 65536, a height of 65536, a size whose image bytes wrap in 64 bits, and an odd width in BayerRG12p each fault the slot with ControlFailed, status MALFORMED, at the address of the feature, with no acquisition start; an odd width in BayerRG8 and BayerRG16, 65535 on either side in BayerRG8 and 65534 wide in BayerRG12p capture.");
+    Blackfly::CameraManagerTester tester;
+    tester.GeometryRefused();
+}
+
 TEST(CameraManager, AeConvergence) {
     REQUIREMENT("REQ-CamMgr-083");
     REQUIREMENT("REQ-CamMgr-076");

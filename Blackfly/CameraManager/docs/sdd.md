@@ -360,9 +360,10 @@ Capture start checks (end of `READ_BACK`; the first that fails faults the slot):
 
 | Order | Check | Event |
 |---|---|---|
-| 1 | image bytes, from the read-back width, height and pixel format (Stored pixel data table of 3.13), at most `maxPayloadBytes` | `PayloadTooLarge` |
-| 2 | `PayloadSize` minus image bytes at most `CHUNK_BYTES_MAX` and not negative | `ControlFailed`, status `MALFORMED`, at the `PayloadSize` address |
-| 3 | with `SOFTWARE_AE` on: pixel format BayerRG12p or BayerRG16 | `SoftwareAeFormat` |
+| 1 | read-back width and height at most 65535 each; with BayerRG12p an even width | `ControlFailed`, status `MALFORMED`, at the `Width` or `Height` address |
+| 2 | image bytes, from the read-back width, height and pixel format (Stored pixel data table of 3.13), at most `maxPayloadBytes` | `PayloadTooLarge` |
+| 3 | `PayloadSize` minus image bytes at most `CHUNK_BYTES_MAX` and not negative | `ControlFailed`, status `MALFORMED`, at the `PayloadSize` address |
+| 4 | with `SOFTWARE_AE` on: pixel format BayerRG12p or BayerRG16 | `SoftwareAeFormat` |
 
 - After the checks: a metering window not inside the image is replaced by the whole image for the sequence, with `AeWindowOutsideImage`; the software auto-exposure state of the sequence is set.
 - `DEFECT_CORRECT_STATIC_ENABLE` has no default and is not in the set-up table: the component writes that feature only when the parameter was set.
@@ -516,7 +517,7 @@ Pixel data:
 | BayerRG12p | b0, b1, b2 for two samples of one row | p0 = b0 \| (b1 & 0x0F) << 8; p1 = (b1 >> 4) \| (b2 << 4) |
 | BayerRG16 | little-endian 16-bit value v | p = v / 16, rounded down |
 
-- A BayerRG12p row holds W × 3 / 2 bytes; W is even on this camera for the Bayer formats.
+- A BayerRG12p row holds W × 3 / 2 bytes; W is even on this camera for the Bayer formats, and a capture start with an odd read-back width in BayerRG12p faults (Capture start checks, 3.7).
 - No operation changes a stored sample: the component holds no demosaicing, white balance, gamma, sharpening or colour code, and the set-up of 3.7 turns the camera's own off by default.
 
 ### 3.14 Software auto-exposure
@@ -918,6 +919,7 @@ Component tests of the chunk data, software auto-exposure and auto power design 
 | ParameterCheckThread | A parameter set from another thread while frames are handled changes the value in use only in a handler of the component thread; with the queue full the value is still taken at the next handler; an `AE_WINDOW` set followed at once by a start request, no tick between, is the window of that sequence. | REQ-CamMgr-080, REQ-CamMgr-078 |
 | SampleValue | BayerRG12p byte triples and BayerRG16 values with every low nibble give the 12-bit values of REQ-CamMgr-088 in the measured value; a BayerRG16 value of 16 n + 15 gives n. | REQ-CamMgr-088 |
 | PayloadSizeRange | A read-back `PayloadSize` one below the image bytes, and one more than `CHUNK_BYTES_MAX` above them, fault the slot with `ControlFailed`; equal to the image bytes plus `CHUNK_BYTES_MAX` the start goes on. | REQ-CamMgr-089 |
+| GeometryRefused | A read-back width of 65536, a height of 65536, a size whose image bytes wrap in 64 bits, and an odd width in BayerRG12p each fault the slot with `ControlFailed`, status `MALFORMED`, at the address of the feature, with no acquisition start; an odd width in BayerRG8 and BayerRG16, 65535 on either side in BayerRG8 and 65534 wide in BayerRG12p capture. | REQ-CamMgr-060, REQ-CamMgr-089 |
 | AeConvergence | A scripted camera whose image is black + k × exposure, limited to 4095, and that applies a write two images later: from 8 times too long and 8 times too short the measured value is in the band by image 9 and for 20 images after, with at most two writes (the scene has no noise), and no image that carries a written exposure has a measured value past the target by more than the band. | REQ-CamMgr-083, REQ-CamMgr-076 |
 | AeTelemetry | After each frame the four channels equal the action, flag, measured value and last write of the products, and `AeImageExposure` the chunk exposure of the last product, also with software auto-exposure off; `ExposureTime` keeps its capture start value. | REQ-CamMgr-084, REQ-CamMgr-085, REQ-CamMgr-092 |
 | ExtendedMetadata | The metadata record holds black level read back and `AE_BLACK` in use, and has no member after `aeBlack`. | REQ-CamMgr-024 |
@@ -935,7 +937,7 @@ Component tests of the chunk data, software auto-exposure and auto power design 
 | PowerWaitOtherSlot | Two instances, one with a camera and one whose camera never answers, both with `AUTO_POWER` on, started together: the first captures at its usual time and the second alone faults after its wait. | REQ-CamMgr-103 |
 | PowerParameterChannels | `AUTO_POWER` and `POWER_ON_WAIT` set by command show in `AutoPower` and `PowerOnWait`; `POWER_ON_WAIT` 0 and 60 are taken, 61 raises `SlotParameterIgnored` and the channel stays; a saved 61 gives the default at startup; `POWER_ON_WAIT` and `AUTO_POWER` set during a wait do not change that wait. | REQ-CamMgr-087, REQ-CamMgr-101, REQ-CamMgr-104 |
 
-Component tests of the earlier design, kept (hand-maintained, outside the derived table); `ImageProduct`, `ImageMetadata`, `DiscardWrongSize` and `PayloadTooLarge` take frames with chunk data:
+Component tests of the earlier design, kept (hand-maintained, outside the derived table); `ImageProduct`, `ImageMetadata` and `DiscardWrongSize` take frames with chunk data (`PayloadTooLarge` of the earlier design is `ImageTooLarge` of the table above):
 
 | Test | Description | Requirements |
 |---|---|---|
@@ -949,7 +951,6 @@ Component tests of the earlier design, kept (hand-maintained, outside the derive
 | StartStepResent | A `startStep` message refused by a full queue is sent again at the next tick and the start completes; the same for the `ARM` message: with no frame the slot then faults at tick N + 1 after the `ARM` step. | REQ-CamMgr-046, REQ-CamMgr-018 |
 | StopDuringStart | A stop request during a start makes no further exchange, closes the transport, raises `CaptureStartAbandoned` and reports idle; with the stop sent at the beginning of a slice of 1350 ms, the idle report comes within 1500 ms of the request. | REQ-CamMgr-048 |
 | AckWaitCapped | With `ACK_TIMEOUT` 5000 a silent camera ends the exchange after 1000 ms; with 400, after 400 ms. | REQ-CamMgr-045 |
-| PayloadTooLarge | Image bytes one byte above the largest image fault the slot with `PayloadTooLarge`; equal image bytes capture. | REQ-CamMgr-047 |
 | LimitPairOrder | A limit pair above the camera's current pair is written upper first, one below it lower first, and both starts succeed. | REQ-CamMgr-006 |
 | TimeoutZero | With `ACK_TIMEOUT` zero the first exchange of a start faults the slot with its event; with `IMAGE_TIMEOUT` zero the first tick does. | REQ-CamMgr-017, REQ-CamMgr-018 |
 | RequestIdWrap | The exchange after request ID 65535 uses 1 and its acknowledgement completes it. | REQ-CamMgr-036 |

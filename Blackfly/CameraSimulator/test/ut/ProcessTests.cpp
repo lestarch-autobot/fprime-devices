@@ -133,6 +133,51 @@ TEST(Process, ProcessRenderFile) {
     EXPECT_GT(full.wait(20000), 0);
 }
 
+TEST(Process, FrameLog) {
+    // REQ-CamSim-053: one file per image with the bytes sent (leader, payload, trailer), the last `count` kept
+    TempDir dir;
+    const std::string socket = dir.path("sim.sock");
+    const std::string log = dir.path("sim.log");
+    const std::string frames = dir.path("frames");
+    ASSERT_EQ(::mkdir(frames.c_str(), 0755), 0);
+    Sim sim;
+    sim.start({"--slot", "3", "--socket", socket, "--log", log, "--frame-log", frames, "3"});
+    Client client;
+    hello(client, socket, 3);
+    client.setUp(PIXEL_BAYER_RG12P, 640, 480);
+    // 2 images per second (the register is 125000000 / rate): the stop below arrives before a sixth
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_FRAME_RATE_ENABLE, 1).status(), STATUS_SUCCESS);
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_FRAME_RATE, 62500000).status(), STATUS_SUCCESS);
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_START, 1).status(), STATUS_SUCCESS);
+    const U32 images = 5;
+    std::vector<Frame> received(images);
+    for (U32 i = 0; i < images; i++) {
+        ASSERT_TRUE(client.frame(received[i]));
+    }
+    ASSERT_EQ(client.writeRegister(Addr::ACQUISITION_STOP, 1).status(), STATUS_SUCCESS);
+    EXPECT_EQ(client.streamRecordsSkipped, 0u);  // no sixth image before the stop
+    sim.signal(SIGTERM);
+    ASSERT_EQ(sim.wait(5000), EXIT_OK);
+    U32 kept = 0;
+    for (U32 i = 0; i < images; i++) {
+        const std::string file = frames + "/frame-" + number(received[i].blockId()) + ".bin";
+        struct stat info;
+        const bool exists = (::stat(file.c_str(), &info) == 0);
+        if (i < (images - 3)) {
+            EXPECT_FALSE(exists) << "image " << i << " is older than the count";
+            continue;
+        }
+        ASSERT_TRUE(exists) << "image " << i;
+        kept++;
+        std::vector<U8> sent = received[i].leader;
+        sent.insert(sent.end(), received[i].payload.begin(), received[i].payload.end());
+        sent.insert(sent.end(), received[i].trailer.begin(), received[i].trailer.end());
+        EXPECT_EQ(readFile(file), sent) << "image " << i;
+    }
+    EXPECT_EQ(kept, 3u);
+    EXPECT_EQ(countLines(log, "FAULT"), 0u);
+}
+
 TEST(Process, ProcessLogFailure) {
     TempDir dir;
     Sim full;

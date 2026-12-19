@@ -65,6 +65,8 @@ static constexpr U32 CHUNK_VALUE_SIZE = 4;  // data of the exposure time and gai
 // Pixel formats of the 12-bit samples (PFNC)
 static constexpr U32 PFNC_BAYER_RG12P = 0x010C0059u;
 static constexpr U32 PFNC_BAYER_RG16 = 0x0110002Fu;
+// Largest read-back width or height taken at a capture start
+static constexpr U32 IMAGE_SIDE_MAX = 65535;
 static constexpr U32 SAMPLE_VALUES = 4096;
 static constexpr U32 SAMPLE_MAX = 4095;
 
@@ -1770,7 +1772,7 @@ U16 CameraManager::measure(const U8* pixels, const AeSettings& settings) {
     for (U32 y = 0; y < rows; y += step) {
         const U64 rowStart = static_cast<U64>(y0 + y) * rowBytes;
         if ((rowStart + rowBytes) > imageBytes) {
-            // A row the image bytes do not hold whole (an odd width): not counted
+            // A row the image bytes do not hold whole: not counted (the start checks leave none)
             break;
         }
         const U8* const row = &pixels[rowStart];
@@ -2031,7 +2033,15 @@ void CameraManager::checkStart() {
         ((static_cast<U64>(this->m_frame.width) * static_cast<U64>(this->m_frame.height) * bits) + 7u) / 8u;
     const bool twelveBit =
         (this->m_frame.pixelFormatCode == PFNC_BAYER_RG12P) || (this->m_frame.pixelFormatCode == PFNC_BAYER_RG16);
-    if (imageBytes > this->m_maxPayloadBytes) {
+    if ((this->m_frame.width > IMAGE_SIDE_MAX) || (this->m_frame.height > IMAGE_SIDE_MAX) ||
+        ((this->m_frame.pixelFormatCode == PFNC_BAYER_RG12P) && ((this->m_frame.width & 1u) != 0))) {
+        // A side beyond any camera (the image bytes above are then not to be relied on), or a packed 12-bit
+        // row that does not end on a byte: not an image of the Stored pixel data table
+        const char* const name = (this->m_frame.height > IMAGE_SIDE_MAX) ? "Height" : "Width";
+        const GenCpControl::Result result = {ControlStatus::MALFORMED, 0, 0};
+        (void)this->noteExchange(mustFind(name)->address, result);
+        this->failStart();
+    } else if (imageBytes > this->m_maxPayloadBytes) {
         this->log_WARNING_HI_PayloadTooLarge(static_cast<U32>(FW_MIN(imageBytes, static_cast<U64>(U32_MAX))),
                                              this->m_maxPayloadBytes);
         this->faultStart();

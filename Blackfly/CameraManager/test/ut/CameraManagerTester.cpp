@@ -48,6 +48,20 @@ CameraManagerTester::CameraManagerTester(bool configure)
       pendingRequests(0),
       lastRequestSize(0),
       noticeBeforeProduct(0) {
+    // The generated tester base leaves its bool parameter stand-ins unset and serializes them, valid or
+    // not, at a parameter load: a defined value keeps the undefined behaviour sanitizer quiet
+    this->paramSet_ISP_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_REVERSE_X(false, Fw::ParamValid::UNINIT);
+    this->paramSet_REVERSE_Y(false, Fw::ParamValid::UNINIT);
+    this->paramSet_BLACK_LEVEL_CLAMPING_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_GAMMA_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_AAS_ROI_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_COLOR_TRANSFORMATION_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_SATURATION_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_SHARPENING_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_SHARPENING_AUTO(false, Fw::ParamValid::UNINIT);
+    this->paramSet_DEFECT_CORRECT_STATIC_ENABLE(false, Fw::ParamValid::UNINIT);
+    this->paramSet_FRAME_RATE_ENABLE(false, Fw::ParamValid::UNINIT);
     this->initComponents();
     this->connectPorts();
     char directory[] = "/tmp/cammgr-ut-XXXXXX";

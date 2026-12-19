@@ -188,6 +188,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void ParameterCheckThread();
     void SampleValue();
     void PayloadSizeRange();
+    void GeometryRefused();
     void AeConvergence();
     void AeTelemetry();
     void ExtendedMetadata();
