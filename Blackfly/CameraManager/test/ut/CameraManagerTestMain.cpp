@@ -773,7 +773,7 @@ TEST(CameraManager, ChunkDiscard) {
 
 TEST(CameraManager, ChunkDataMissing) {
     REQUIREMENT("REQ-CamMgr-105");
-    COMMENT("A frame discarded for its width raises no ChunkDataMissing. Of 1001 frames without the exposure chunk the 1st, 101st to 901st raise it with the slot, the sequence and the count 1, 101 to 901 (ten events), the 1001st does not; ImageDiscarded stays at ten, the slot stays CAPTURING, a good frame after them is stored. In the next sequence the first such frame raises it with count 1 and the second does not.");
+    COMMENT("A frame discarded for its width raises no ChunkDataMissing. Of 1001 frames without the exposure chunk the 1st, 101st to 901st raise it with the slot, the sequence and the count 1, 101 to 901 (ten events), the 1001st does not; ImageDiscarded stays at ten, the slot stays CAPTURING, a good frame after them is stored and 100 more such frames after it, the 1101st among them, raise no event (the throttle is not opened by a stored frame). In the next sequence the first such frame raises it with count 1; a good frame is stored; the second such frame raises none (the count is not restarted by a stored frame).");
     Blackfly::CameraManagerTester tester;
     tester.ChunkDataMissing();
 }

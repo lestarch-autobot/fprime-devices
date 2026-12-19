@@ -397,6 +397,7 @@ One line of text per event, fields separated by spaces, time first (microseconds
 | `MSG` | channel, kind, length, command ID, request ID, address, count, verdict, acknowledgement status and length |
 | `LEADER` | block ID, timestamp; written when the leader record is queued |
 | `FRAME` | block ID, payload size, trailer status, written after the trailer; or `DROPPED` (client), `LATE` (simulator), `ABANDONED` (reset) |
+| `LISTENING` | no field; written once the socket accepts connections (after `listen()`), so a test that waits for it is not refused |
 | `CLIENT` | `CONNECTED`, `DISCONNECTED`, `REFUSED`, `BACKLOG` |
 | `START`, `EXIT` | arguments; totals of each verdict, frames sent and frames dropped |
 

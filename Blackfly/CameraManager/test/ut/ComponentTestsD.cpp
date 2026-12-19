@@ -532,19 +532,32 @@ void CameraManagerTester::ChunkDataMissing() {
     // ImageDiscarded stays at its own throttle
     ASSERT_EVENTS_ImageDiscarded_SIZE(10);
     ASSERT_EQ(this->productSendHistory->size(), 0u);
-    // A good frame is stored and does not restart the count: the second lost image after it is not reported
+    // A good frame is stored and does not open the throttle again: the 1101st lost image is due and not reported
     FrameSpec good;
     good.blockId = block++;
     this->storeFrame(good);
     ASSERT_EQ(this->productSendHistory->size(), 1u);
+    for (U32 lost = 0; lost < period; lost++) {
+        lose();
+        if (::testing::Test::HasFatalFailure()) {
+            return;
+        }
+    }
+    ASSERT_EQ(this->component.m_chunkDiscards, (11 * period) + 1);
+    ASSERT_EVENTS_ChunkDataMissing_SIZE(10);
     this->requestStop();
     // The next sequence reports its first lost image again, with its own count
     this->startCapture(2);
     lose();
     ASSERT_EVENTS_ChunkDataMissing_SIZE(11);
     ASSERT_EVENTS_ChunkDataMissing(10, SLOT, 2, 1);
+    // A good frame does not restart the count: the second lost image, after it, is not reported
+    good.blockId = block++;
+    this->storeFrame(good);
+    ASSERT_EQ(this->productSendHistory->size(), 2u);
     lose();
     ASSERT_EVENTS_ChunkDataMissing_SIZE(11);
+    ASSERT_EQ(this->component.m_chunkDiscards, 2u);
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     this->checkBuffers();
 }
