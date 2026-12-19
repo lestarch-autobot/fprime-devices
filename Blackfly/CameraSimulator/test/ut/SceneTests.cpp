@@ -535,6 +535,7 @@ TEST(Scene, ExposureLagRestart) {
     h.setScene("flat_10000");
     h.setUp12(PIXEL_BAYER_RG12P, 800, 256);
     ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 2000).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(GAIN_ADDRESS, 2721).status(), STATUS_SUCCESS);
     h.start();
     const U64 periodNs = h.core.registers().framePeriodNs();
     const auto until = [&h, periodNs](size_t frames) {
@@ -545,8 +546,10 @@ TEST(Scene, ExposureLagRestart) {
     };
     ASSERT_TRUE(until(3));
     ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 4000).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(GAIN_ADDRESS, 5442).status(), STATUS_SUCCESS);
     ASSERT_TRUE(until(4));
     ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 5000).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(GAIN_ADDRESS, 8163).status(), STATUS_SUCCESS);
     ASSERT_EQ(h.write(Addr::ACQUISITION_STOP, 1).status(), STATUS_SUCCESS);
     for (U32 i = 0; i < 32; i++) {
         h.advanceDraining(periodNs / 4);
@@ -554,11 +557,13 @@ TEST(Scene, ExposureLagRestart) {
     const size_t before = h.frames.size();
     for (size_t i = 0; i < before; i++) {
         EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_EXPOSURE), 2000u) << "image " << i;
+        EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_GAIN), 2721u) << "image " << i;
     }
     h.start();
     h.run(before + 4);
     for (size_t i = before; i < h.frames.size(); i++) {
         EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_EXPOSURE), 5000u) << "image " << i;
+        EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_GAIN), 8163u) << "image " << i;
     }
 }
 

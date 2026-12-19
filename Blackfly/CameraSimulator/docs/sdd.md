@@ -508,7 +508,7 @@ talk to it over its socket.
 | ExposureLag | An `ExposureTime` written between images n and n + 1 is in the chunk and the samples of image n + 2 and not of n + 1; the same for `Gain`; a write before `AcquisitionStart` is in image 0. | REQ-CamSim-049 |
 | ExposureLagBurst | Four, five and seven `ExposureTime` writes between images n and n + 1: images up to n + 1 carry the earlier value, image n + 2 and later the last value written. | REQ-CamSim-049 |
 | ExposureLagOverflow | Three writes after image n and two after image n + 1 (five waiting, one more than can): image n + 2 carries the third, image n + 3 and later the fifth. | REQ-CamSim-049 |
-| ExposureLagRestart | Two writes of different age waiting at `AcquisitionStop`: every image of the next acquisition carries the later one. | REQ-CamSim-049 |
+| ExposureLagRestart | Two exposure writes and two gain writes of different age waiting at `AcquisitionStop`: every image of the next acquisition carries the later one of each. | REQ-CamSim-049 |
 | SceneValues | `ramp`, each of three `flat_<X>` and `noise` give the Table 13 samples at two exposures and two gains, limited to 4095; `flat_<X>` at exposure X gives 20 + 3673.5 rounded. | REQ-CamSim-050 |
 | SceneFile | The scene follows the file at the next image; no file, an empty file and an unknown name give `default`; a scene in an 8-bit format gives `default`. | REQ-CamSim-051 |
 | ImageLog | Each image has one `IMAGE` line whose hash equals that of the bytes the client received, with exposure, gain and scene; each feature write has one `WRITE` line. With the hash turned off the line holds `-` in its place. | REQ-CamSim-052 |

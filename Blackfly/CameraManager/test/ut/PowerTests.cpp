@@ -308,6 +308,24 @@ void CameraManagerTester::PowerWaitClockFails() {
     ASSERT_NE(other.state(), SlotState::FAULTED);
     // The request time two hours on: the difference to now is more microseconds than its U32 holds, so the
     // clock difference fails
+#if defined(TGT_OS_TYPE_LINUX) || defined(TGT_OS_TYPE_DARWIN)
+    {
+        // The request time and the time of the last try are of the monotonic clock: a time of that clock has a
+        // difference to each, one of the default clock (the system time) has none
+        U32 sinceUs = 0;
+        Os::RawTime monotonic(Os::RAWTIME_MONOTONIC);
+        Os::RawTime system;
+        ASSERT_EQ(monotonic.now(), Os::RawTime::OP_OK);
+        ASSERT_EQ(system.now(), Os::RawTime::OP_OK);
+        ASSERT_EQ(monotonic.getDiffUsec(other.component.m_requestTime, sinceUs), Os::RawTime::OP_OK);
+        ASSERT_EQ(monotonic.getDiffUsec(other.component.m_tryTime, sinceUs), Os::RawTime::OP_OK);
+        ASSERT_EQ(system.getDiffUsec(other.component.m_requestTime, sinceUs), Os::RawTime::INVALID_PARAMS);
+        ASSERT_EQ(system.getDiffUsec(other.component.m_tryTime, sinceUs), Os::RawTime::INVALID_PARAMS);
+    }
+    Os::RawTime now(Os::RAWTIME_MONOTONIC);
+#else
+    Os::RawTime now;
+#endif
     U8 bytes[Os::RawTime::SERIALIZED_SIZE] = {};
     Fw::ExternalSerializeBuffer buffer(bytes, sizeof bytes);
     ASSERT_EQ(other.component.m_requestTime.serializeTo(buffer), Fw::FW_SERIALIZE_OK);
@@ -320,9 +338,8 @@ void CameraManagerTester::PowerWaitClockFails() {
     ASSERT_EQ(buffer.serializeFrom(nanoseconds), Fw::FW_SERIALIZE_OK);
     ASSERT_EQ(other.component.m_requestTime.deserializeFrom(buffer), Fw::FW_SERIALIZE_OK);
     U32 elapsedUs = 0;
-    Os::RawTime now;
     ASSERT_EQ(now.now(), Os::RawTime::OP_OK);
-    ASSERT_NE(now.getDiffUsec(other.component.m_requestTime, elapsedUs), Os::RawTime::OP_OK);
+    ASSERT_EQ(now.getDiffUsec(other.component.m_requestTime, elapsedUs), Os::RawTime::OP_OVERFLOW);
     // The wait counts as passed: the fault within a second, not after the 60 s
     const Clock::time_point begin = Clock::now();
     ASSERT_TRUE(other.tickUntil([&other]() { return other.state() == SlotState::FAULTED; }, 3000, tickMs));

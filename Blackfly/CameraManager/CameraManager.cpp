@@ -67,7 +67,7 @@ static constexpr U32 PFNC_BAYER_RG12P = 0x010C0059u;
 static constexpr U32 PFNC_BAYER_RG16 = 0x0110002Fu;
 // Largest read-back width or height taken at a capture start
 static constexpr U32 IMAGE_SIDE_MAX = 65535;
-// Clock of every wait: one a change of the system time does not move, where the platform names one
+// Clock of every wait of this file: one a change of the system time does not move, where the platform names one
 #if defined(TGT_OS_TYPE_LINUX) || defined(TGT_OS_TYPE_DARWIN)
 static constexpr Os::RawTimeSource WAIT_CLOCK = Os::RAWTIME_MONOTONIC;
 #else

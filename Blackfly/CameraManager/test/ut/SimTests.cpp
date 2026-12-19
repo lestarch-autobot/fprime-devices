@@ -599,7 +599,8 @@ namespace {
 U32 judgeOnGround(const std::vector<SimRig*>& rigs,
                   const std::string& directory,
                   const char* name,
-                  I32 sceneValues = -1) {
+                  I32 sceneValues = -1,
+                  U32 sceneValuesAtLeast = 0) {
     const std::string path = directory + "/manifest_" + name + ".json";
     U32 entries = 0;
     {
@@ -627,6 +628,15 @@ U32 judgeOnGround(const std::vector<SimRig*>& rigs,
     if (sceneValues >= 0) {
         const std::string scenes = " scene_values " + std::to_string(sceneValues) + " ";
         EXPECT_NE(summary.find(scenes), std::string::npos) << summary;
+    }
+    if (sceneValuesAtLeast > 0) {
+        // Which scene an image under way at a change of scene has depends on the moment: a least count
+        const std::string key = " scene_values ";
+        const size_t at = summary.find(key);
+        EXPECT_NE(at, std::string::npos) << summary;
+        const unsigned long found =
+            (at == std::string::npos) ? 0 : std::strtoul(summary.c_str() + at + key.size(), nullptr, 10);
+        EXPECT_GE(found, sceneValuesAtLeast) << summary;
     }
     return entries;
 }
@@ -749,7 +759,7 @@ void CameraManagerTester::SimFullSizeGround() {
     if (::testing::Test::HasFatalFailure()) {
         return;
     }
-    EXPECT_EQ(judgeOnGround({&rig}, store.dir, "full_size"), 6u);
+    EXPECT_EQ(judgeOnGround({&rig}, store.dir, "full_size", -1, 1), 6u);
 }
 
 // ----------------------------------------------------------------------
