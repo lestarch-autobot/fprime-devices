@@ -1064,6 +1064,56 @@ TEST(CameraManager, DISABLED_BenchCapture) {
     Blackfly::CameraManagerTester::BenchCapture();
 }
 
+TEST(CameraManagerSim, SimRawGround) {
+    REQUIREMENT("REQ-CamMgr-023");
+    REQUIREMENT("REQ-CamMgr-060");
+    REQUIREMENT("REQ-CamMgr-062");
+    COMMENT("Component test CM-4 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimRawGround();
+}
+
+TEST(CameraManagerSim, SimFullSizeGround) {
+    REQUIREMENT("REQ-CamMgr-023");
+    REQUIREMENT("REQ-CamMgr-060");
+    COMMENT("Component test CM-5 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimFullSizeGround();
+}
+
+TEST(CameraManagerSim, SimAutoExposure) {
+    REQUIREMENT("REQ-CamMgr-083");
+    REQUIREMENT("REQ-CamMgr-084");
+    COMMENT("Component test CM-6 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimAutoExposure();
+}
+
+TEST(CameraManagerSim, SimLateArrival) {
+    REQUIREMENT("REQ-CamMgr-094");
+    REQUIREMENT("REQ-CamMgr-096");
+    REQUIREMENT("REQ-CamMgr-099");
+    REQUIREMENT("REQ-CamMgr-103");
+    COMMENT("Component test CM-7 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimLateArrival();
+}
+
+TEST(CameraManagerSim, SimRefusal) {
+    REQUIREMENT("REQ-CamMgr-096");
+    COMMENT("Component test CM-8 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimRefusal();
+}
+
+TEST(CameraManagerSim, SimTwelveSlots) {
+    REQUIREMENT("REQ-CamMgr-001");
+    REQUIREMENT("REQ-CamMgr-023");
+    COMMENT("Component test CM-9 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimTwelveSlots();
+}
+
+TEST(CameraManagerSim, DISABLED_SimFullRate) {
+    REQUIREMENT("REQ-CamMgr-086");
+    COMMENT("Component test CM-10 of SDD section 9.");
+    Blackfly::CameraManagerTester::SimFullRate();
+}
+
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);
     STest::Random::seed();

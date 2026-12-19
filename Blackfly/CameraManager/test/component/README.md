@@ -1,4 +1,4 @@
-# Component tests CM-1, CM-2, CM-3
+# Component tests CM-1, CM-2, CM-3 (CM-4 to CM-10: last section)
 
 These tests need a camera on USB3 and a camera process on a local socket. They are not run by the unit-test build.
 `BenchCapture` is a disabled test of the unit-test executable (`test/ut/BenchTests.cpp`): it runs one `CameraManager`
@@ -43,3 +43,19 @@ Notes.
 - The raw image files hold `width * height` bytes: 8-bit pixel formats only.
 - The processor time includes the test's buffer handling; it is an upper figure for the component.
 - The image the camera process sent comes from that process; its file name is not defined by this component.
+
+## CM-4 to CM-10: against the camera simulator, read back with `ldc_ground`
+
+No camera. The tests are in the unit-test executable (`test/ut/SimTests.cpp`, suite `CameraManagerSim`); they start
+`blackfly-camsim` themselves and run `ground_check.py` of this directory on the product files.
+
+```
+python3 -m venv ground-venv && ground-venv/bin/pip install <ldc-project>/ground     # the package ldc_ground
+export LDC_GROUND_PYTHON=$PWD/ground-venv/bin/python
+$UT --gtest_filter='CameraManagerSim.*'
+CM_RATE_SECONDS=60 $UT --gtest_also_run_disabled_tests --gtest_filter='*SimFullRate'   # CM-10, build without sanitizers
+```
+
+Without `ldc_ground` in `LDC_GROUND_PYTHON` (default `python3`) the tests fail: they do not skip. `CM_KEEP=1` keeps
+the temporary directories (products, frame logs, simulator logs, manifests). Each `MEASURE` line of the output is a
+figure of the run; `GROUND_CHECK FAIL` lines name each mismatch.

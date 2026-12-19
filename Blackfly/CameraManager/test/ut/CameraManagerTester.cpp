@@ -88,6 +88,13 @@ void CameraManagerTester::productRequest_handler(FwDpIdType id, FwSizeType dataS
             const Fw::Buffer none;
             this->sendProductResponse(id, none, Fw::Success::FAILURE);
         } else {
+            if (this->bufferSource) {
+                // Buffers of a real store (SimTests.cpp)
+                const Fw::Buffer buffer = this->bufferSource(dataSize);
+                this->buffersGiven++;
+                this->sendProductResponse(id, buffer, buffer.isValid() ? Fw::Success::SUCCESS : Fw::Success::FAILURE);
+                return;
+            }
             // The size asked for is the size of the whole packet
             const FwSizeType size = dataSize - this->shortBufferBy;
             this->buffers.emplace_back(new std::vector<U8>(size, 0));
@@ -102,6 +109,11 @@ void CameraManagerTester::productSend_handler(FwDpIdType id, const Fw::Buffer& b
     // The notice of this image is already out
     if (this->fromPortHistory_imageStoredOut->size() == (this->productSendHistory->size() + 1)) {
         this->noticeBeforeProduct++;
+    }
+    if (this->productSink) {
+        this->productsSunk++;
+        this->productSink(buffer);
+        return;
     }
     this->pushProductSendEntry(id, buffer);
 }
@@ -121,8 +133,12 @@ void CameraManagerTester::sendBuffer() {
 }
 
 void CameraManagerTester::from_bufferReturnOut_handler(FwIndexType portNum, Fw::Buffer& fwBuffer) {
-    this->pushFromPortEntry_bufferReturnOut(fwBuffer);
     this->buffersReturned++;
+    if (this->bufferSink) {
+        this->bufferSink(fwBuffer);
+        return;
+    }
+    this->pushFromPortEntry_bufferReturnOut(fwBuffer);
 }
 
 // ----------------------------------------------------------------------

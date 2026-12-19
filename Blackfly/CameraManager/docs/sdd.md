@@ -1043,13 +1043,25 @@ Coverage target: 95 percent of lines of the component, the layers, `SocketTransp
 
 ## 9. Tests
 
-`CM` tests are component tests run in development, on one slot with a camera and one socket slot. Their code and commands are in `test/component/README.md`; they need a camera and are run where the cameras are. `L` tests are system tests of the deployment's plan, run by the project campaign.
+`CM` tests are component tests run in development. `CM-1` to `CM-3` run on one slot with a camera and one socket slot; their code and commands are in `test/component/README.md`; they need a camera and are run where the cameras are. `L` tests are system tests of the deployment's plan, run by the project campaign.
 
 | Test | Description | Requirements |
 |---|---|---|
 | CM-1 | Control traces of a USB3 slot and a socket slot agree in command, address, status and length, and the captured USB bytes of the USB3 slot parse as GenCP 1.0 and USB3 Vision 1.0. | REQ-CamMgr-001, REQ-CamMgr-002, REQ-CamMgr-032 |
 | CM-2 | Each socket slot's stored image equals the image sent to it. | REQ-CamMgr-001, REQ-CamMgr-023 |
 | CM-3 | Start time, resident memory per slot and processor time per image are recorded for a USB3 slot at 15 frames per second and a socket slot at 1 frame per second, with `schedIn` driven every 100 ms. Passes when, on a USB3 slot whose serial string no device carries and with every other bench camera on the bus, each of 20 capture start requests is answered with `CameraOpenFailed` and a faulted report within 1500 ms and a ping sent with each is answered within 1500 ms; and when, in each of 20 starts of the fitted camera with every bench camera on the bus, the open takes under 500 ms and the clear-halt under 150 ms. | REQ-CamMgr-046, REQ-CamMgr-020, REQ-CamMgr-049, REQ-CamMgr-055 |
+
+`CM-4` to `CM-10` need no camera: they run one `CameraManager` per slot on the socket transport against the camera simulator program (`blackfly-camsim`), in the unit-test executable (`test/ut/SimTests.cpp`). Each product goes into a buffer of a `Svc::BufferManager` and through `Svc::DpWriter` to a file; a compressed RAW product is made of each (the records of the RAW product in a container marked for compression, written through `Svc::DpCompressProc` and `Svc::DpZLibCompressor`). `test/component/ground_check.py` reads both files with the ground package `ldc_ground` and compares them with the bytes the simulator logged as sent (its frame log and `IMAGE` lines).
+
+| Test | Description | Requirements |
+|---|---|---|
+| CM-4 | BayerRG12p and BayerRG8 products of the `default`, `ramp`, `noise` and `flat` scenes at three sizes: read on the ground, the pixel bytes of the RAW and of the compressed RAW product equal the bytes sent, the mosaic equals the samples unpacked by the layout of the pixel format, and slot, sequence, index, geometry, format, block ID, camera timestamp, exposure time and gain equal those of the simulator. Where zlib shortens the data the compressed file is the shorter. | REQ-CamMgr-023, REQ-CamMgr-060, REQ-CamMgr-062 |
+| CM-5 | The same for six full-size (5320 by 4600) BayerRG12p products of three scenes. | REQ-CamMgr-023, REQ-CamMgr-060 |
+| CM-6 | Software auto-exposure on the simulator's flat scene, started at eight times and at one eighth of the exposure of the target: from the tenth image the measured value is within the band and the exposure within 6 percent of the scene's; the exposure and gain of each product are those the simulator applied to that image. | REQ-CamMgr-083, REQ-CamMgr-084 |
+| CM-7 | With `AUTO_POWER` on and the simulator started 2.5 s after the power request: one request, pings answered during the wait, capture starts and stores. With no simulator: faulted once `POWER_ON_WAIT` has passed, not before; with `AUTO_POWER` off, faulted at once with no request. | REQ-CamMgr-094, REQ-CamMgr-096, REQ-CamMgr-099, REQ-CamMgr-103 |
+| CM-8 | With another client holding the simulator the start is refused and the slot faults; with `AUTO_POWER` on the start waits, the other client leaves, and the capture starts and stores. | REQ-CamMgr-096 |
+| CM-9 | Twelve slots, each on its own thread and simulator: every slot stores; one simulator is ended and its slot alone faults; 25 products of each of the eleven others read on the ground as in CM-4. | REQ-CamMgr-001, REQ-CamMgr-023 |
+| CM-10 | On the socket transport, full-size BayerRG12p at 10 images per second for 60 s (`CM_RATE_SECONDS`): at least 9.5 products per second, block IDs continuous, none dropped or discarded. Not run by default (`DISABLED_SimFullRate`); a figure of the machine it runs on, to be read on a build without sanitizers. | REQ-CamMgr-086 |
 
 The system tests of the component's plan (`test/system/plan.json`), on the Ldc deployment with twelve instances ticked at 100 ms:
 

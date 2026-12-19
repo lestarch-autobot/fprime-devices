@@ -107,8 +107,10 @@ std::vector<U32> decode(const std::vector<U8>& bytes, const ImageParams& p) {
             U32 unscaled = 0;
             for (size_t i = 0; i < pixels; i++) {
                 const U32 value = bytes[2 * i] | (static_cast<U32>(bytes[2 * i + 1]) << 8);
-                unscaled += ((value % 257) != 0) ? 1 : 0;  // full scale: 255 maps to 65535
-                out[i] = value / 257;
+                // Table 10: 12-bit sample x 16 + 4; the sample is the 8-bit value at full scale (255 maps to 4095)
+                const U32 sample = value >> 4;
+                unscaled += (((value & 0xF) != 4) || ((sample & 0xF) != (sample >> 8))) ? 1 : 0;
+                out[i] = sample >> 4;
             }
             EXPECT_EQ(unscaled, 0u);
             break;

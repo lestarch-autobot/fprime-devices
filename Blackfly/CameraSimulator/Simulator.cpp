@@ -119,7 +119,8 @@ bool parseArguments(I32 argc, char* const argv[], Options& options, char* messag
     message[0] = '\0';
     for (I32 i = 1; i < argc; i++) {
         const char* const name = argv[i];
-        const bool flag = (::strcmp(name, "--reverse-x") == 0) || (::strcmp(name, "--reverse-y") == 0);
+        const bool flag = (::strcmp(name, "--reverse-x") == 0) || (::strcmp(name, "--reverse-y") == 0) ||
+                          (::strcmp(name, "--no-image-hash") == 0);
         const char* const value = (!flag && (i + 1 < argc)) ? argv[i + 1] : nullptr;
         U64 number = 0;
         bool good = flag || (value != nullptr);
@@ -169,6 +170,8 @@ bool parseArguments(I32 argc, char* const argv[], Options& options, char* messag
         } else if (::strcmp(name, "--offset-y") == 0) {
             good = parseNumber(value, 0, SENSOR_HEIGHT_PIXELS, number);
             options.image.offsetY = static_cast<U32>(number);
+        } else if (::strcmp(name, "--no-image-hash") == 0) {
+            options.noImageHash = true;
         } else if (::strcmp(name, "--reverse-x") == 0) {
             options.image.reverseX = true;
         } else if (::strcmp(name, "--reverse-y") == 0) {
@@ -349,6 +352,7 @@ ExitStatus Simulator::start(const Options& options) {
         }
     }
     this->m_core.init(options.slot, this->m_image, this);
+    this->m_core.setImageHash(not options.noImageHash);
     if (options.zipPath != nullptr) {
         const I32 fd = ::open(options.zipPath, O_RDONLY | O_CLOEXEC);
         struct stat info;

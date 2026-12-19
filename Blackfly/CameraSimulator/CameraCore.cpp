@@ -53,7 +53,7 @@ CameraCore::CameraCore()
     : m_sink(nullptr), m_image(nullptr), m_slot(0), m_pending(false), m_pendingIsStart(false), m_pendingRequestId(0),
       m_pendingDoneNs(0), m_pendingNextNoticeNs(0), m_acquiring(false), m_streamEnabled(false), m_nextFrameNs(0), m_framesRemaining(0xFFFFFFFFu), m_lastStopNs(NO_DEADLINE),
       m_blockId(0), m_queueHead(0), m_queueCount(0), m_stage(STAGE_IDLE), m_abandon(false), m_payloadBytes(0),
-      m_payloadSent(0), m_payloadLimit(0), m_transferIndex(0), m_framesSent(0), m_framesDropped(0), m_framesLate(0), m_hash(nullptr) {
+      m_payloadSent(0), m_payloadLimit(0), m_transferIndex(0), m_framesSent(0), m_framesDropped(0), m_framesLate(0), m_hash(nullptr), m_hashOn(true) {
     (void)::memset(&this->m_exposureLag, 0, sizeof this->m_exposureLag);
     (void)::memset(&this->m_gainLag, 0, sizeof this->m_gainLag);
     (void)::memset(&this->m_current, 0, sizeof this->m_current);
@@ -510,8 +510,10 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
         }
         const U32 chunkBytes = this->buildChunks(this->m_payloadBytes);
         this->m_payloadBytes += chunkBytes;
-        const int hashStarted = ::EVP_DigestInit_ex(static_cast<EVP_MD_CTX*>(this->m_hash), ::EVP_sha256(), nullptr);
-        FW_ASSERT(hashStarted == 1);
+        if (this->m_hashOn) {
+            const int hashStarted = ::EVP_DigestInit_ex(static_cast<EVP_MD_CTX*>(this->m_hash), ::EVP_sha256(), nullptr);
+            FW_ASSERT(hashStarted == 1);
+        }
         const U64 limit = static_cast<U64>(FW_MIN(this->m_registers.get(SIRM_TRANSFER_SIZE), MAX_RECORD_BYTES)) *
                               this->m_registers.get(SIRM_TRANSFER_COUNT) +
                           FW_MIN(this->m_registers.get(SIRM_FINAL1_SIZE), MAX_RECORD_BYTES) +
@@ -571,8 +573,10 @@ void CameraCore::streamRecordSent() {
         FW_ASSERT(have && (this->m_stage != STAGE_IDLE));
         const StreamPart part =
             (this->m_stage == STAGE_LEADER) ? PART_LEADER : ((this->m_stage == STAGE_PAYLOAD) ? PART_PAYLOAD : PART_TRAILER);
-        const int hashed = ::EVP_DigestUpdate(static_cast<EVP_MD_CTX*>(this->m_hash), bytes, sizeBytes);
-        FW_ASSERT(hashed == 1);
+        if (this->m_hashOn) {
+            const int hashed = ::EVP_DigestUpdate(static_cast<EVP_MD_CTX*>(this->m_hash), bytes, sizeBytes);
+            FW_ASSERT(hashed == 1);
+        }
         this->m_sink->streamBytes(this->m_current.blockId, part, bytes, sizeBytes);
     }
     if (this->m_stage == STAGE_PAYLOAD) {
@@ -613,13 +617,15 @@ void CameraCore::streamRecordSent() {
     (void)::snprintf(line, sizeof line, "FRAME %llu %u 0x%04X", static_cast<unsigned long long>(this->m_current.blockId), this->m_payloadSent,
                      static_cast<U32>(load(&this->m_trailer[16], 2)));
     this->m_sink->logLine(line);
-    U8 digest[EVP_MAX_MD_SIZE];
-    unsigned int digestBytes = 0;
-    const int finished = ::EVP_DigestFinal_ex(static_cast<EVP_MD_CTX*>(this->m_hash), digest, &digestBytes);
-    FW_ASSERT((finished == 1) && (digestBytes == SHA256_BYTES), static_cast<FwAssertArgType>(digestBytes));
-    char hex[2 * SHA256_BYTES + 1];
-    for (U32 i = 0; i < SHA256_BYTES; i++) {
-        (void)::snprintf(&hex[2 * i], 3, "%02x", digest[i]);
+    char hex[2 * SHA256_BYTES + 1] = "-";
+    if (this->m_hashOn) {
+        U8 digest[EVP_MAX_MD_SIZE];
+        unsigned int digestBytes = 0;
+        const int finished = ::EVP_DigestFinal_ex(static_cast<EVP_MD_CTX*>(this->m_hash), digest, &digestBytes);
+        FW_ASSERT((finished == 1) && (digestBytes == SHA256_BYTES), static_cast<FwAssertArgType>(digestBytes));
+        for (U32 i = 0; i < SHA256_BYTES; i++) {
+            (void)::snprintf(&hex[2 * i], 3, "%02x", digest[i]);
+        }
     }
     (void)::snprintf(line, sizeof line, "IMAGE %llu %s %u %d %s", static_cast<unsigned long long>(this->m_current.blockId), hex,
                      this->m_current.exposureUs, this->m_current.gainRaw, this->m_current.sceneName);

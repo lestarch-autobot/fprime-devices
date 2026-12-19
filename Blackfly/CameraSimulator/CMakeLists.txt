@@ -37,6 +37,7 @@ register_fprime_ut(
     "${CMAKE_CURRENT_LIST_DIR}/test/ut/CoreTests.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test/ut/StreamTests.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test/ut/ImageTests.cpp"
+    "${CMAKE_CURRENT_LIST_DIR}/test/ut/SceneTests.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test/ut/ProcessHarness.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test/ut/ProcessTests.cpp"
     "${CMAKE_CURRENT_LIST_DIR}/test/ut/LoadTests.cpp"

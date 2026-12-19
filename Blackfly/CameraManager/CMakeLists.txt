@@ -45,11 +45,24 @@ register_fprime_ut(
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/TransportTests.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/RandomTests.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/BenchTests.cpp"
+        "${CMAKE_CURRENT_LIST_DIR}/test/ut/SimTests.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/ParameterCases.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/ReviewTests.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/ut/TickTests.cpp"
     DEPENDS
         Blackfly_CameraManager
         STest
+        Svc_DpWriter
+        Svc_DpCompressProc
+        Svc_DpZLibCompressor
+        Svc_BufferManager
+        Svc_Subtopologies_DpCompression_DpCompressionConfig
     UT_AUTO_HELPERS
 )
+if (TARGET Blackfly_CameraManager_ut_exe)
+    # The simulator program the component tests CM-4 to CM-10 start, and the ground check they run
+    target_compile_definitions(Blackfly_CameraManager_ut_exe PRIVATE
+        CAMMGR_CAMSIM_BINARY="$<TARGET_FILE:blackfly-camsim>"
+        CAMMGR_GROUND_CHECK="${CMAKE_CURRENT_LIST_DIR}/test/component/ground_check.py")
+    add_dependencies(Blackfly_CameraManager_ut_exe blackfly-camsim)
+endif()

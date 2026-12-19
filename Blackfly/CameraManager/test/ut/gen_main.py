@@ -53,6 +53,24 @@ out += [
     "}",
     "",
 ]
+# Component tests CM-4 to CM-10 (SDD section 9): against the simulator program, read back with ldc_ground
+SIM = [
+    ("SimRawGround", "CM-4", ["023", "060", "062"]),
+    ("SimFullSizeGround", "CM-5", ["023", "060"]),
+    ("SimAutoExposure", "CM-6", ["083", "084"]),
+    ("SimLateArrival", "CM-7", ["094", "096", "099", "103"]),
+    ("SimRefusal", "CM-8", ["096"]),
+    ("SimTwelveSlots", "CM-9", ["001", "023"]),
+    ("DISABLED_SimFullRate", "CM-10", ["086"]),
+]
+for name, row, requirements in SIM:
+    out.append("TEST(CameraManagerSim, %s) {" % name)
+    for requirement in requirements:
+        out.append('    REQUIREMENT("REQ-CamMgr-%s");' % requirement)
+    out.append('    COMMENT("Component test %s of SDD section 9.");' % row)
+    out.append("    Blackfly::CameraManagerTester::%s();" % name.replace("DISABLED_", ""))
+    out.append("}")
+    out.append("")
 out += [
     "int main(int argc, char** argv) {",
     "    ::testing::InitGoogleTest(&argc, argv);",

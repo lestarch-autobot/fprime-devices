@@ -35,6 +35,7 @@ struct Options {
     const char* scenePath;    //!< nullptr: no scene file, the default scene
     const char* frameLogPath; //!< nullptr: no frame log
     U32 frameLogCount;        //!< images the frame log keeps
+    bool noImageHash;         //!< IMAGE log lines without the hash of the bytes sent
 };
 
 static const U32 FRAME_LOG_COUNT_MAX = 1024;  //!< most images a frame log keeps

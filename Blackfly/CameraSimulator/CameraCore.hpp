@@ -78,6 +78,9 @@ class CameraCore {
     //! \param image buffer of IMAGE_BUFFER_BYTES, taken at startup by the owner
     void init(U32 slot, U8* image, CoreSink* sink);
 
+    //! Whether the IMAGE log line holds the hash of the bytes sent (on after init); off, the line holds "-"
+    void setImageHash(bool on) { this->m_hashOn = on; }
+
     //! Client connected or disconnected: registers return to power-up, acquisition ends
     void powerUp(U64 nowNs);
 
@@ -178,6 +181,7 @@ class CameraCore {
     Lag m_exposureLag;
     Lag m_gainLag;
     void* m_hash;  //!< digest state of the bytes of the frame being sent
+    bool m_hashOn; //!< the bytes sent are hashed
     U32 m_framesSent;
     U32 m_framesDropped;
     U32 m_framesLate;

@@ -68,7 +68,7 @@ the simulator is built and tested against.
 | REQ-CamSim-049 | An `ExposureTime` or `Gain` written during acquisition shall apply from the second image that starts after the write's acknowledgement. | Unit Test, Integration Test | REQ-CamSim-001 |
 | REQ-CamSim-050 | In the scenes of Table 13 other than `default`, each sample shall be the scene's value for the exposure time and gain applied to the image, limited to 4095. | Unit Test, Integration Test | REQ-CamSim-003 |
 | REQ-CamSim-051 | The scene shall be the one named in the scene file when an image starts; with no file or no readable name, `default`. | Unit Test | REQ-CamSim-003 |
-| REQ-CamSim-052 | The simulator shall log, per image, block ID, a hash of the bytes sent, exposure time and gain applied and scene; and each feature write with its time. | Unit Test, Integration Test | REQ-CamSim-026 |
+| REQ-CamSim-052 | The simulator shall log, per image, block ID, a hash of the bytes sent (`-` when started with `--no-image-hash`), exposure time and gain applied and scene; and each feature write with its time. | Unit Test, Integration Test | REQ-CamSim-026 |
 | REQ-CamSim-053 | With the frame log argument given, the simulator shall keep a copy of the bytes sent for each of the last images, up to the count given. | Unit Test | REQ-CamSim-026 |
 | REQ-CamSim-054 | `ExposureTime` shall report the reference camera's limits for the `AdcBitDepth` in force and refuse a value outside them. | Unit Test | REQ-CamSim-008 |
 
@@ -290,6 +290,9 @@ flowchart LR
 | `--socket PATH` | socket path; default `/tmp/blackfly-camsim-N.sock` |
 | `--log PATH` | message log file; default standard output |
 | `--genicam-zip PATH` | optional local copy of the device description zip, served at its manifest address |
+| `--scene-file PATH` | scene file, read when each image starts (see Scenes, chunk data and exposure lag) |
+| `--frame-log DIR COUNT` | keep the bytes sent for the last `COUNT` images (1 to 1024) as files in `DIR` |
+| `--no-image-hash` | `IMAGE` log lines hold `-` in place of the hash; for rate tests (the hash of a full-size image takes most of a 100 ms frame period on one hardware thread) |
 | `--render FILE` with `--index`, `--timestamp-ns`, `--pixel-format`, `--width`, `--height`, `--offset-x`, `--offset-y`, `--reverse-x`, `--reverse-y` | write one image to `FILE` and exit; no socket |
 
 Exit status: 0 after SIGTERM or a completed `--render`; 1 for a bad argument; 2 for a startup failure (socket, memory, an unreadable `--genicam-zip` or `--render` file); 3 for a log write error; 4 for a failed wait on the sockets (`FAULT poll failed` in the log).
@@ -367,7 +370,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 - Glyphs are 5 by 7 dots in a 6 by 8 cell. A dot is a square of `k` pixels, `k` is the image width divided by 80, rounded down, kept between 10 and 32. A character is 7·k pixels high: 70 at least. The longest lines have 13 characters: 13 × 6 × 10 = 780 pixels wide and 3 × 8 × 10 = 240 high at `k` = 10. The box adds a margin of 8 pixels on each side: 796 by 256.
 - The stamp is drawn light on a dark box. In Bayer formats every pixel of a dot has the same value, so the characters survive without colour processing.
 - The image is drawn in sensor coordinates. `OffsetX` and `OffsetY` move the window over the mascot and background; the stamp stays at the window's top left. `ReverseX` and `ReverseY` mirror the background and mascot, not the stamp.
-- Pixel formats rendered: `BayerRG8`, `BayerRG16`, `BayerRG10p`, `BayerRG12p`, `Mono8`, `RGB8Packed`. In the `default` scene exposure, gain and the other analog features change no pixel; the other scenes are in `### Scenes, chunk data and exposure lag`.
+- Pixel formats rendered: `BayerRG8`, `BayerRG16`, `BayerRG10p`, `BayerRG12p`, `Mono8`, `RGB8Packed`. In the `default` scene exposure, gain and the other analog features change no pixel, and the 12-bit sample of a pixel is its 8-bit value at full scale (v × 16 + v / 16, rounded down: 255 gives 4095), laid out as in Table 10 in both 12-bit formats; the other scenes are in `### Scenes, chunk data and exposure lag`.
 - Reading the stamp back: a checker finds the box, measures `k`, and matches each cell against the 5 by 7 font.
 - Computing an image again: take slot, `blockId`, `cameraTimestamp`, format and geometry from the product record, run `--render`, and compare the files.
 - Cost: the whole image is drawn into the one buffer when format or geometry changes. Each frame redraws only three rectangles: the mascot's old place (background restored by computing it), its new place, and the stamp box.
@@ -505,7 +508,7 @@ talk to it over its socket.
 | ExposureLag | An `ExposureTime` written between images n and n + 1 is in the chunk and the samples of image n + 2 and not of n + 1; the same for `Gain`; a write before `AcquisitionStart` is in image 0. | REQ-CamSim-049 |
 | SceneValues | `ramp`, each of three `flat_<X>` and `noise` give the Table 13 samples at two exposures and two gains, limited to 4095; `flat_<X>` at exposure X gives 20 + 3673.5 rounded. | REQ-CamSim-050 |
 | SceneFile | The scene follows the file at the next image; no file, an empty file and an unknown name give `default`; a scene in an 8-bit format gives `default`. | REQ-CamSim-051 |
-| ImageLog | Each image has one `IMAGE` line whose hash equals that of the bytes the client received, with exposure, gain and scene; each feature write has one `WRITE` line. | REQ-CamSim-052 |
+| ImageLog | Each image has one `IMAGE` line whose hash equals that of the bytes the client received, with exposure, gain and scene; each feature write has one `WRITE` line. With the hash turned off the line holds `-` in its place. | REQ-CamSim-052 |
 | FrameLog | With `--frame-log` and count 3, after five images the files of the last three exist and equal the bytes received. | REQ-CamSim-053 |
 | ExposureLimits | `ExposureTime` at each limit is taken and one step outside refused, at both `AdcBitDepth` values. | REQ-CamSim-054 |
 | AcquisitionModes | `SingleFrame` sends one frame, `MultiFrame` `AcquisitionFrameCount` frames, then the acquisition ends. | REQ-CamSim-001 |

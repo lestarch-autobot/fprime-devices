@@ -206,6 +206,14 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void PowerParameterChannels();
     void Measure();              //!< not a test: prints memory and time figures
     static void BenchCapture();  //!< component tests CM-1 to CM-3 on a real transport (BenchTests.cpp)
+    // Component tests CM-4 to CM-9 against the camera simulator program (SimTests.cpp)
+    static void SimRawGround();
+    static void SimFullSizeGround();
+    static void SimAutoExposure();
+    static void SimLateArrival();
+    static void SimRefusal();
+    static void SimTwelveSlots();
+    static void SimFullRate();
 
   private:
     // Handlers
@@ -309,6 +317,20 @@ class CameraManagerTester : public CameraManagerGTestBase {
     U32 pendingRequests;  //!< requests not answered
     FwSizeType lastRequestSize;
     U32 noticeBeforeProduct;  //!< products sent after their notice
+    // Hooks of the tests against the simulator: a real buffer store and product writer in place of the histories
+    std::function<Fw::Buffer(FwSizeType)> bufferSource;    //!< gives the buffer of a product request
+    std::function<void(Fw::Buffer&)> bufferSink;           //!< takes a buffer the component returns
+    std::function<void(const Fw::Buffer&)> productSink;    //!< takes a product
+    U32 productsSunk = 0;
+    friend struct SimRig;
+    //! Dispatch at most `most` queued messages (one slice of a capture start each)
+    void dispatchSome(U32 most) {
+        for (U32 i = 0; (i < most) && (this->component.m_queue.getMessagesAvailable() > 0); i++) {
+            (void)dispatchOne(this->component);
+        }
+    }
+    U32 droppedCount() const { return this->component.m_dropped; }
+    U32 discardedCount() const { return this->component.m_discarded; }
 };
 
 }  // namespace Blackfly

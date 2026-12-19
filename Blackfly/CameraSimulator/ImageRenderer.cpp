@@ -335,9 +335,11 @@ void ImageRenderer::encodeLine(const ImageParams& params, U32 y, U32 x0, U32 x1)
             break;
         case PIXEL_BAYER_RG16:
             for (U32 x = x0; x < x1; x++) {
-                const U8 value = this->m_value[line[x]][rowPhase + (x & 1u)];
-                *out++ = value;  // 16-bit value = 257 * 8-bit value, little-endian
-                *out++ = value;
+                // Table 10: the 12-bit sample times 16, plus 4, little-endian
+                const U32 value = this->m_value[line[x]][rowPhase + (x & 1u)];
+                const U32 word = (((value << 4) | (value >> 4)) * 16u) + RG16_LOW_BITS;
+                *out++ = static_cast<U8>(word);
+                *out++ = static_cast<U8>(word >> 8);
             }
             break;
         case PIXEL_BAYER_RG10P:
