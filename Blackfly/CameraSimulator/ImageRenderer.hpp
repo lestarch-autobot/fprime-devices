@@ -24,6 +24,18 @@ struct ImageParams {
     bool reverseY;
 };
 
+//! Scenes of Table 13
+enum SceneKind : U8 { SCENE_DEFAULT = 0, SCENE_RAMP = 1, SCENE_FLAT = 2, SCENE_NOISE = 3 };
+
+//! The scene of an image and the values its samples depend on
+struct SceneParams {
+    SceneKind kind;
+    U32 flatUs;      //!< X of flat_<X>
+    U32 exposureUs;  //!< exposure time applied to the image
+    I32 gainRaw;     //!< Gain register value applied to the image
+    U32 black;       //!< black level as a sample value
+};
+
 //! A rectangle of the image: [x0, x1) by [y0, y1)
 struct ImageRect {
     U32 x0;
@@ -53,6 +65,19 @@ class ImageRenderer {
     //! Draw the image of `params` into the buffer. \return payload size in bytes
     //! The size must be within the sensor and the format one of the six rendered ones.
     U32 render(const ImageParams& params);
+
+    //! Draw a scene other than `default` into the buffer, in BayerRG12p or BayerRG16. \return image bytes
+    U32 renderScene(const ImageParams& params, const SceneParams& scene);
+
+    //! Whether a scene is served in a pixel format: the 12-bit ones
+    static bool sceneFormat(U32 pixelFormat);
+
+    //! Sample value of the flat scene, limited to 4095
+    static U32 flatSample(const SceneParams& scene);
+    //! Sample value of the ramp scene at an index of the sample in the image, limited to 4095
+    static U32 rampSample(const SceneParams& scene, U64 index);
+    //! Gain factor of a Gain register value: 10^(dB / 20)
+    static F64 gainFactor(I32 gainRaw);
 
     //! Forget the last image: the next render draws every pixel
     void invalidate() { this->m_valid = false; }
@@ -90,6 +115,9 @@ class ImageRenderer {
     U16 m_mascot[16];                         //!< the slot's drawing, bit 15 leftmost
     U8 m_value[INK_COUNT][3];                 //!< red, green, blue of each ink
     U8 m_grey[INK_COUNT];
+    bool m_flatValid;                         //!< the buffer holds the flat image of m_flatSample
+    U32 m_flatSample;
+    U16 m_ramp[4096];                         //!< ramp value of each index modulo 4096, for one image
 };
 
 }  // namespace CamSim

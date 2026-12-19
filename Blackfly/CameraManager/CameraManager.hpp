@@ -17,6 +17,7 @@
 #include "Os/Condition.hpp"
 #include "Os/CountingSemaphore.hpp"
 #include "Os/Mutex.hpp"
+#include "Os/RawTime.hpp"
 #include "Os/Task.hpp"
 
 namespace Blackfly {
@@ -88,6 +89,72 @@ class CameraManager final : public CameraManagerComponentBase {
         F64 frameRate;                    //!< resulting frame rate read back
         U32 failAddress;                  //!< address of the failed exchange
         GenCpControl::Result failResult;  //!< outcome of the failed exchange
+        U32 row;                          //!< row of the write order being written (PARAMETERS step)
+        U8 fixedOp;                       //!< operation within the fixed rows being written
+        bool lutDone;                     //!< the fixed row LUTEnable was written or is not in the table
+        bool chunkDone;                   //!< the fixed chunk rows were written
+        U32 exposureMinRaw;               //!< least ExposureTime of the camera, read back
+        bool softwareAe;                  //!< SOFTWARE_AE of this start
+        bool powerStepDone;               //!< the POWER step was made
+        bool autoPower;                   //!< AUTO_POWER of this start
+        U32 powerWaitS;                   //!< POWER_ON_WAIT of this start
+        bool answered;                    //!< the camera has acknowledged an exchange of this start
+        bool waiting;                     //!< the start waits for its next try
+        bool retrySent;                   //!< the startStep message of the next try was sent
+        bool waitRaised;                  //!< CameraPowerWait was raised
+        bool failOpen;                    //!< the last failed try failed at the open
+        ControlStatus::T failOpenStatus;  //!< its status
+        StartStep::T failStep;            //!< step of the last failed exchange
+    };
+
+    //! What the reader stores and the metadata records, derived at READ_BACK
+    struct Stored {
+        U32 imageBytes;  //!< bytes of the Pixels record
+        U32 chunkBytes;  //!< bytes of the payload after the image
+        F64 blackLevel;  //!< camera black level read back, percent
+    };
+
+    //! Values in use of the slot parameters (component thread only)
+    struct SlotPrm {
+        F32 fraction;
+        F32 target;
+        F32 band;
+        U16 clip;
+        F32 desaturation;
+        F32 black;
+        F64 exposureMin;
+        F64 exposureMax;
+        AeWindow window;
+        U32 step;
+        Fw::On::T hold;
+        Fw::On::T autoPower;
+        U32 powerOnWait;
+    };
+
+    //! Software auto-exposure of the sequence (component thread only)
+    struct Ae {
+        bool on;             //!< software auto-exposure applies in this sequence
+        F64 lower;           //!< least ExposureTime of the camera, microseconds
+        F64 upper;           //!< greatest ExposureTime of the camera, microseconds
+        bool rateLimit;      //!< the frame period limits the exposure
+        F64 ratePeriodUs;    //!< 1 000 000 / FRAME_RATE
+        bool haveWritten;    //!< lastWritten holds a value
+        F64 lastWritten;     //!< exposure last written in the sequence
+        bool failureRaised;  //!< AeExposureWriteFailed was raised in the sequence
+        U32 skipImages;      //!< images left before the next write after a failed one
+        U32 writesFailed;    //!< failed exposure writes, since startup
+        bool wholeWindow;    //!< the window of the start was outside the image: the whole image is counted
+    };
+
+    //! What the reader measures with, under m_readerLock
+    struct AeSettings {
+        bool on;       //!< images are measured
+        F32 fraction;  //!< share of the counted samples at or above the measured value
+        U32 offsetX;   //!< window in use; width or height 0 is the whole image
+        U32 offsetY;
+        U32 width;
+        U32 height;
+        U32 step;  //!< step between counted samples
     };
 
     //! Values read back at capture start that every frame must match
@@ -96,7 +163,7 @@ class CameraManager final : public CameraManagerComponentBase {
         U32 height;
         U32 pixelFormatCode;                 //!< PFNC code
         PixelFormat::T pixelFormat;          //!< the same as an enumeration
-        U32 payloadSize;                     //!< bytes per image
+        U32 payloadSize;                     //!< bytes per image payload, chunk data included
         StreamFraming::Transfers transfers;  //!< payload transfer sizes
         U32 readCapacity;                    //!< bytes the payload transfers may write
         U32 leaderSize;                      //!< leader transfer size
@@ -121,6 +188,8 @@ class CameraManager final : public CameraManagerComponentBase {
         U32 pendingDrops;                  //!< drops not yet taken by the component
         U32 missed;                        //!< frames missing from the block IDs, since startup
         StreamFraming::Leader doneLeader;  //!< leader of the frame last put in a buffer
+        bool prmChanged;                   //!< a parameter was set since the last parameter check
+        AeSettings ae;                     //!< what the reader measures with
     };
 
     // ----------------------------------------------------------------------
@@ -168,6 +237,22 @@ class CameraManager final : public CameraManagerComponentBase {
     void stepReadBack();
     void stepStream();
     void stepStart();
+    //! The POWER step: the power-on request of a start with auto power
+    void stepPower();
+    //! Write the fixed rows due before the current row of the write order. True when an operation was made.
+    bool stepFixedRows();
+    //! The capture start checks at the end of READ_BACK
+    void checkStart();
+    //! Value of a parameter as a capture start writes it
+    bool startValue(U32 index, F64& value);
+    //! A failed try of a start that looks for its camera. True when the start waits for its next try.
+    bool powerRetry(bool atOpen, ControlStatus::T openStatus);
+    //! Time since a moment of the monotonic clock, milliseconds; false when the clock fails
+    static bool elapsedMs(const Os::RawTime& since, U32& elapsed);
+    //! schedIn while the start waits for its next try
+    void powerTick();
+    //! Close the transport of a start, or leave it to the next start when the reader has not parked
+    void closeDuringStart();
 
     //! Go to the next step
     void nextStep(StartStep::T step);
@@ -226,6 +311,26 @@ class CameraManager final : public CameraManagerComponentBase {
     //! Give the buffer held to the reader
     void armBuffer();
 
+    //! Run the parameter check when a parameter was set since the last one
+    void takeParameters();
+    //! Check the slot parameters against their ranges, one at a time
+    void checkParameters();
+    //! Read the slot parameters as they are stored
+    void readSlotParameters(SlotPrm& prm);
+    //! Write the channels of the slot parameters in use
+    void writeSlotChannels();
+    //! First member of a window outside the image, 0 when inside: 1 offsetX, 2 offsetY, 3 width, 4 height
+    U32 windowOutside(const AeWindow& window) const;
+    //! Copy fraction, window and step in use to the reader's settings
+    void copyAeSettings();
+    //! Software auto-exposure for one good image: action, limited flag, at most one exposure write
+    void autoExpose(F64 exposureTime, U16 measuredValue, AeAction::T& action, bool& limited);
+    void parameterUpdated(FwPrmIdType id) override;
+    void parametersLoaded() override;
+    //! Read the chunk data of the frame in the chunk area. False when they fail.
+    bool readChunks(F64& exposureTime, F64& gain) const;
+    //! Measured value of the image in the buffer
+    U16 measure(const U8* pixels, const AeSettings& settings);
     //! Add to a counter that stops at its largest value
     static void count(U32& counter, U32 amount);
 
@@ -260,6 +365,8 @@ class CameraManager final : public CameraManagerComponentBase {
 
     //! Read the payload into the scratch area, one transfer at a time
     TransportStatus readPayloadToScratch(U32& length);
+    //! Read the payload: the image bytes into the buffer, the chunk bytes into the chunk area
+    TransportStatus readPayloadToBuffer(U8* pixels, U32& length);
 
     //! Whether the reader must park
     bool readerStopped();
@@ -295,6 +402,13 @@ class CameraManager final : public CameraManagerComponentBase {
     Fw::Buffer m_buffer;     //!< image buffer held
     Frame m_frame;           //!< values every frame must match
     U32 m_stored;            //!< products of the sequence
+    Stored m_storedInfo;     //!< what the reader stores and the metadata records
+    Ae m_ae;                 //!< software auto-exposure of the sequence
+    SlotPrm m_slotPrm;       //!< slot parameter values in use
+    SlotPrm m_checkedPrm;    //!< slot parameter values last checked
+    AeAction::T m_lastAction;  //!< action of the last image
+    Os::RawTime m_requestTime;  //!< when the start request was admitted
+    Os::RawTime m_tryTime;      //!< when the last try of the start began
     U32 m_dropped;           //!< images dropped, since startup
     U32 m_discarded;         //!< images discarded, since startup
     U32 m_droppedBase;       //!< m_dropped when the sequence began
@@ -315,6 +429,11 @@ class CameraManager final : public CameraManagerComponentBase {
     const RegisterTable::Feature* m_resultingFrameRate;
     const RegisterTable::Feature* m_offsetX;
     const RegisterTable::Feature* m_offsetY;
+    const RegisterTable::Feature* m_chunkSelector;
+    const RegisterTable::Feature* m_chunkEnable;
+    const RegisterTable::Feature* m_lutEnable;  //!< nullptr while the register table has no LUTEnable
+    const RegisterTable::Feature* m_exposureTime;
+    const RegisterTable::Feature* m_gain;
 
     Os::Task m_readerTask;               //!< stream reader
     bool m_readerStarted;                //!< the task was started
@@ -326,7 +445,9 @@ class CameraManager final : public CameraManagerComponentBase {
     Reader m_reader;                     //!< shared with the reader
     U8 m_leader[STREAM_HEADER_MAX];      //!< leader transfer (reader only)
     U8 m_trailer[STREAM_HEADER_MAX];     //!< trailer transfer (reader only)
-    U8 m_scratch[SCRATCH_SIZE];          //!< payload of a dropped image (reader only)
+    U8 m_scratch[SCRATCH_SIZE];          //!< payload of a dropped image, last transfers of a kept one (reader only)
+    U8 m_chunks[Cfg::CHUNK_BYTES_MAX];   //!< chunk bytes of the frame (reader only)
+    U32 m_histogram[4096];               //!< one count per 12-bit value (reader only)
 };
 
 }  // namespace Blackfly

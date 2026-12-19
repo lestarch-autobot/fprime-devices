@@ -31,6 +31,11 @@ constexpr U32 CameraManagerTester::SIRM;
 constexpr U32 CameraManagerTester::MANIFEST;
 constexpr U32 CameraManagerTester::SERIAL;
 constexpr U32 CameraManagerTester::BAYER_RG8;
+constexpr U32 CameraManagerTester::BAYER_RG12P;
+constexpr U32 CameraManagerTester::IMAGE;
+constexpr U32 CameraManagerTester::CHUNKS;
+constexpr U32 CameraManagerTester::EXPOSURE_US;
+constexpr I32 CameraManagerTester::GAIN_RAW;
 
 CameraManagerTester::CameraManagerTester(bool configure)
     : CameraManagerGTestBase("CameraManagerTester", MAX_HISTORY_SIZE),
@@ -188,7 +193,19 @@ void CameraManagerTester::seedCamera(ScriptedTransport& cam) {
     cam.setRegister(this->address("Width"), WIDTH);
     cam.setRegister(this->address("Height"), HEIGHT);
     cam.setRegister(this->address("PayloadSize"), PAYLOAD);
+    cam.setRegister(RegisterTable::EXPOSURE_TIME_MIN_ADDRESS, 16);
+    cam.setRegister(RegisterTable::EXPOSURE_TIME_MAX_ADDRESS, 30000003);
     cam.setRegister(this->address("AcquisitionResultingFrameRate"), 500000);  // 1000000 / 500000 = 2 Hz
+}
+
+U32 CameraManagerTester::imageBytes(U32 width, U32 height, U32 format) {
+    return ((width * height * ((format >> 16) & 0xFFu)) + 7) / 8;
+}
+
+void CameraManagerTester::setGeometry(U32 width, U32 height, U32 format, U32 chunkBytes) {
+    this->camera.setRegister(this->address("Width"), width);
+    this->camera.setRegister(this->address("Height"), height);
+    this->camera.setRegister(this->address("PayloadSize"), imageBytes(width, height, format) + chunkBytes);
 }
 
 void CameraManagerTester::dispatchAll() {
@@ -242,11 +259,37 @@ void CameraManagerTester::fillQueue() {
     ASSERT_EQ(this->component.m_queue.getMessagesAvailable(), TEST_INSTANCE_QUEUE_DEPTH);
 }
 
-std::vector<U8> CameraManagerTester::payloadOf(const FrameSpec& spec) const {
-    std::vector<U8> payload(this->component.m_frame.payloadSize, 0);
-    for (FwSizeType i = 0; i < payload.size(); i++) {
-        payload[i] = static_cast<U8>(spec.fill + (i % 251));
+std::vector<U8> CameraManagerTester::imageOf(const FrameSpec& spec) const {
+    std::vector<U8> image(this->component.m_storedInfo.imageBytes, 0);
+    for (FwSizeType i = 0; i < image.size(); i++) {
+        image[i] = static_cast<U8>(spec.fill + (i % 251));
     }
+    return spec.image.empty() ? image : spec.image;
+}
+
+std::vector<U8> CameraManagerTester::chunksOf(U32 imageBytes, U32 exposureUs, I32 gainRaw) {
+    std::vector<U8> chunks(CHUNKS, 0);
+    GenCpControl::putU32(&chunks[0], 0x00000001u);
+    GenCpControl::putU32(&chunks[4], imageBytes);
+    GenCpControl::putU32(&chunks[8], exposureUs);
+    GenCpControl::putU32(&chunks[12], 0x05040008u);
+    GenCpControl::putU32(&chunks[16], 4);
+    GenCpControl::putU32(&chunks[20], static_cast<U32>(gainRaw));
+    GenCpControl::putU32(&chunks[24], 0x05200009u);
+    GenCpControl::putU32(&chunks[28], 4);
+    GenCpControl::putU32(&chunks[32], 0xDEADBEEFu);
+    GenCpControl::putU32(&chunks[36], 0x07040002u);
+    GenCpControl::putU32(&chunks[40], 4);
+    return chunks;
+}
+
+std::vector<U8> CameraManagerTester::payloadOf(const FrameSpec& spec) const {
+    std::vector<U8> payload = this->imageOf(spec);
+    const std::vector<U8> chunks =
+        spec.chunks.empty() ? chunksOf(this->component.m_storedInfo.imageBytes, spec.exposureUs, spec.gainRaw)
+                            : spec.chunks;
+    payload.insert(payload.end(), chunks.begin(), chunks.end());
+    payload.resize(this->component.m_frame.payloadSize, 0);
     return payload;
 }
 
@@ -256,7 +299,7 @@ std::vector<U8> CameraManagerTester::leaderOf(const FrameSpec& spec) {
     GenCpControl::putU16(&leader[6], 52);
     GenCpControl::putU32(&leader[8], static_cast<U32>(spec.blockId & 0xFFFFFFFFu));
     GenCpControl::putU32(&leader[12], static_cast<U32>(spec.blockId >> 32));
-    GenCpControl::putU16(&leader[18], 1);
+    GenCpControl::putU16(&leader[18], 0x4001);
     GenCpControl::putU32(&leader[20], static_cast<U32>(spec.timestamp & 0xFFFFFFFFu));
     GenCpControl::putU32(&leader[24], static_cast<U32>(spec.timestamp >> 32));
     GenCpControl::putU32(&leader[28], spec.pixelFormat);
@@ -280,8 +323,8 @@ std::vector<U8> CameraManagerTester::trailerOf(const FrameSpec& spec) {
     return trailer;
 }
 
-void CameraManagerTester::queueFrame(const FrameSpec& spec) {
-    this->camera.queueStream(leaderOf(spec));
+std::vector<std::vector<U8>> CameraManagerTester::payloadItems(const FrameSpec& spec) const {
+    std::vector<std::vector<U8>> items;
     const std::vector<U8> payload = this->payloadOf(spec);
     const StreamFraming::Transfers& transfers = this->component.m_frame.transfers;
     FwSizeType offset = 0;
@@ -290,10 +333,22 @@ void CameraManagerTester::queueFrame(const FrameSpec& spec) {
                                                : ((i == transfers.count) ? transfers.final1 : transfers.final2);
         if (size > 0) {
             const FwSizeType end = (offset + size < payload.size()) ? (offset + size) : payload.size();
-            this->camera.queueStream(std::vector<U8>(payload.begin() + offset, payload.begin() + end));
+            items.emplace_back(payload.begin() + offset, payload.begin() + end);
             offset = end;
         }
     }
+    return items;
+}
+
+void CameraManagerTester::queuePayload(const FrameSpec& spec) {
+    for (const std::vector<U8>& item : this->payloadItems(spec)) {
+        this->camera.queueStream(item);
+    }
+}
+
+void CameraManagerTester::queueFrame(const FrameSpec& spec) {
+    this->camera.queueStream(leaderOf(spec));
+    this->queuePayload(spec);
     this->camera.queueStream(trailerOf(spec));
 }
 

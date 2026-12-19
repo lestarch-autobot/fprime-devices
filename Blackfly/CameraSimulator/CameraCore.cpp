@@ -6,6 +6,8 @@
 #include <Fw/Types/Assert.hpp>
 #include <cstdio>
 #include <cstring>
+#include <openssl/evp.h>
+#include <zlib.h>
 #include "Blackfly/CameraSimulator/RegisterAddresses.hpp"
 
 namespace Blackfly {
@@ -51,7 +53,10 @@ CameraCore::CameraCore()
     : m_sink(nullptr), m_image(nullptr), m_slot(0), m_pending(false), m_pendingIsStart(false), m_pendingRequestId(0),
       m_pendingDoneNs(0), m_pendingNextNoticeNs(0), m_acquiring(false), m_streamEnabled(false), m_nextFrameNs(0), m_framesRemaining(0xFFFFFFFFu), m_lastStopNs(NO_DEADLINE),
       m_blockId(0), m_queueHead(0), m_queueCount(0), m_stage(STAGE_IDLE), m_abandon(false), m_payloadBytes(0),
-      m_payloadSent(0), m_payloadLimit(0), m_transferIndex(0), m_framesSent(0), m_framesDropped(0), m_framesLate(0) {
+      m_payloadSent(0), m_payloadLimit(0), m_transferIndex(0), m_framesSent(0), m_framesDropped(0), m_framesLate(0), m_hash(nullptr) {
+    (void)::memset(&this->m_exposureLag, 0, sizeof this->m_exposureLag);
+    (void)::memset(&this->m_gainLag, 0, sizeof this->m_gainLag);
+    (void)::memset(&this->m_current, 0, sizeof this->m_current);
     (void)::memset(this->m_command, 0, sizeof this->m_command);
     (void)::memset(this->m_ack, 0, sizeof this->m_ack);
     (void)::memset(this->m_verdicts, 0, sizeof this->m_verdicts);
@@ -62,9 +67,18 @@ CameraCore::CameraCore()
     this->m_current.timestampNs = 0;
 }
 
+CameraCore::~CameraCore() {
+    ::EVP_MD_CTX_free(static_cast<EVP_MD_CTX*>(this->m_hash));
+}
+
 void CameraCore::init(U32 slot, U8* image, CoreSink* sink) {
     FW_ASSERT(image != nullptr);
     FW_ASSERT(sink != nullptr);
+    if (this->m_hash == nullptr) {
+        // Startup: the one allocation of the digest state
+        this->m_hash = ::EVP_MD_CTX_new();
+        FW_ASSERT(this->m_hash != nullptr);
+    }
     this->m_slot = slot;
     this->m_image = image;
     this->m_sink = sink;
@@ -179,6 +193,13 @@ void CameraCore::handleCommand(const U8* bytes, U32 sizeBytes, U64 nowNs) {
     }
     // The write takes effect before its acknowledgement leaves: no leader follows the acknowledgement of a stop
     if ((status == STATUS_SUCCESS) && (dataBytes > 0)) {
+        const char* const feature = RegisterModel::featureName(address);
+        if (feature != nullptr) {
+            char line[LOG_LINE_BYTES];
+            (void)::snprintf(line, sizeof line, "WRITE %s %u %llu", feature, static_cast<U32>(load(data, FW_MIN(dataBytes, 4u))),
+                             static_cast<unsigned long long>(nowNs));
+            this->m_sink->logLine(line);
+        }
         this->afterWrite(address, static_cast<U32>(load(data, FW_MIN(dataBytes, 4u))), nowNs);
     }
     this->acknowledge(status, ackCommand, requestId, result, sizeof result, sizeof result);
@@ -198,6 +219,10 @@ void CameraCore::afterWrite(U64 address, U32 value, U64 nowNs) {
             this->m_lastStopNs = NO_DEADLINE;
         }
         this->m_streamEnabled = enable;
+    } else if (address == Addr::EXPOSURE_TIME) {
+        this->lagWrite(this->m_exposureLag, this->m_registers.get(Addr::EXPOSURE_TIME));
+    } else if (address == GAIN_ADDRESS) {
+        this->lagWrite(this->m_gainLag, this->m_registers.get(GAIN_ADDRESS));
     } else if (address == TIMESTAMP_LATCH_ADDRESS) {
         this->m_registers.set64(TIMESTAMP_LATCH_VALUE_ADDRESS, nowNs);
     } else if (address == Addr::TRIGGER_SOFTWARE) {
@@ -217,7 +242,109 @@ void CameraCore::afterWrite(U64 address, U32 value, U64 nowNs) {
     }
 }
 
+void CameraCore::lagWrite(Lag& lag, U32 value) {
+    if (!this->m_acquiring) {
+        // Before AcquisitionStart a write applies to the first image
+        lag.applied = value;
+        lag.count = 0;
+    } else {
+        if (lag.count >= LAG_QUEUE_DEPTH) {
+            // More writes than can wait: the newest takes the place of the one before it
+            lag.count = LAG_QUEUE_DEPTH - 1;
+        }
+        lag.writes[lag.count].value = value;
+        lag.writes[lag.count].imagesStarted = 0;
+        lag.count++;
+    }
+}
+
+void CameraCore::lagImageStart(Lag& lag) {
+    // One more image starts: a write that has seen LAG_IMAGES - 1 starts already applies to this one
+    U32 kept = 0;
+    for (U32 i = 0; i < lag.count; i++) {
+        lag.writes[i].imagesStarted++;
+        if (lag.writes[i].imagesStarted >= LAG_IMAGES) {
+            lag.applied = lag.writes[i].value;
+        } else {
+            lag.writes[kept] = lag.writes[i];
+            kept++;
+        }
+    }
+    lag.count = kept;
+}
+
+SceneKind CameraCore::parseScene(char* name, U32& flatUs) {
+    // One name on one line: cut at the first character that ends it
+    name[SCENE_NAME_BYTES - 1] = '\0';
+    for (U32 i = 0; (i < SCENE_NAME_BYTES) && (name[i] != '\0'); i++) {
+        if ((name[i] == '\n') || (name[i] == '\r') || (name[i] == ' ')) {
+            name[i] = '\0';
+        }
+    }
+    SceneKind kind = SCENE_DEFAULT;
+    flatUs = 0;
+    if (::strcmp(name, "ramp") == 0) {
+        kind = SCENE_RAMP;
+    } else if (::strcmp(name, "noise") == 0) {
+        kind = SCENE_NOISE;
+    } else if (::strncmp(name, "flat_", 5) == 0) {
+        // A whole number of microseconds from 1 to 30 000 000, digits only
+        U64 value = 0;
+        bool digits = name[5] != '\0';
+        for (U32 i = 5; (i < SCENE_NAME_BYTES) && (name[i] != '\0'); i++) {
+            digits = digits && (name[i] >= '0') && (name[i] <= '9');
+            value = digits ? (value * 10 + static_cast<U64>(name[i] - '0')) : 0;
+        }
+        if (digits && (value >= 1) && (value <= SCENE_FLAT_MAX_US)) {
+            kind = SCENE_FLAT;
+            flatUs = static_cast<U32>(value);
+        }
+    } else {
+        // default, or a name that is no scene
+    }
+    if (kind == SCENE_DEFAULT) {
+        (void)::snprintf(name, SCENE_NAME_BYTES, "default");
+    }
+    return kind;
+}
+
+U32 CameraCore::buildChunks(U32 imageBytes) {
+    // Table 12: image chunk id and length, the enabled chunks, CRC last
+    U8* out = &this->m_image[imageBytes];
+    U32 size = 0;
+    if (this->m_registers.chunkBytes() == 0) {
+        return 0;
+    }
+    store(&out[size], CHUNK_ID_IMAGE, 4);
+    store(&out[size + 4], imageBytes, 4);
+    size += CHUNK_TAIL_BYTES;
+    if (this->m_registers.chunkEnabled(CHUNK_SELECTOR_EXPOSURE_TIME)) {
+        store(&out[size], this->m_current.exposureUs, 4);
+        store(&out[size + 4], CHUNK_ID_EXPOSURE_TIME, 4);
+        store(&out[size + 8], CHUNK_VALUE_BYTES, 4);
+        size += CHUNK_VALUE_BYTES + CHUNK_TAIL_BYTES;
+    }
+    if (this->m_registers.chunkEnabled(CHUNK_SELECTOR_GAIN)) {
+        store(&out[size], static_cast<U32>(this->m_current.gainRaw), 4);
+        store(&out[size + 4], CHUNK_ID_GAIN, 4);
+        store(&out[size + 8], CHUNK_VALUE_BYTES, 4);
+        size += CHUNK_VALUE_BYTES + CHUNK_TAIL_BYTES;
+    }
+    const uLong crc = ::crc32(::crc32(0L, Z_NULL, 0), this->m_image, imageBytes);
+    store(&out[size], static_cast<U32>(crc), 4);
+    store(&out[size + 4], CHUNK_ID_CRC, 4);
+    store(&out[size + 8], CHUNK_VALUE_BYTES, 4);
+    size += CHUNK_VALUE_BYTES + CHUNK_TAIL_BYTES;
+    FW_ASSERT(size == this->m_registers.chunkBytes(), static_cast<FwAssertArgType>(size));
+    return size;
+}
+
 void CameraCore::startAcquisition(U64 nowNs) {
+    // The values in the registers apply to the first image
+    this->m_exposureLag.applied = this->m_registers.get(Addr::EXPOSURE_TIME);
+    this->m_exposureLag.count = 0;
+    this->m_gainLag.applied = this->m_registers.get(GAIN_ADDRESS);
+    this->m_gainLag.count = 0;
     this->m_acquiring = true;
     this->m_registers.setAcquiring(true);
     // The first frame starts its exposure when the start completes
@@ -260,6 +387,9 @@ void CameraCore::queueFrame(U64 nowNs) {
             this->m_nextFrameNs = NO_DEADLINE;
         }
     }
+    // The image starts: the exposure and gain applied to it, and its scene
+    lagImageStart(this->m_exposureLag);
+    lagImageStart(this->m_gainLag);
     if (!this->m_streamEnabled) {
         return;  // frames made with the stream disabled go nowhere
     }
@@ -273,6 +403,11 @@ void CameraCore::queueFrame(U64 nowNs) {
     QueuedFrame& slot = this->m_queue[(this->m_queueHead + this->m_queueCount) % FRAME_QUEUE_DEPTH];
     slot.blockId = blockId;
     slot.timestampNs = nowNs;
+    slot.exposureUs = this->m_exposureLag.applied;
+    slot.gainRaw = static_cast<I32>(this->m_gainLag.applied);
+    (void)::memset(slot.sceneName, 0, sizeof slot.sceneName);
+    this->m_sink->sceneName(slot.sceneName, sizeof slot.sceneName);
+    slot.scene = parseScene(slot.sceneName, slot.flatUs);
     this->m_queueCount++;
     this->m_registers.set(Addr::TRANSFER_QUEUE_CURRENT_BLOCK_COUNT, this->m_queueCount);
 }
@@ -360,7 +495,23 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
         params.offsetY = this->m_registers.get(Addr::OFFSETY);
         params.reverseX = this->m_registers.get(Addr::REVERSEX) != 0;
         params.reverseY = this->m_registers.get(Addr::REVERSEY) != 0;
-        this->m_payloadBytes = this->m_renderer.render(params);
+        if ((this->m_current.scene != SCENE_DEFAULT) && ImageRenderer::sceneFormat(params.pixelFormat)) {
+            SceneParams scene;
+            scene.kind = this->m_current.scene;
+            scene.flatUs = this->m_current.flatUs;
+            scene.exposureUs = this->m_current.exposureUs;
+            scene.gainRaw = this->m_current.gainRaw;
+            scene.black = this->m_registers.blackSample();
+            this->m_payloadBytes = this->m_renderer.renderScene(params, scene);
+        } else {
+            // Another format serves the default scene
+            (void)::snprintf(this->m_current.sceneName, sizeof this->m_current.sceneName, "default");
+            this->m_payloadBytes = this->m_renderer.render(params);
+        }
+        const U32 chunkBytes = this->buildChunks(this->m_payloadBytes);
+        this->m_payloadBytes += chunkBytes;
+        const int hashStarted = ::EVP_DigestInit_ex(static_cast<EVP_MD_CTX*>(this->m_hash), ::EVP_sha256(), nullptr);
+        FW_ASSERT(hashStarted == 1);
         const U64 limit = static_cast<U64>(FW_MIN(this->m_registers.get(SIRM_TRANSFER_SIZE), MAX_RECORD_BYTES)) *
                               this->m_registers.get(SIRM_TRANSFER_COUNT) +
                           FW_MIN(this->m_registers.get(SIRM_FINAL1_SIZE), MAX_RECORD_BYTES) +
@@ -372,7 +523,7 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
         store(&this->m_leader[0], MAGIC_LEADER, 4);
         store(&this->m_leader[6], LEADER_BYTES, 2);
         store(&this->m_leader[8], this->m_current.blockId, 8);
-        store(&this->m_leader[18], PAYLOAD_TYPE_IMAGE, 2);
+        store(&this->m_leader[18], (chunkBytes > 0) ? PAYLOAD_TYPE_IMAGE_CHUNKS : PAYLOAD_TYPE_IMAGE, 2);
         store(&this->m_leader[20], this->m_current.timestampNs, 8);
         store(&this->m_leader[28], params.pixelFormat, 4);
         store(&this->m_leader[32], params.width, 4);
@@ -412,6 +563,18 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
 
 void CameraCore::streamRecordSent() {
     char line[LOG_LINE_BYTES];
+    {
+        // The bytes just sent: into the digest of the image and to the owner's copy
+        const U8* bytes = nullptr;
+        U32 sizeBytes = 0;
+        const bool have = this->streamRecord(bytes, sizeBytes, 0);
+        FW_ASSERT(have && (this->m_stage != STAGE_IDLE));
+        const StreamPart part =
+            (this->m_stage == STAGE_LEADER) ? PART_LEADER : ((this->m_stage == STAGE_PAYLOAD) ? PART_PAYLOAD : PART_TRAILER);
+        const int hashed = ::EVP_DigestUpdate(static_cast<EVP_MD_CTX*>(this->m_hash), bytes, sizeBytes);
+        FW_ASSERT(hashed == 1);
+        this->m_sink->streamBytes(this->m_current.blockId, part, bytes, sizeBytes);
+    }
     if (this->m_stage == STAGE_PAYLOAD) {
         const U32 count = this->m_registers.get(SIRM_TRANSFER_COUNT);
         U32 size = (this->m_transferIndex < count) ? this->m_registers.get(SIRM_TRANSFER_SIZE)
@@ -449,6 +612,17 @@ void CameraCore::streamRecordSent() {
     this->m_framesSent++;
     (void)::snprintf(line, sizeof line, "FRAME %llu %u 0x%04X", static_cast<unsigned long long>(this->m_current.blockId), this->m_payloadSent,
                      static_cast<U32>(load(&this->m_trailer[16], 2)));
+    this->m_sink->logLine(line);
+    U8 digest[EVP_MAX_MD_SIZE];
+    unsigned int digestBytes = 0;
+    const int finished = ::EVP_DigestFinal_ex(static_cast<EVP_MD_CTX*>(this->m_hash), digest, &digestBytes);
+    FW_ASSERT((finished == 1) && (digestBytes == SHA256_BYTES), static_cast<FwAssertArgType>(digestBytes));
+    char hex[2 * SHA256_BYTES + 1];
+    for (U32 i = 0; i < SHA256_BYTES; i++) {
+        (void)::snprintf(&hex[2 * i], 3, "%02x", digest[i]);
+    }
+    (void)::snprintf(line, sizeof line, "IMAGE %llu %s %u %d %s", static_cast<unsigned long long>(this->m_current.blockId), hex,
+                     this->m_current.exposureUs, this->m_current.gainRaw, this->m_current.sceneName);
     this->m_sink->logLine(line);
     this->m_stage = STAGE_IDLE;
 }

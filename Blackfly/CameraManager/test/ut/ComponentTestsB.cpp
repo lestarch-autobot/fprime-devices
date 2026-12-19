@@ -33,13 +33,31 @@ void CameraManagerTester::ParametersWritten() {
     this->paramSet_TRIGGER_MODE(TriggerMode::On, Fw::ParamValid::VALID);
     this->paramSet_EXPOSURE_TIME(2500.0, Fw::ParamValid::VALID);
     this->component.loadParameters();
-    this->camera.setRegister(row("Width").address, 32);
-    this->camera.setRegister(this->address("PayloadSize"), 32 * HEIGHT);
+    this->setGeometry(32, HEIGHT);
     this->startCapture(1);
-    // The eight defaults and the three set here
-    const char* const written[] = {
-        "DeviceLinkThroughputLimit",  "PixelFormat",          "ExposureAuto", "ExposureTime", "GainAuto",   "Gain",
-        "AcquisitionFrameRateEnable", "AcquisitionFrameRate", "Width",        "ReverseX",     "TriggerMode"};
+    // The defaults (those of the Linear raw set-up table and four more) and the three set here
+    const char* const written[] = {"AdcBitDepth",
+                                   "PixelFormat",
+                                   "GammaEnable",
+                                   "BalanceWhiteAuto",
+                                   "BalanceRatio[Red]",
+                                   "BalanceRatio[Blue]",
+                                   "IspEnable",
+                                   "SharpeningEnable",
+                                   "ColorTransformationEnable",
+                                   "SaturationEnable",
+                                   "BlackLevel",
+                                   "ExposureAuto",
+                                   "GainAuto",
+                                   "Gain",
+                                   "TestPattern",
+                                   "DeviceLinkThroughputLimit",
+                                   "ExposureTime",
+                                   "AcquisitionFrameRateEnable",
+                                   "AcquisitionFrameRate",
+                                   "Width",
+                                   "ReverseX",
+                                   "TriggerMode"};
     // A width or height also zeroes the offsets
     ASSERT_EQ(this->camera.writeCount(row("OffsetX").address), 1u);
     ASSERT_EQ(this->camera.writeCount(row("OffsetY").address), 1u);
@@ -56,9 +74,9 @@ void CameraManagerTester::ParametersWritten() {
             ASSERT_EQ(this->camera.writeCount(feature.address), expected ? 1u : 0u) << feature.name;
         }
     }
-    ASSERT_EQ(expectedWritten, 11u);
+    ASSERT_EQ(expectedWritten, 22u);
     ASSERT_EQ(this->camera.getRegister(row("DeviceLinkThroughputLimit").address), 500000000u);
-    ASSERT_EQ(this->camera.getRegister(row("PixelFormat").address), BAYER_RG8);
+    ASSERT_EQ(this->camera.getRegister(row("PixelFormat").address), BAYER_RG12P);
     ASSERT_EQ(this->camera.getRegister(row("Width").address), 32u);
     ASSERT_EQ(this->camera.getRegister(row("ReverseX").address), 1u);
     ASSERT_EQ(this->camera.getRegister(row("TriggerMode").address), 1u);
@@ -78,7 +96,7 @@ void CameraManagerTester::GeometryOrder() {
     this->paramSet_OFFSET_X(8, Fw::ParamValid::VALID);
     this->paramSet_OFFSET_Y(4, Fw::ParamValid::VALID);
     this->component.loadParameters();
-    this->camera.setRegister(this->address("PayloadSize"), 32 * 24);
+    this->setGeometry(32, 24);
     this->startCapture(1);
     const std::vector<ScriptedTransport::Write> writes = this->camera.writes();
     const U32 offsetX = this->address("OffsetX");
@@ -106,6 +124,8 @@ void CameraManagerTester::GeometryOrder() {
 void CameraManagerTester::ParameterDuringCapture() {
     this->startCapture(1);
     const U32 writes = this->camera.controlWrites;
+    const U32 blackBefore = this->camera.getRegister(row("BlackLevel").address);
+    this->camera.clearWrites();
     this->paramSet_BLACK_LEVEL(2.0, Fw::ParamValid::VALID);
     this->paramSend_BLACK_LEVEL(TEST_INSTANCE_ID, 11);
     this->dispatchAll();
@@ -116,8 +136,14 @@ void CameraManagerTester::ParameterDuringCapture() {
     ASSERT_EQ(this->camera.writeCount(row("BlackLevel").address), 0u);
     this->requestStop();
     this->camera.clearWrites();
+    ASSERT_EQ(this->camera.getRegister(row("BlackLevel").address), blackBefore);
     this->startCapture(2);
     ASSERT_EQ(this->camera.writeCount(row("BlackLevel").address), 1u);
+    U32 raw = 0;
+    ASSERT_TRUE(
+        RegisterTable::toRaw(row("BlackLevel"), 2.0, this->camera.getRegister(row("BlackLevel").auxAddress), raw));
+    ASSERT_EQ(this->camera.getRegister(row("BlackLevel").address), raw);
+    ASSERT_NE(raw, blackBefore);
 }
 
 void CameraManagerTester::ReadBackChannels() {
@@ -127,7 +153,7 @@ void CameraManagerTester::ReadBackChannels() {
                              RegisterTable::ENTRIES[row("TriggerSource").entryOffset + 1].value);
     this->startCapture(1);
     ASSERT_TLM_DeviceLinkThroughputLimit(0, 500000000u);
-    ASSERT_TLM_PixelFormat(0, PixelFormat::BayerRG8);
+    ASSERT_TLM_PixelFormat(0, PixelFormat::BayerRG12p);
     ASSERT_TLM_Width(0, WIDTH);
     ASSERT_TLM_Height(0, HEIGHT);
     ASSERT_TLM_ReverseY(0, true);
@@ -260,8 +286,9 @@ void CameraManagerTester::ParameterLocked() {
     this->camera.setRegister(row("Gain").flagsAddress, 0x80000000u);          // not available
     this->startCapture(1);
     ASSERT_EVENTS_ParameterLocked_SIZE(2);
-    ASSERT_EVENTS_ParameterLocked(0, "ExposureTime");
-    ASSERT_EVENTS_ParameterLocked(1, "Gain");
+    // Gain is a row of the Linear raw set-up table: it comes before the other parameters
+    ASSERT_EVENTS_ParameterLocked(0, "Gain");
+    ASSERT_EVENTS_ParameterLocked(1, "ExposureTime");
     ASSERT_EQ(this->camera.writeCount(row("ExposureTime").address), 0u);
     ASSERT_EQ(this->camera.writeCount(row("Gain").address), 0u);
     ASSERT_TLM_ParametersLocked(this->tlmHistory_ParametersLocked->size() - 1, 2);
@@ -356,20 +383,21 @@ void CameraManagerTester::ImageProduct() {
         this->storeFrame(frame);
         ASSERT_EQ(this->productSendHistory->size(), i + 1);
         const Fw::Buffer& product = this->productSendHistory->at(i).buffer;
-        const std::vector<U8> expected = this->payloadOf(frame);
-        ASSERT_EQ(expected.size(), PAYLOAD);
+        // The image part of the payload: the chunk data are not stored
+        const std::vector<U8> expected = this->imageOf(frame);
+        ASSERT_EQ(expected.size(), IMAGE);
         ASSERT_EQ(0, std::memcmp(this->pixelsOf(product), expected.data(), expected.size()));
         // Container: header, Info record, Pixels record, hash
         ASSERT_EQ(product.getSize(),
                   Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD +
-                                                            CameraManager::SIZE_OF_Pixels_RECORD(PAYLOAD)));
+                                                            CameraManager::SIZE_OF_Pixels_RECORD(IMAGE)));
         ASSERT_EQ(this->productSendHistory->at(i).id, CameraManager::ContainerId::Image);
         // The container read record by record: Info, then Pixels with its size, and nothing after
         Fw::DpContainer container;
         container.setBuffer(product);
         ASSERT_EQ(container.deserializeHeader(), Fw::FW_SERIALIZE_OK);
         const FwSizeType dataSize = container.getDataSize();
-        ASSERT_EQ(dataSize, CameraManager::SIZE_OF_Info_RECORD + CameraManager::SIZE_OF_Pixels_RECORD(PAYLOAD));
+        ASSERT_EQ(dataSize, CameraManager::SIZE_OF_Info_RECORD + CameraManager::SIZE_OF_Pixels_RECORD(IMAGE));
         Fw::ExternalSerializeBuffer records(&product.getData()[Fw::DpContainer::DATA_OFFSET], dataSize);
         records.setBuffLen(dataSize);
         FwDpIdType recordId = 0;
@@ -382,8 +410,8 @@ void CameraManagerTester::ImageProduct() {
         ASSERT_EQ(recordId, this->component.getIdBase() + CameraManager::RecordId::Pixels);
         FwSizeStoreType pixelCount = 0;
         ASSERT_EQ(records.deserializeTo(pixelCount), Fw::FW_SERIALIZE_OK);
-        ASSERT_EQ(pixelCount, PAYLOAD);
-        ASSERT_EQ(records.getDeserializeSizeLeft(), static_cast<FwSizeType>(PAYLOAD));
+        ASSERT_EQ(pixelCount, IMAGE);
+        ASSERT_EQ(records.getDeserializeSizeLeft(), static_cast<FwSizeType>(IMAGE));
     }
     ASSERT_TLM_ImagesStored(this->tlmHistory_ImagesStored->size() - 1, 3);
     this->requestStop();
@@ -407,8 +435,12 @@ void CameraManagerTester::ImageMetadata() {
     ASSERT_EQ(info.get_height(), HEIGHT);
     ASSERT_EQ(info.get_offsetX(), 12u);
     ASSERT_EQ(info.get_offsetY(), 20u);
-    ASSERT_EQ(info.get_pixelFormat(), PixelFormat::BayerRG8);
-    ASSERT_EQ(info.get_pixelFormatCode(), BAYER_RG8);
+    ASSERT_EQ(info.get_pixelFormat(), PixelFormat::BayerRG12p);
+    ASSERT_EQ(info.get_pixelFormatCode(), BAYER_RG12P);
+    ASSERT_DOUBLE_EQ(info.get_exposureTime(), static_cast<F64>(EXPOSURE_US));
+    ASSERT_EQ(info.get_aeAction(), AeAction::OFF);
+    ASSERT_FALSE(info.get_aeLimited());
+    ASSERT_EQ(info.get_measuredValue(), 0u);
     ASSERT_EQ(info.get_blockId(), 0x100000005ull);
     ASSERT_EQ(info.get_cameraTimestamp(), 0x0000065526C27100ull);
     ASSERT_EQ(info.get_captureTime().get_seconds(), 1000u);
@@ -421,7 +453,7 @@ void CameraManagerTester::CaptureTime() {
     FrameSpec frame;
     // Leader and payload at one time, the trailer at a later one
     this->camera.queueStream(leaderOf(frame));
-    this->camera.queueStream(this->payloadOf(frame));
+    this->queuePayload(frame);
     ASSERT_TRUE(this->pump([this]() { return this->camera.streamQueued() == 0; }));
     const Fw::Time atTrailer(TimeBase::TB_WORKSTATION_TIME, 0, 2222, 333);
     this->setTestTime(atTrailer);
@@ -499,7 +531,7 @@ void CameraManagerTester::DiscardWrongSize() {
     const Case cases[] = {
         {DiscardReason::LEADER_SIZE, WIDTH + 2, WIDTH, [](FrameSpec& f) { f.width = WIDTH + 2; }},
         {DiscardReason::LEADER_SIZE, HEIGHT - 1, HEIGHT, [](FrameSpec& f) { f.height = HEIGHT - 1; }},
-        {DiscardReason::LEADER_SIZE, 0x01080001u, BAYER_RG8, [](FrameSpec& f) { f.pixelFormat = 0x01080001u; }},
+        {DiscardReason::LEADER_SIZE, 0x01080001u, BAYER_RG12P, [](FrameSpec& f) { f.pixelFormat = 0x01080001u; }},
         {DiscardReason::BLOCK_ID, 99, 0,
          [](FrameSpec& f) {
              f.trailerBlockIdSet = true;
@@ -586,7 +618,7 @@ void CameraManagerTester::BufferRetry() {
     this->storeFrame(FrameSpec());
     ASSERT_EQ(this->productRequestHistory->at(0).size,
               Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD +
-                                                        CameraManager::SIZE_OF_Pixels_RECORD(PAYLOAD)));
+                                                        CameraManager::SIZE_OF_Pixels_RECORD(IMAGE)));
     this->checkBuffers();
 }
 

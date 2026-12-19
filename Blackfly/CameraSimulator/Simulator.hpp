@@ -32,7 +32,12 @@ struct Options {
     const char* zipPath;      //!< nullptr: no device description file
     const char* renderPath;   //!< nullptr: serve the socket
     ImageParams image;        //!< values of the --render image
+    const char* scenePath;    //!< nullptr: no scene file, the default scene
+    const char* frameLogPath; //!< nullptr: no frame log
+    U32 frameLogCount;        //!< images the frame log keeps
 };
+
+static const U32 FRAME_LOG_COUNT_MAX = 1024;  //!< most images a frame log keeps
 
 //! Read the arguments. \return false, with the fault in `message`, for a bad argument
 bool parseArguments(I32 argc, char* const argv[], Options& options, char* message, U32 messageBytes);
@@ -53,6 +58,8 @@ class Simulator : public CoreSink {
 
     void sendAck(const U8* bytes, U32 sizeBytes) override;
     void logLine(const char* text) override;
+    void sceneName(char* name, U32 sizeBytes) override;
+    void streamBytes(U64 blockId, StreamPart part, const U8* bytes, U32 sizeBytes) override;
 
   private:
     struct OutRecord {
@@ -98,6 +105,12 @@ class Simulator : public CoreSink {
     U32 m_outDone;
     bool m_outIsStream;
     bool m_outActive;
+    // Frame log: one copy of the bytes sent for the image on its way, and the block IDs of the files kept
+    U8* m_frameCopy;
+    U32 m_frameCopyBytes;
+    U64 m_frameLogIds[FRAME_LOG_COUNT_MAX];
+    U32 m_frameLogHead;
+    U32 m_frameLogKept;
 };
 
 }  // namespace CamSim

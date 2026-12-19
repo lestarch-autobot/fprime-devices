@@ -34,6 +34,12 @@ static constexpr U32 SOCKET_LOCK_POLL_MS = 10;     //!< longest hold of the sock
 static constexpr U32 SOCKET_HELLO_WAIT_MS = 1000;  //!< wait for the HELLO record at open
 static constexpr U32 DEVICE_NAME_SIZE = 108;       //!< USB serial string or socket path, with terminator
 static constexpr U32 MAX_SLOT = 11;                //!< highest camera slot
+static constexpr U32 AE_ACK_WAIT_MAX_MS = 100;     //!< longest wait for the acknowledgement of an exposure write
+static constexpr U32 AE_WRITE_RETRY_IMAGES = 10;   //!< images without an exposure write after a failed one
+static constexpr U32 POWER_RETRY_MS = 500;         //!< time between two tries to reach the camera with auto power
+static constexpr U32 CHUNK_BYTES_MAX = 64;         //!< most chunk bytes after the image in one payload
+static constexpr U32 CHUNK_COUNT_MAX = 8;          //!< most chunks read back from the end of one payload
+static constexpr U32 POWER_ON_WAIT_MAX_S = 60;     //!< greatest POWER_ON_WAIT
 
 }  // namespace Cfg
 }  // namespace Blackfly

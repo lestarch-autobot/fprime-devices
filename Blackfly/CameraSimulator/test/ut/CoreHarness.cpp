@@ -27,7 +27,7 @@ void storeLe(U8* bytes, U64 value, U32 count) {
     }
 }
 
-CoreHarness::CoreHarness(U32 slot) : pumpOnAck(false), leadersAfterAck(0), nowNs(0), requestId(0), m_image(ImageRenderer::MAX_IMAGE_BYTES) {
+CoreHarness::CoreHarness(U32 slot) : pumpOnAck(false), leadersAfterAck(0), nowNs(0), requestId(0), m_image(IMAGE_BUFFER_BYTES) {
     this->core.init(slot, &this->m_image[0], this);
     this->core.powerUp(0);
 }

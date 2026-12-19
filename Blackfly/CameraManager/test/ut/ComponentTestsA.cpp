@@ -49,9 +49,9 @@ void CameraManagerTester::StartBudget() {
 }
 
 void CameraManagerTester::StartSlices() {
-    // Each exchange answers after 40 ms (about 200 exchanges must fit the 10 s start budget); one answers
+    // Each exchange answers after 35 ms (the 241 exchanges of a start must fit the 10 s start budget); one answers
     // after the longest acknowledgement wait
-    this->camera.answerDelayMs = 40;
+    this->camera.answerDelayMs = 35;
     ScriptedTransport::Answer late;
     late.delayMs = Cfg::ACK_WAIT_MAX_MS;
     this->camera.answer(this->address("Height"), late);
@@ -93,13 +93,13 @@ void CameraManagerTester::StartSlices() {
     ASSERT_EQ(this->state(), SlotState::CAPTURING);
     ASSERT_GT(writes, 40u);
     // While the writes are slow a slice ends on the clock: the third write of 100 ms passes 250 ms. Counted
-    // by acknowledgement waits alone (40 ms each) a slice would hold seven
+    // by acknowledgement waits alone (35 ms each) a slice would hold eight
     ASSERT_EQ(worstSlowWrites, 3u);
     // A slice ends at the first exchange that brings its waits or its time to START_SLICE_MS: the worst one
     // is just under that, then one more write and the late answer
     ASSERT_LE(worstSliceMs, Cfg::START_SLICE_MS + Cfg::CONTROL_WRITE_MAX_MS + Cfg::ACK_WAIT_MAX_MS);
     ASSERT_GE(worstSliceMs, Cfg::ACK_WAIT_MAX_MS);
-    // Every other slice stops at the seventh answer (280 ms)
+    // Every other slice stops at the eighth answer (280 ms)
     ASSERT_GT(slices, 20u);
     ASSERT_TRUE(pingBeforeEnd);
     ASSERT_from_pingOut(0, 0x55);
@@ -194,21 +194,19 @@ void CameraManagerTester::AckWaitCapped() {
 }
 
 void CameraManagerTester::PayloadTooLarge() {
-    this->camera.setRegister(this->address("PayloadSize"), MAX_PAYLOAD + 1);
+    // The largest image one byte below the image bytes of the camera: the payload size is not what is compared
+    this->component.m_maxPayloadBytes = IMAGE - 1;
     this->requestStart(1);
     this->expectFaulted();
     ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
-    ASSERT_EVENTS_PayloadTooLarge(0, MAX_PAYLOAD + 1, MAX_PAYLOAD);
+    ASSERT_EVENTS_PayloadTooLarge(0, IMAGE, IMAGE - 1);
     ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStart")), 0u);
-    // A payload of exactly the limit captures: 64 x 64 at 8 bits
-    this->camera.setRegister(this->address("PayloadSize"), MAX_PAYLOAD);
-    this->camera.setRegister(this->address("Height"), 64);
+    // Image bytes of exactly the limit capture, although the payload size with its chunk bytes is above it
+    this->component.m_maxPayloadBytes = IMAGE;
+    ASSERT_GT(PAYLOAD, IMAGE);
     this->startCapture(2);
     ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
-    FrameSpec frame;
-    frame.height = 64;
-    frame.validPayload = MAX_PAYLOAD;
-    this->storeFrame(frame);
+    this->storeFrame(FrameSpec());
 }
 
 void CameraManagerTester::LimitPairOrder() {
@@ -286,11 +284,12 @@ void CameraManagerTester::FailedStartStoresNothing() {
     this->requestStart(4);
     this->expectFaulted();
     this->camera.clearAnswers();
-    // Payload too large
-    this->camera.setRegister(this->address("PayloadSize"), MAX_PAYLOAD + 1);
+    // Image too large
+    this->setGeometry(WIDTH, HEIGHT + 2);
     this->requestStart(5);
     this->expectFaulted();
-    this->camera.setRegister(this->address("PayloadSize"), PAYLOAD);
+    ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
+    this->setGeometry(WIDTH, HEIGHT);
     ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStart")), 0u);
     // Start not acknowledged
     this->camera.answer(this->address("AcquisitionStart"), silent);

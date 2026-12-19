@@ -160,6 +160,11 @@ bool isAvailable(const Feature& feature, U32 flags) {
     return (feature.availableBit == NO_BIT) || flagSet(feature.availableBit, flags);
 }
 
+bool isImplemented(const Feature& feature, U32 flags) {
+    // A feature with no implemented flag is always implemented
+    return (feature.implementedBit == NO_BIT) || flagSet(feature.implementedBit, flags);
+}
+
 bool isLocked(const Feature& feature, U32 flags) {
     return flagSet(feature.lockedBit, flags);
 }

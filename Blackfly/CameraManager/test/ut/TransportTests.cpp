@@ -758,7 +758,9 @@ void CameraManagerTester::SocketCapture() {
         frame.blockId = i;
         frame.fill = static_cast<U8>(0x40 + i);
         peer.send(SocketTransport::STREAM, SocketTransport::DATA, leaderOf(frame));
-        peer.send(SocketTransport::STREAM, SocketTransport::DATA, other.payloadOf(frame));
+        for (const std::vector<U8>& item : other.payloadItems(frame)) {
+            peer.send(SocketTransport::STREAM, SocketTransport::DATA, item);
+        }
         peer.send(SocketTransport::STREAM, SocketTransport::DATA, trailerOf(frame));
         ASSERT_TRUE(other.pump([&other, i]() { return other.productSendHistory->size() == (i + 1); }));
         ASSERT_EQ(other.infoOf(other.productSendHistory->at(i).buffer).get_imageIndex(), i);

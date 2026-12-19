@@ -29,6 +29,18 @@ static const U64 RESTART_EXTRA_NS = 60000000ull;
 static const U64 PENDING_INTERVAL_NS = 100000000ull;
 static const U16 PENDING_EXTENSION_MS = 200;
 static const U64 NO_DEADLINE = 0xFFFFFFFFFFFFFFFFull;
+static const U16 PAYLOAD_TYPE_IMAGE_CHUNKS = 0x4001;  //!< leader payload type with chunk mode on
+static const U32 CHUNK_ID_IMAGE = 0x00000001u;
+static const U32 CHUNK_ID_EXPOSURE_TIME = 0x05040008u;
+static const U32 CHUNK_ID_GAIN = 0x05200009u;
+static const U32 CHUNK_ID_CRC = 0x07040002u;
+static const U32 IMAGE_BUFFER_BYTES = ImageRenderer::MAX_IMAGE_BYTES + CHUNK_BYTES_MAX;  //!< image and chunk data
+static const U32 SCENE_NAME_BYTES = 33;        //!< a scene name of at most 32 characters and its end
+static const U32 SCENE_FLAT_MAX_US = 30000000;
+static const U32 LAG_IMAGES = 2;               //!< a write applies from this image started after its acknowledgement
+static const U32 LAG_QUEUE_DEPTH = 4;          //!< writes of one feature that can wait for their image
+static const U32 SHA256_BYTES = 32;
+enum StreamPart : U8 { PART_LEADER = 0, PART_PAYLOAD = 1, PART_TRAILER = 2 };
 
 //! Log verdicts of Table 6
 enum Verdict : U8 { VERDICT_ACCEPTED = 0, VERDICT_UNMODELLED = 1, VERDICT_REJECTED = 2, VERDICT_COUNT = 3 };
@@ -41,13 +53,29 @@ class CoreSink {
     virtual void sendAck(const U8* bytes, U32 sizeBytes) = 0;
     //! One log line, without time and newline
     virtual void logLine(const char* text) = 0;
+    //! Scene name in force when an image starts: the text of the scene file. Empty for none.
+    virtual void sceneName(char* name, U32 sizeBytes) {
+        if (sizeBytes > 0) {
+            name[0] = '\0';
+        }
+    }
+    //! Bytes of an image as they were sent: leader, payload records, trailer, in order
+    virtual void streamBytes(U64 blockId, StreamPart part, const U8* bytes, U32 sizeBytes) {
+        (void)blockId;
+        (void)part;
+        (void)bytes;
+        (void)sizeBytes;
+    }
 };
 
 class CameraCore {
   public:
     CameraCore();
+    ~CameraCore();
+    CameraCore(const CameraCore&) = delete;
+    CameraCore& operator=(const CameraCore&) = delete;
 
-    //! \param image buffer of ImageRenderer::MAX_IMAGE_BYTES, taken at startup by the owner
+    //! \param image buffer of IMAGE_BUFFER_BYTES, taken at startup by the owner
     void init(U32 slot, U8* image, CoreSink* sink);
 
     //! Client connected or disconnected: registers return to power-up, acquisition ends
@@ -83,7 +111,27 @@ class CameraCore {
     struct QueuedFrame {
         U64 blockId;
         U64 timestampNs;
+        U32 exposureUs;                 //!< exposure time applied to the image
+        I32 gainRaw;                    //!< Gain register value applied to the image
+        SceneKind scene;
+        U32 flatUs;
+        char sceneName[SCENE_NAME_BYTES];
     };
+    //! A feature written while acquiring, waiting for its image
+    struct LaggedWrite {
+        U32 value;
+        U32 imagesStarted;  //!< images started since the acknowledgement
+    };
+    struct Lag {
+        LaggedWrite writes[LAG_QUEUE_DEPTH];
+        U32 count;
+        U32 applied;  //!< value applied to the image that starts now
+    };
+    void lagWrite(Lag& lag, U32 value);
+    static void lagImageStart(Lag& lag);
+    //! Scene of a name: default for a name that is none of Table 13
+    static SceneKind parseScene(char* name, U32& flatUs);
+    U32 buildChunks(U32 imageBytes);
 
     void acknowledge(U16 status, U16 ackCommand, U16 requestId, const U8* payload, U32 payloadBytes, U32 lengthField);
     void logMessage(U32 sizeBytes, U16 command, U16 requestId, U64 address, U32 count, Verdict verdict, U16 status, U32 ackBytes);
@@ -127,6 +175,9 @@ class CameraCore {
     U32 m_transferIndex;
     U8 m_leader[LEADER_BYTES];
     U8 m_trailer[TRAILER_BYTES];
+    Lag m_exposureLag;
+    Lag m_gainLag;
+    void* m_hash;  //!< digest state of the bytes of the frame being sent
     U32 m_framesSent;
     U32 m_framesDropped;
     U32 m_framesLate;

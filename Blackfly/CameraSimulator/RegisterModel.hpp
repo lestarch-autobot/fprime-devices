@@ -45,6 +45,26 @@ static const U32 MAX_TRANSFER_BYTES = 1048576;  //!< largest payload transfer: o
 static const U32 TIMESTAMP_LATCH_ADDRESS = 0x000001F8u;
 static const U32 TIMESTAMP_LATCH_VALUE_ADDRESS = 0x000001F0u;
 static const U32 SERIAL_NUMBER_ADDRESS = 0x00000144u;
+static const U32 CHUNK_MODE_ACTIVE_ADDRESS = 0x00150004u;
+static const U32 CHUNK_ENABLE_FLAGS_ADDRESS = 0x00150020u;
+static const U32 CHUNK_ENABLE_ADDRESS = 0x00150024u;
+static const U32 CHUNK_SELECTOR_ADDRESS = 0x00150048u;
+static const U32 GAIN_ADDRESS = 0x00104804u;
+static const U32 BLACK_LEVEL_ADDRESS = 0x00106804u;
+static const U32 BLACK_LEVEL_POSITION_ADDRESS = 0x00106814u;
+static const U32 CHUNK_SELECTOR_COUNT = 16;    //!< ChunkSelector values are below this
+static const U32 CHUNK_SELECTOR_IMAGE = 0;
+static const U32 CHUNK_SELECTOR_CRC = 1;
+static const U32 CHUNK_SELECTOR_EXPOSURE_TIME = 7;
+static const U32 CHUNK_SELECTOR_GAIN = 8;
+static const U32 CHUNK_TAIL_BYTES = 8;         //!< id and length after the data of a chunk
+static const U32 CHUNK_VALUE_BYTES = 4;        //!< data of the exposure time, gain and CRC chunks
+static const U32 CHUNK_BYTES_MAX = 44;         //!< most bytes after the image: Table 12 with both chunks enabled
+static const U32 ADC_BIT_DEPTH_BIT8 = 0;
+static const U32 EXPOSURE_MIN_8BIT_US = 16;    //!< ExposureTime limits of the reference camera (REQ-CamSim-054)
+static const U32 EXPOSURE_MAX_8BIT_US = 30000003;
+static const U32 EXPOSURE_MIN_12BIT_US = 23;
+static const U32 EXPOSURE_MAX_12BIT_US = 30000010;
 static const U32 RATE_NUMERATOR = 37125000u;   //!< resulting-frame-rate register = numerator / frames per second
 
 class RegisterModel {
@@ -87,6 +107,18 @@ class RegisterModel {
     //! Bytes of one frame for a format and size; 0 for a format that is not rendered
     static U32 payloadBytes(U32 pixelFormat, U32 width, U32 height);
 
+    //! Whether the chunk of a ChunkSelector value is enabled
+    bool chunkEnabled(U32 selector) const;
+
+    //! Bytes after the image in a payload: 0 with chunk mode off
+    U32 chunkBytes() const;
+
+    //! Black level as a 12-bit sample value: 4095 x BlackLevel percent / 100, rounded
+    U32 blackSample() const;
+
+    //! Name of the feature whose value register is at `address`, or nullptr
+    static const char* featureName(U64 address);
+
     //! Bytes of the store (for tests that compare the whole state)
     const U8* storeBytes() const { return this->m_store; }
     U32 storeSize() const { return POWER_UP_SIZE; }
@@ -109,6 +141,7 @@ class RegisterModel {
     U32 m_slot;
     bool m_acquiring;
     U64 m_periodRaw;
+    bool m_chunkEnabled[CHUNK_SELECTOR_COUNT];  //!< ChunkEnable of each ChunkSelector value
 };
 
 }  // namespace CamSim

@@ -54,8 +54,18 @@ extern const EnumEntry ENTRIES[];
 extern const U32 ENTRY_COUNT;
 extern const Feature FEATURES[];
 extern const U32 FEATURE_COUNT;
-extern const Feature PARAMETERS[];  //!< camera parameters in write order, selector variants resolved
+extern const Feature PARAMETERS[];  //!< camera parameters in parameter id order, selector variants resolved
 extern const U32 PARAMETER_COUNT;
+extern const U8 WRITE_ORDER[];             //!< positions in PARAMETERS in the order a capture start writes them
+extern const U32 WRITE_ROWS_BEFORE_LUT;    //!< rows of WRITE_ORDER written before the fixed row LUTEnable
+extern const U32 WRITE_ROWS_BEFORE_CHUNK;  //!< rows of WRITE_ORDER written before the fixed chunk rows
+extern const U32 EXPOSURE_AUTO_PARAMETER;  //!< position of ExposureAuto in PARAMETERS
+extern const U32 GAIN_AUTO_PARAMETER;      //!< position of GainAuto in PARAMETERS
+extern const U32 FRAME_RATE_PARAMETER;     //!< position of AcquisitionFrameRate in PARAMETERS
+extern const U32 FRAME_RATE_ENABLE_PARAMETER;  //!< position of AcquisitionFrameRateEnable in PARAMETERS
+extern const U32 BLACK_LEVEL_PARAMETER;        //!< position of BlackLevel in PARAMETERS
+extern const U32 EXPOSURE_TIME_MIN_ADDRESS;    //!< register of the least ExposureTime the camera takes
+extern const U32 EXPOSURE_TIME_MAX_ADDRESS;    //!< register of the greatest
 
 //! Find a feature by name; nullptr when the table has none
 const Feature* find(const char* name);
@@ -73,6 +83,9 @@ bool fromRaw(const Feature& feature, U32 raw, U32 aux, F64& value);
 
 //! Whether the flag register value reports the feature available
 bool isAvailable(const Feature& feature, U32 flags);
+
+//! Whether the flag register value reports the feature implemented
+bool isImplemented(const Feature& feature, U32 flags);
 
 //! Whether the flag register value reports the feature locked
 bool isLocked(const Feature& feature, U32 flags);

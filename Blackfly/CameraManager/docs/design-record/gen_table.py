@@ -149,7 +149,25 @@ def main(table, out):
         r = row(feats[base], feat, m.group(1) if m else None, offsets[base])
         assert "UNSUPPORTED" not in r and NONE not in r.split(",")[3], feat
         lines.append(r)
-    lines += ["};", "", "const U32 PARAMETER_COUNT = %d;" % len(gen_model.F), "", "}", "}"]
+    lines += ["};", "", "const U32 PARAMETER_COUNT = %d;" % len(gen_model.F), ""]
+    # Write order of a capture start: positions in PARAMETERS, the Linear raw set-up rows first
+    names = [p for (_, p, _, _, _) in gen_model.F]
+    order = [names.index(n) for n in gen_model.write_order()]
+    assert sorted(order) == list(range(len(names)))
+    lines += ["const U8 WRITE_ORDER[] = {"]
+    lines += ["    " + " ".join("%d," % i for i in order[k:k + 16]) for k in range(0, len(order), 16)]
+    lines += ["};", ""]
+    first = gen_model.WRITE_FIRST
+    lines += ["const U32 WRITE_ROWS_BEFORE_LUT = %d;" % (first.index("BALANCE_RATIO_BLUE") + 1),
+              "const U32 WRITE_ROWS_BEFORE_CHUNK = %d;" % (first.index("GAIN") + 1),
+              "const U32 EXPOSURE_AUTO_PARAMETER = %d;" % names.index("EXPOSURE_AUTO"),
+              "const U32 GAIN_AUTO_PARAMETER = %d;" % names.index("GAIN_AUTO"),
+              "const U32 FRAME_RATE_PARAMETER = %d;" % names.index("FRAME_RATE"),
+              "const U32 FRAME_RATE_ENABLE_PARAMETER = %d;" % names.index("FRAME_RATE_ENABLE"),
+              "const U32 BLACK_LEVEL_PARAMETER = %d;" % names.index("BLACK_LEVEL"),
+              "const U32 EXPOSURE_TIME_MIN_ADDRESS = 0x%08Xu;" % feats["ExposureTime"]["min"]["reg"]["address"],
+              "const U32 EXPOSURE_TIME_MAX_ADDRESS = 0x%08Xu;" % feats["ExposureTime"]["max"]["reg"]["address"],
+              "", "}", "}"]
     open(out + "/RegisterTableData.cpp", "w").write("\n".join(lines) + "\n")
     glue(out)
     print(len(doc["features"]), "features;", len(entries), "entries;", len(gen_model.F), "parameters")

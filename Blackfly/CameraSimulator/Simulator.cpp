@@ -32,6 +32,8 @@ const U32 POLL_SIGNAL = 1;
 const U32 POLL_CLIENT = 2;
 const U32 POLL_COUNT = 3;
 const U64 NS_PER_S = 1000000000ull;
+const U32 FRAME_LOG_NAME_BYTES = 40;  // "/frame-<block id>.bin" and its end
+const U32 FRAME_COPY_BYTES = LEADER_BYTES + IMAGE_BUFFER_BYTES + TRAILER_BYTES;
 
 U64 monotonicNs() {
     struct timespec now;
@@ -135,6 +137,16 @@ bool parseArguments(I32 argc, char* const argv[], Options& options, char* messag
             }
         } else if (::strcmp(name, "--log") == 0) {
             options.logPath = value;
+        } else if (::strcmp(name, "--scene-file") == 0) {
+            options.scenePath = value;
+        } else if (::strcmp(name, "--frame-log") == 0) {
+            // Two values: the directory and the count of images kept
+            const char* const count = (i + 2 < argc) ? argv[i + 2] : nullptr;
+            good = (::strlen(value) > 0) && (::strlen(value) < PATH_BYTES - FRAME_LOG_NAME_BYTES) &&
+                   parseNumber(count, 1, FRAME_LOG_COUNT_MAX, number);
+            options.frameLogPath = value;
+            options.frameLogCount = static_cast<U32>(number);
+            i++;
         } else if (::strcmp(name, "--genicam-zip") == 0) {
             options.zipPath = value;
         } else if (::strcmp(name, "--render") == 0) {
@@ -207,7 +219,8 @@ Simulator::Simulator()
     : m_image(nullptr), m_file(nullptr), m_logFd(-1), m_listenFd(-1), m_clientFd(-1), m_signalFd(-1), m_logFailed(false), m_recordsRejected(0),
       m_closeRequested(false), m_moreOutput(false), m_bound(false), m_startNs(0), m_inBytes(0), m_inSkipped(0), m_ackHead(0), m_ackCount(0),
       m_outHead(nullptr), m_outHeadBytes(0), m_outBody(nullptr), m_outBodyBytes(0), m_outDone(0), m_outIsStream(false),
-      m_outActive(false) {
+      m_outActive(false), m_frameCopy(nullptr), m_frameCopyBytes(0), m_frameLogHead(0), m_frameLogKept(0) {
+    (void)::memset(this->m_frameLogIds, 0, sizeof this->m_frameLogIds);
     (void)::memset(&this->m_options, 0, sizeof this->m_options);
     (void)::memset(this->m_in, 0, sizeof this->m_in);
     (void)::memset(this->m_acks, 0, sizeof this->m_acks);
@@ -232,6 +245,56 @@ Simulator::~Simulator() {
     }
     ::free(this->m_file);
     ::free(this->m_image);
+    ::free(this->m_frameCopy);
+}
+
+void Simulator::sceneName(char* name, U32 sizeBytes) {
+    FW_ASSERT((name != nullptr) && (sizeBytes > 0));
+    name[0] = '\0';
+    if (this->m_options.scenePath == nullptr) {
+        return;
+    }
+    // One bounded read: a file that cannot be read gives the default scene
+    const I32 fd = ::open(this->m_options.scenePath, O_RDONLY | O_CLOEXEC | O_NONBLOCK);
+    if (fd >= 0) {
+        const ssize_t got = ::read(fd, name, sizeBytes - 1);
+        name[(got > 0) ? got : 0] = '\0';
+        (void)::close(fd);
+    }
+}
+
+void Simulator::streamBytes(U64 blockId, StreamPart part, const U8* bytes, U32 sizeBytes) {
+    if (this->m_frameCopy == nullptr) {
+        return;
+    }
+    if (part == PART_LEADER) {
+        this->m_frameCopyBytes = 0;
+    }
+    const U32 kept = FW_MIN(sizeBytes, FRAME_COPY_BYTES - this->m_frameCopyBytes);
+    (void)::memcpy(&this->m_frameCopy[this->m_frameCopyBytes], bytes, kept);
+    this->m_frameCopyBytes += kept;
+    if (part != PART_TRAILER) {
+        return;
+    }
+    // The image is whole: one file per block ID, the oldest replaced when the count is reached
+    char path[PATH_BYTES];
+    const U32 count = this->m_options.frameLogCount;
+    if (this->m_frameLogKept >= count) {
+        (void)::snprintf(path, sizeof path, "%s/frame-%llu.bin", this->m_options.frameLogPath,
+                         static_cast<unsigned long long>(this->m_frameLogIds[this->m_frameLogHead]));
+        (void)::unlink(path);
+        this->m_frameLogHead = (this->m_frameLogHead + 1) % count;
+        this->m_frameLogKept--;
+    }
+    (void)::snprintf(path, sizeof path, "%s/frame-%llu.bin", this->m_options.frameLogPath, static_cast<unsigned long long>(blockId));
+    const I32 fd = ::open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    const bool wrote = (fd >= 0) && writeAll(fd, this->m_frameCopy, this->m_frameCopyBytes);
+    const bool closed = (fd >= 0) && (::close(fd) == 0);
+    if (!(wrote && closed)) {
+        this->logLine("FAULT frame log write failed");
+    }
+    this->m_frameLogIds[(this->m_frameLogHead + this->m_frameLogKept) % count] = blockId;
+    this->m_frameLogKept++;
 }
 
 U64 Simulator::nowNs() const {
@@ -273,10 +336,17 @@ ExitStatus Simulator::start(const Options& options) {
         return EXIT_LOG;
     }
     // All memory now
-    this->m_image = static_cast<U8*>(::malloc(ImageRenderer::MAX_IMAGE_BYTES));
+    this->m_image = static_cast<U8*>(::malloc(IMAGE_BUFFER_BYTES));
     if (this->m_image == nullptr) {
         this->logLine("FAULT no memory for the image buffer");
         return EXIT_STARTUP;
+    }
+    if (options.frameLogPath != nullptr) {
+        this->m_frameCopy = static_cast<U8*>(::malloc(FRAME_COPY_BYTES));
+        if (this->m_frameCopy == nullptr) {
+            this->logLine("FAULT no memory for the frame log");
+            return EXIT_STARTUP;
+        }
     }
     this->m_core.init(options.slot, this->m_image, this);
     if (options.zipPath != nullptr) {

@@ -25,14 +25,19 @@ class CameraManagerTester : public CameraManagerGTestBase {
     static constexpr U8 SLOT = 3;
     static constexpr U32 WIDTH = 64;
     static constexpr U32 HEIGHT = 48;
-    static constexpr U32 PAYLOAD = WIDTH * HEIGHT;
-    static constexpr U32 MAX_PAYLOAD = 4096;
+    static constexpr U32 IMAGE = (WIDTH * HEIGHT * 3) / 2;  //!< image bytes of the seeded camera (BayerRG12p)
+    static constexpr U32 CHUNKS = 44;             //!< chunk bytes after the image: SDD 3.13 with both chunks
+    static constexpr U32 PAYLOAD = IMAGE + CHUNKS;
+    static constexpr U32 EXPOSURE_US = 997;       //!< chunk exposure time of a frame, unless the test sets it
+    static constexpr I32 GAIN_RAW = 2721;         //!< chunk gain register value: 1 dB
+    static constexpr U32 MAX_PAYLOAD = IMAGE;  //!< most image bytes of a product
     static constexpr U32 TICK_MS = 1000;
     static constexpr U32 SBRM = 0x00010000u;
     static constexpr U32 SIRM = 0x00020000u;
     static constexpr U32 MANIFEST = 0x00040000u;
     static constexpr U32 SERIAL = 12345678u;
     static constexpr U32 BAYER_RG8 = 0x01080009u;
+    static constexpr U32 BAYER_RG12P = 0x010C0059u;  //!< the format the set-up table writes
 
     //! One frame put on the scripted stream
     struct FrameSpec {
@@ -40,7 +45,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
         U8 fill = 0;  //!< first payload byte; the others count up from it
         U32 width = WIDTH;
         U32 height = HEIGHT;
-        U32 pixelFormat = BAYER_RG8;
+        U32 pixelFormat = BAYER_RG12P;
         U64 timestamp = 0;
         U32 offsetX = 0;
         U32 offsetY = 0;
@@ -48,6 +53,10 @@ class CameraManagerTester : public CameraManagerGTestBase {
         bool trailerBlockIdSet = false;
         U16 trailerStatus = 0;
         U64 validPayload = PAYLOAD;
+        U32 exposureUs = EXPOSURE_US;
+        I32 gainRaw = GAIN_RAW;
+        std::vector<U8> image;         //!< image bytes; empty: the fill pattern
+        std::vector<U8> chunks;        //!< chunk bytes; empty: the chunks of SDD 3.13
     };
 
     explicit CameraManagerTester(bool configure = true);
@@ -167,6 +176,10 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void initComponents();
     void configureScripted(Backend::T backend = Backend::USB3, U32 maxPayload = MAX_PAYLOAD);
     void seedCamera(ScriptedTransport& camera);
+    //! Image bytes of a width, height and pixel format code
+    static U32 imageBytes(U32 width, U32 height, U32 format = BAYER_RG12P);
+    //! Width, height and payload size (image and chunk bytes) the camera reads back
+    void setGeometry(U32 width, U32 height, U32 format = BAYER_RG12P, U32 chunkBytes = CHUNKS);
     void dispatchAll();                                                //!< dispatch until the queue is empty
     bool pump(const std::function<bool()>& done, U32 limitMs = 5000);  //!< dispatch until done
     void requestStart(U32 sequence);                                   //!< start request, all slices run
@@ -199,6 +212,12 @@ class CameraManagerTester : public CameraManagerGTestBase {
     FwSizeType readBackSamples(U32 index, F64& last);
     U32 readerPendingDrops();
     std::vector<U8> payloadOf(const FrameSpec& spec) const;
+    std::vector<U8> imageOf(const FrameSpec& spec) const;
+    //! The payload cut into the transfers the camera sends it in
+    std::vector<std::vector<U8>> payloadItems(const FrameSpec& spec) const;
+    void queuePayload(const FrameSpec& spec);
+    //! Chunk bytes of SDD 3.13: image chunk tail, exposure time, gain, CRC
+    static std::vector<U8> chunksOf(U32 imageBytes, U32 exposureUs, I32 gainRaw);
     static std::vector<U8> leaderOf(const FrameSpec& spec);
     static std::vector<U8> trailerOf(const FrameSpec& spec);
     ImageInfo infoOf(const Fw::Buffer& product) const;    //!< metadata record of a product

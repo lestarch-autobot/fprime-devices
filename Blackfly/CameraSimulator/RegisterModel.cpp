@@ -66,6 +66,7 @@ bool lockedWhileAcquiring(U32 address) {
 }  // namespace
 
 RegisterModel::RegisterModel() : m_file(nullptr), m_fileSize(0), m_slot(0), m_acquiring(false), m_periodRaw(1) {
+    (void)::memset(this->m_chunkEnabled, 0, sizeof this->m_chunkEnabled);
     FW_ASSERT(POWER_UP_SIZE <= STORE_CAPACITY, static_cast<FwAssertArgType>(POWER_UP_SIZE));
     (void)::memset(this->m_store, 0, sizeof this->m_store);
 }
@@ -87,6 +88,10 @@ void RegisterModel::powerUp() {
     serial[6] = static_cast<U8>('0' + this->m_slot / 10);
     serial[7] = static_cast<U8>('0' + this->m_slot % 10);
     this->m_acquiring = false;
+    // Table 12: the image and CRC chunks are enabled at power-up, the others are not
+    for (U32 i = 0; i < CHUNK_SELECTOR_COUNT; i++) {
+        this->m_chunkEnabled[i] = (i == CHUNK_SELECTOR_IMAGE) || (i == CHUNK_SELECTOR_CRC);
+    }
     this->set(Addr::TRANSFER_QUEUE_OVERFLOW_COUNT, 0);
     this->recompute();
 }
@@ -241,6 +246,10 @@ GenCpStatus RegisterModel::write(U64 address, const U8* data, U32 sizeBytes) {
                 return STATUS_INVALID_PARAMETER;
             }
         }
+        if ((reg.address == CHUNK_ENABLE_ADDRESS) && (this->get(CHUNK_SELECTOR_ADDRESS) <= CHUNK_SELECTOR_CRC)) {
+            // The image and CRC chunks cannot be switched: ChunkEnable is locked for them
+            return STATUS_ACCESS_DENIED;
+        }
         if ((reg.feature != NO_FEATURE) && (reg.lengthBytes == sizeof(U32))) {
             U8 merged[sizeof(U32)];
             (void)::memcpy(merged, &this->m_store[reg.powerUpOffset], sizeof merged);
@@ -266,6 +275,14 @@ GenCpStatus RegisterModel::write(U64 address, const U8* data, U32 sizeBytes) {
         (void)::memcpy(&this->m_store[reg.powerUpOffset], &data[done], part);
         done += part;
         index++;
+        // ChunkEnable is one register for every ChunkSelector value: it shows the selected chunk
+        const U32 selector = this->get(CHUNK_SELECTOR_ADDRESS);
+        if ((reg.address == CHUNK_ENABLE_ADDRESS) && (selector < CHUNK_SELECTOR_COUNT)) {
+            this->m_chunkEnabled[selector] = this->get(CHUNK_ENABLE_ADDRESS) != 0;
+        }
+        if (reg.address == CHUNK_SELECTOR_ADDRESS) {
+            this->set(CHUNK_ENABLE_ADDRESS, ((selector < CHUNK_SELECTOR_COUNT) && this->m_chunkEnabled[selector]) ? 1 : 0);
+        }
     }
     this->recompute();
     return STATUS_SUCCESS;
@@ -331,6 +348,36 @@ U32 RegisterModel::payloadBytes(U32 pixelFormat, U32 width, U32 height) {
     return static_cast<U32>(bytes);
 }
 
+bool RegisterModel::chunkEnabled(U32 selector) const {
+    return (selector < CHUNK_SELECTOR_COUNT) && this->m_chunkEnabled[selector];
+}
+
+U32 RegisterModel::chunkBytes() const {
+    U32 bytes = 0;
+    if (this->get(CHUNK_MODE_ACTIVE_ADDRESS) != 0) {
+        // Image chunk id and length, the CRC chunk, and each of the two chunks that is enabled
+        bytes = CHUNK_TAIL_BYTES + (CHUNK_VALUE_BYTES + CHUNK_TAIL_BYTES);
+        bytes += this->m_chunkEnabled[CHUNK_SELECTOR_EXPOSURE_TIME] ? (CHUNK_VALUE_BYTES + CHUNK_TAIL_BYTES) : 0;
+        bytes += this->m_chunkEnabled[CHUNK_SELECTOR_GAIN] ? (CHUNK_VALUE_BYTES + CHUNK_TAIL_BYTES) : 0;
+    }
+    return bytes;
+}
+
+U32 RegisterModel::blackSample() const {
+    // BlackLevel percent = register x 100 / 2^position
+    const I64 raw = static_cast<I32>(this->get(BLACK_LEVEL_ADDRESS));
+    const U32 position = FW_MIN(this->get(BLACK_LEVEL_POSITION_ADDRESS), 30u);
+    const I64 one = static_cast<I64>(1) << position;
+    const I64 sample = (raw <= 0) ? 0 : (((raw * 4095) + (one / 2)) / one);
+    return static_cast<U32>(FW_MIN(sample, static_cast<I64>(4095)));
+}
+
+const char* RegisterModel::featureName(U64 address) {
+    const U32 index = find(address);
+    const bool feature = (index < REG_COUNT) && (REG_DEFS[index].feature != NO_FEATURE);
+    return feature ? FEATURE_DEFS[REG_DEFS[index].feature].name : nullptr;
+}
+
 U64 RegisterModel::framePeriodNs() const {
     return (this->m_periodRaw * 1000000000ull) / RATE_NUMERATOR;
 }
@@ -348,8 +395,13 @@ void RegisterModel::recompute() {
     this->set(Addr::OFFSETY_MAX, SENSOR_HEIGHT_PIXELS - height);
     this->set(Addr::WIDTH_MAX, SENSOR_WIDTH_PIXELS - this->get(Addr::OFFSETX));
     this->set(Addr::HEIGHT_MAX, SENSOR_HEIGHT_PIXELS - this->get(Addr::OFFSETY));
-    const U32 payload = payloadBytes(format, width, height);
+    const U32 payload = payloadBytes(format, width, height) + this->chunkBytes();
     this->set(Addr::PAYLOAD_SIZE, payload);
+    // ExposureTime limits follow AdcBitDepth
+    const bool eightBit = this->get(Addr::ADC_BIT_DEPTH) == ADC_BIT_DEPTH_BIT8;
+    this->set(Addr::EXPOSURE_TIME_MIN, eightBit ? EXPOSURE_MIN_8BIT_US : EXPOSURE_MIN_12BIT_US);
+    this->set(Addr::EXPOSURE_TIME_MAX, eightBit ? EXPOSURE_MAX_8BIT_US : EXPOSURE_MAX_12BIT_US);
+    this->setLocked(CHUNK_ENABLE_FLAGS_ADDRESS, this->get(CHUNK_SELECTOR_ADDRESS) <= CHUNK_SELECTOR_CRC);
     // Frame period: the largest of read-out, exposure and link throughput
     U64 raw = READOUT_BASE_RAW + ((readoutFullRaw(format) - READOUT_BASE_RAW) * height) / SENSOR_HEIGHT_PIXELS;
     const U64 exposure = (static_cast<U64>(this->get(Addr::EXPOSURE_TIME)) * RAW_PER_MICROSECOND_X1000) / 1000 + EXPOSURE_OVERHEAD_RAW;

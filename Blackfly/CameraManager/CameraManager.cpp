@@ -5,6 +5,7 @@
 #include "Blackfly/CameraManager/CameraManager.hpp"
 #include "Os/RawTime.hpp"
 
+#include <cmath>
 #include <cstring>
 
 #include "Fw/Types/Assert.hpp"
@@ -53,6 +54,56 @@ const U8 EXPECTED_SHA1[CameraManager::SHA1_SIZE] = {0xad, 0x43, 0x70, 0x39, 0x7b
                                                     0xaf, 0x21, 0xb3, 0xba, 0xa2, 0x40, 0x54, 0xda, 0xeb, 0xf1};
 
 static constexpr U32 PIXELS_HEADER_SIZE = sizeof(FwDpIdType) + sizeof(FwSizeStoreType);
+
+// Chunk data (SDD 3.13)
+static constexpr U32 CHUNK_ID_IMAGE = 0x00000001u;
+static constexpr U32 CHUNK_ID_EXPOSURE_TIME = 0x05040008u;
+static constexpr U32 CHUNK_ID_GAIN = 0x05200009u;
+static constexpr U32 CHUNK_TAIL_SIZE = 8;   // chunk id and data length
+static constexpr U32 CHUNK_VALUE_SIZE = 4;  // data of the exposure time and gain chunks
+
+// Pixel formats of the 12-bit samples (PFNC)
+static constexpr U32 PFNC_BAYER_RG12P = 0x010C0059u;
+static constexpr U32 PFNC_BAYER_RG16 = 0x0110002Fu;
+static constexpr U32 SAMPLE_VALUES = 4096;
+static constexpr U32 SAMPLE_MAX = 4095;
+
+// Defaults of the slot parameters: those of the model (checked by the unit test SlotDefaults)
+static constexpr F32 DEFAULT_AE_FRACTION = 0.01f;
+static constexpr F32 DEFAULT_AE_TARGET = 3693.5f;
+static constexpr F32 DEFAULT_AE_BAND = 0.05f;
+static constexpr U16 DEFAULT_AE_CLIP = 4095;
+static constexpr F32 DEFAULT_AE_DESATURATION = 10.0f;
+static constexpr F32 DEFAULT_AE_BLACK = 20.0f;
+static constexpr F64 DEFAULT_AE_EXPOSURE_MIN = 0.0;
+static constexpr F64 DEFAULT_AE_EXPOSURE_MAX = 100000.0;
+static constexpr U32 DEFAULT_AE_STEP = 1;
+static constexpr U32 DEFAULT_POWER_ON_WAIT = 10;
+static constexpr F64 AE_WRITE_DELTA_US = 0.5;
+
+U32 getU32(const U8* bytes) {
+    return static_cast<U32>(bytes[0]) | (static_cast<U32>(bytes[1]) << 8) | (static_cast<U32>(bytes[2]) << 16) |
+           (static_cast<U32>(bytes[3]) << 24);
+}
+
+//! Whether an exchange ended without an acknowledgement
+bool notAcknowledged(ControlStatus::T status) {
+    return (status == ControlStatus::TIMEOUT) || (status == ControlStatus::DISCONNECTED) ||
+           (status == ControlStatus::IO_ERROR);
+}
+
+bool sameBits(F32 a, F32 b) {
+    return std::memcmp(&a, &b, sizeof a) == 0;
+}
+
+bool sameBits(F64 a, F64 b) {
+    return std::memcmp(&a, &b, sizeof a) == 0;
+}
+
+bool sameWindow(const AeWindow& a, const AeWindow& b) {
+    return (a.get_offsetX() == b.get_offsetX()) && (a.get_offsetY() == b.get_offsetY()) &&
+           (a.get_width() == b.get_width()) && (a.get_height() == b.get_height());
+}
 static constexpr U32 U32_MAX = 0xFFFFFFFFu;
 
 //! Register value of an enumeration entry of the static table
@@ -120,6 +171,7 @@ CameraManager::CameraManager(const char* const compName)
       m_bufferRequested(false),
       m_haveBuffer(false),
       m_stored(0),
+      m_lastAction(AeAction::OFF),
       m_dropped(0),
       m_discarded(0),
       m_droppedBase(0),
@@ -139,6 +191,11 @@ CameraManager::CameraManager(const char* const compName)
       m_resultingFrameRate(nullptr),
       m_offsetX(nullptr),
       m_offsetY(nullptr),
+      m_chunkSelector(nullptr),
+      m_chunkEnable(nullptr),
+      m_lutEnable(nullptr),
+      m_exposureTime(nullptr),
+      m_gain(nullptr),
       m_readerStarted(false),
       m_readerDone(0),
       m_waitHook(nullptr),
@@ -152,6 +209,27 @@ CameraManager::CameraManager(const char* const compName)
     (void)std::memset(this->m_leader, 0, sizeof this->m_leader);
     (void)std::memset(this->m_trailer, 0, sizeof this->m_trailer);
     (void)std::memset(this->m_scratch, 0, sizeof this->m_scratch);
+    (void)std::memset(this->m_chunks, 0, sizeof this->m_chunks);
+    (void)std::memset(this->m_histogram, 0, sizeof this->m_histogram);
+    (void)std::memset(&this->m_storedInfo, 0, sizeof this->m_storedInfo);
+    (void)std::memset(&this->m_ae, 0, sizeof this->m_ae);
+    this->m_slotPrm.fraction = DEFAULT_AE_FRACTION;
+    this->m_slotPrm.target = DEFAULT_AE_TARGET;
+    this->m_slotPrm.band = DEFAULT_AE_BAND;
+    this->m_slotPrm.clip = DEFAULT_AE_CLIP;
+    this->m_slotPrm.desaturation = DEFAULT_AE_DESATURATION;
+    this->m_slotPrm.black = DEFAULT_AE_BLACK;
+    this->m_slotPrm.exposureMin = DEFAULT_AE_EXPOSURE_MIN;
+    this->m_slotPrm.exposureMax = DEFAULT_AE_EXPOSURE_MAX;
+    this->m_slotPrm.window = AeWindow(0, 0, 0, 0);
+    this->m_slotPrm.step = DEFAULT_AE_STEP;
+    this->m_slotPrm.hold = Fw::On::OFF;
+    this->m_slotPrm.autoPower = Fw::On::OFF;
+    this->m_slotPrm.powerOnWait = DEFAULT_POWER_ON_WAIT;
+    this->m_checkedPrm = this->m_slotPrm;
+    this->m_reader.prmChanged = true;
+    this->m_reader.ae.fraction = DEFAULT_AE_FRACTION;
+    this->m_reader.ae.step = DEFAULT_AE_STEP;
 }
 
 CameraManager::~CameraManager() {
@@ -225,6 +303,12 @@ void CameraManager::configureWithTransport(U8 slot,
     this->m_resultingFrameRate = mustFind("AcquisitionResultingFrameRate");
     this->m_offsetX = mustFind("OffsetX");
     this->m_offsetY = mustFind("OffsetY");
+    this->m_chunkSelector = mustFind("ChunkSelector");
+    this->m_chunkEnable = mustFind("ChunkEnable");
+    // Not in the register table of this revision (SDD section 7): the row is written once the table has it
+    this->m_lutEnable = RegisterTable::find("LUTEnable");
+    this->m_exposureTime = mustFind("ExposureTime");
+    this->m_gain = mustFind("Gain");
     const Os::Task::Arguments arguments(Fw::String("CameraReader"), &CameraManager::readerEntry, this);
     const Os::Task::Status status = this->m_readerTask.start(arguments);
     FW_ASSERT(status == Os::Task::OP_OK, static_cast<FwAssertArgType>(status));
@@ -369,7 +453,7 @@ void CameraManager::returnBuffer() {
 void CameraManager::requestBuffer() {
     if ((this->m_state == SlotState::CAPTURING) && (not this->m_haveBuffer) && (not this->m_bufferRequested)) {
         this->m_bufferRequested = true;
-        this->dpRequest_Image(SIZE_OF_Info_RECORD + SIZE_OF_Pixels_RECORD(this->m_frame.readCapacity));
+        this->dpRequest_Image(SIZE_OF_Info_RECORD + SIZE_OF_Pixels_RECORD(this->m_storedInfo.imageBytes));
     }
 }
 
@@ -390,6 +474,7 @@ void CameraManager::armBuffer() {
 void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 sequence) {
     (void)portNum;
     FW_ASSERT(this->m_configured);
+    this->takeParameters();
     if (start) {
         if ((this->m_state == SlotState::CAPTURING) || this->m_start.active) {
             this->log_WARNING_LO_CaptureStartIgnored(sequence, this->m_sequence);
@@ -401,6 +486,16 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
             this->m_start.step = StartStep::OPEN;
             this->m_start.phase = Phase::BEGIN;
             this->m_start.failResult.status = ControlStatus::OK;
+            this->m_start.failOpenStatus = ControlStatus::OK;
+            this->m_start.failStep = StartStep::OPEN;
+            this->m_start.lutDone = this->m_lutEnable == nullptr;
+            Fw::ParamValid valid = Fw::ParamValid::INVALID;
+            this->m_start.softwareAe = this->paramGet_SOFTWARE_AE(valid) == Fw::On::ON;
+            this->m_start.autoPower = this->m_slotPrm.autoPower == Fw::On::ON;
+            this->m_start.powerWaitS = this->m_slotPrm.powerOnWait;
+            // A clock that fails ends the search for the camera at the first failed try
+            (void)this->m_requestTime.now();
+            (void)this->m_tryTime.now();
             this->m_parametersLocked = 0;
             this->log_WARNING_LO_ImageDiscarded_ThrottleClear();
             this->log_WARNING_LO_ImagesDroppedNoBuffer_ThrottleClear();
@@ -410,16 +505,7 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
     } else if (this->m_start.active) {
         // The start ends here: no exchange is waited for
         this->m_start.active = false;
-        this->m_readerLock.lock();
-        const bool parked = not this->m_reader.release;
-        this->m_readerLock.unLock();
-        if (parked) {
-            this->m_transport->close();
-            this->m_closePending = false;
-        } else {
-            // The reader of an earlier capture still uses the transport: the next capture start closes it
-            this->m_closePending = true;
-        }
+        this->closeDuringStart();
         this->log_ACTIVITY_HI_CaptureStartAbandoned(this->m_sequence);
         this->setState(SlotState::IDLE);
     } else if (this->m_state == SlotState::CAPTURING) {
@@ -458,6 +544,23 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
     }
 }
 
+void CameraManager::closeDuringStart() {
+    this->m_readerLock.lock();
+    const bool parked = not this->m_reader.release;
+    const bool inCall = this->m_reader.call != ReaderCall::NONE;
+    this->m_readerLock.unLock();
+    if (inCall) {
+        // The reader has the transport and closes it when its call returns
+        this->m_closePending = false;
+    } else if (parked) {
+        this->m_transport->close();
+        this->m_closePending = false;
+    } else {
+        // The reader of an earlier capture still uses the transport: the next capture start closes it
+        this->m_closePending = true;
+    }
+}
+
 void CameraManager::pingIn_handler(FwIndexType portNum, U32 key) {
     (void)portNum;
     this->pingOut_out(0, key);
@@ -466,6 +569,10 @@ void CameraManager::pingIn_handler(FwIndexType portNum, U32 key) {
 void CameraManager::schedIn_handler(FwIndexType portNum, U32 context) {
     (void)portNum;
     (void)context;
+    this->takeParameters();
+    if (this->m_start.active && this->m_start.waiting) {
+        this->powerTick();
+    }
     if ((this->m_start.active || this->m_start.armPending) && this->m_start.stepLost) {
         this->m_start.stepLost = false;
         this->startStep_internalInterfaceInvoke(this->m_sequence);
@@ -504,6 +611,7 @@ void CameraManager::frameReceived_internalInterfaceHandler(U32 sequence,
                                                            F64 gain,
                                                            bool measured,
                                                            U16 measuredValue) {
+    this->takeParameters();
     if ((this->m_state != SlotState::CAPTURING) || (sequence != this->m_sequence) || (not this->m_haveBuffer)) {
         // A frame of a capture that ended: its buffer was returned when the capture ended
         return;
@@ -518,12 +626,24 @@ void CameraManager::frameReceived_internalInterfaceHandler(U32 sequence,
     this->m_readerLock.lock();
     const StreamFraming::Leader leader = this->m_reader.doneLeader;
     this->m_readerLock.unLock();
+    AeAction::T action = AeAction::OFF;
+    bool limited = false;
+    U16 value = 0;
+    if (this->m_ae.on && measured) {
+        value = measuredValue;
+        this->autoExpose(exposureTime, measuredValue, action, limited);
+        this->tlmWrite_AeMeasuredValue(value);
+    }
+    this->m_lastAction = action;
+    this->tlmWrite_AeLastAction(action);
+    this->tlmWrite_AeLimited(limited);
+    this->tlmWrite_AeImageExposure(exposureTime);
     const ImageInfo info(this->m_slot, this->m_sequence, this->m_imageIndex,
                          Fw::TimeValue(captureTime.getTimeBase(), captureTime.getContext(), captureTime.getSeconds(),
                                        captureTime.getUSeconds()),
                          leader.width, leader.height, leader.offsetX, leader.offsetY, this->m_frame.pixelFormat,
-                         leader.pixelFormat, blockId, cameraTimestamp, exposureTime, gain, AeAction::OFF, false,
-                         measured ? measuredValue : 0, 0.0, 0.0f);
+                         leader.pixelFormat, blockId, cameraTimestamp, exposureTime, gain, action, limited, value,
+                         this->m_storedInfo.blackLevel, this->m_slotPrm.black);
     DpContainer container(this->getIdBase() + ContainerId::Image, this->m_buffer, this->getIdBase());
     container.setPriority(ContainerPriority::Image);
     const Fw::SerializeStatus infoStatus = container.serializeRecord_Info(info);
@@ -534,9 +654,9 @@ void CameraManager::frameReceived_internalInterfaceHandler(U32 sequence,
     Fw::SerializeStatus headerStatus =
         header.serializeFrom(static_cast<FwDpIdType>(this->getIdBase() + RecordId::Pixels));
     FW_ASSERT(headerStatus == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(headerStatus));
-    headerStatus = header.serializeFrom(static_cast<FwSizeStoreType>(this->m_frame.payloadSize));
+    headerStatus = header.serializeFrom(static_cast<FwSizeStoreType>(this->m_storedInfo.imageBytes));
     FW_ASSERT(headerStatus == Fw::FW_SERIALIZE_OK, static_cast<FwAssertArgType>(headerStatus));
-    container.setDataSize(SIZE_OF_Info_RECORD + SIZE_OF_Pixels_RECORD(this->m_frame.payloadSize));
+    container.setDataSize(SIZE_OF_Info_RECORD + SIZE_OF_Pixels_RECORD(this->m_storedInfo.imageBytes));
     this->imageStoredOut_out(0, this->m_slot, this->m_sequence, this->m_imageIndex, captureTime, false);
     this->m_haveBuffer = false;
     this->dpSend(container, captureTime);
@@ -598,6 +718,16 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
     if ((not this->m_start.active) || (sequence != this->m_sequence)) {
         return;
     }
+    this->takeParameters();
+    if (this->m_start.waiting) {
+        if (not this->m_start.retrySent) {
+            // Not the message of a try: the next try is sent by a tick
+            return;
+        }
+        this->m_start.waiting = false;
+        this->m_start.retrySent = false;
+        (void)this->m_tryTime.now();
+    }
     const U32 before = this->m_start.waitedMs;
     this->m_start.sliceEnd = false;
     // A slice ends on the acknowledgement waits it counted or on the time it took, whichever comes first:
@@ -617,7 +747,7 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
             elapsedUs = Cfg::START_SLICE_MS * 1000u;
         }
     }
-    if (this->m_start.active) {
+    if (this->m_start.active && (not this->m_start.waiting)) {
         this->startStep_internalInterfaceInvoke(sequence);
     }
 }
@@ -668,7 +798,7 @@ void CameraManager::dpRecv_Image_handler(DpContainer& container, Fw::Success::T 
     if (status == Fw::Success::SUCCESS) {
         const Fw::Buffer buffer = container.getBuffer();
         const FwSizeType needed = Fw::DpContainer::getPacketSizeForDataSize(
-            SIZE_OF_Info_RECORD + SIZE_OF_Pixels_RECORD(this->m_frame.readCapacity));
+            SIZE_OF_Info_RECORD + SIZE_OF_Pixels_RECORD(this->m_storedInfo.imageBytes));
         if ((this->m_state == SlotState::CAPTURING) && (not this->m_haveBuffer) && (buffer.getData() != nullptr) &&
             (buffer.getSize() >= needed)) {
             this->m_buffer = buffer;
@@ -712,6 +842,13 @@ bool CameraManager::budgetLeft(U32 address) {
 bool CameraManager::noteExchange(U32 address, const GenCpControl::Result& result) {
     count(this->m_start.waitedMs, result.waitedMs);
     const bool ok = result.status == ControlStatus::OK;
+    if (ok || (result.status == ControlStatus::REFUSED)) {
+        if (not this->m_start.answered) {
+            // The budget of the start counts from the first exchange the camera answers
+            this->m_start.waitedMs = result.waitedMs;
+        }
+        this->m_start.answered = true;
+    }
     if (not ok) {
         this->m_start.failAddress = address;
         this->m_start.failResult = result;
@@ -772,6 +909,10 @@ void CameraManager::faultStartHandedOver() {
 
 void CameraManager::failStart() {
     const GenCpControl::Result& result = this->m_start.failResult;
+    this->m_start.failStep = this->m_start.step;
+    if (this->powerRetry(false, result.status)) {
+        return;
+    }
     if (this->m_start.step == StartStep::START) {
         this->log_WARNING_HI_CaptureStartNotAcknowledged(result.status, result.gencpStatus,
                                                          FW_MIN(this->ackTimeoutMs(), Cfg::ACK_WAIT_MAX_MS));
@@ -790,6 +931,10 @@ void CameraManager::refuseParameter(const char* name) {
 }
 
 void CameraManager::advance() {
+    if (not this->m_start.powerStepDone) {
+        this->stepPower();
+        return;
+    }
     switch (this->m_start.step) {
         case StartStep::OPEN:
             this->stepOpen();
@@ -852,6 +997,8 @@ void CameraManager::stepOpen() {
     }
     if (status == TransportStatus::OK) {
         this->nextStep(this->m_start.justOpened ? StartStep::BOOTSTRAP : StartStep::RESET);
+    } else if (this->powerRetry(true, fromTransport(status))) {
+        // The start waits for its next try
     } else {
         this->log_WARNING_HI_CameraOpenFailed(this->m_backend, fromTransport(status));
         if (handedOver) {
@@ -994,15 +1141,13 @@ void CameraManager::stepFixed() {
     bool ok = true;
     if (this->m_start.position == 0) {
         ok = this->writeRegister(this->m_acquisitionMode->address, entryValue(*this->m_acquisitionMode, "Continuous"));
-    } else if (this->m_start.position == 1) {
-        ok = this->writeRegister(this->m_chunkModeActive->address, 0);
     } else {
         ok = this->writeRegister(this->m_transferControlMode->address,
                                  entryValue(*this->m_transferControlMode, "Basic"));
     }
     if (not ok) {
         this->failStart();
-    } else if (this->m_start.position >= 2) {
+    } else if (this->m_start.position >= 1) {
         this->nextStep(StartStep::PARAMETERS);
     } else {
         this->m_start.position += 1;
@@ -1010,16 +1155,22 @@ void CameraManager::stepFixed() {
 }
 
 void CameraManager::stepParameters() {
+    // The position is the row of the write order; a limit pair moves it by one row and back
+    if ((this->m_start.phase == Phase::BEGIN) && (this->m_start.pairState == 0) && this->stepFixedRows()) {
+        return;
+    }
     if (this->m_start.position >= RegisterTable::PARAMETER_COUNT) {
         this->nextStep(StartStep::READ_BACK);
         return;
     }
-    const U32 index = this->m_start.position;
+    const U32 row = this->m_start.position;
+    const U32 index = RegisterTable::WRITE_ORDER[row];
+    FW_ASSERT(index < RegisterTable::PARAMETER_COUNT, static_cast<FwAssertArgType>(index));
     const RegisterTable::Feature& feature = RegisterTable::PARAMETERS[index];
     F64 value = 0.0;
     switch (this->m_start.phase) {
         case Phase::BEGIN:
-            if (this->parameterValue(index, value)) {
+            if (this->startValue(index, value)) {
                 this->m_start.phase = Phase::FLAGS;
             } else {
                 this->nextParameter();
@@ -1050,7 +1201,7 @@ void CameraManager::stepParameters() {
             break;
         case Phase::PAIR: {
             this->m_start.phase = Phase::OFFSET_X;
-            (void)this->parameterValue(index, value);
+            (void)this->startValue(index, value);
             if (not RegisterTable::toRaw(feature, value, this->m_start.aux, this->m_start.raw)) {
                 // The value has no register value
                 this->m_start.failResult.status = ControlStatus::REFUSED;
@@ -1059,14 +1210,17 @@ void CameraManager::stepParameters() {
                 break;
             }
             F64 upperValue = 0.0;
+            // The two limits of a pair are neighbours in the write order as in the table
+            const U32 upperIndex =
+                ((row + 1) < RegisterTable::PARAMETER_COUNT) ? RegisterTable::WRITE_ORDER[row + 1] : index;
             const bool lowerOfPair = (this->m_start.pairState == 0) && endsWith(feature.name, "LowerLimit") &&
-                                     ((index + 1) < RegisterTable::PARAMETER_COUNT) &&
-                                     endsWith(RegisterTable::PARAMETERS[index + 1].name, "UpperLimit") &&
-                                     this->parameterValue(index + 1, upperValue);
+                                     (upperIndex != index) &&
+                                     endsWith(RegisterTable::PARAMETERS[upperIndex].name, "UpperLimit") &&
+                                     this->startValue(upperIndex, upperValue);
             if (lowerOfPair) {
                 // Widest first: the upper limit goes first when the new lower limit is above the camera's upper one
                 U32 upperRaw = 0;
-                if (not this->readRegister(RegisterTable::PARAMETERS[index + 1].address, upperRaw)) {
+                if (not this->readRegister(RegisterTable::PARAMETERS[upperIndex].address, upperRaw)) {
                     this->failStart();
                 } else {
                     const bool above = feature.isSigned
@@ -1115,9 +1269,6 @@ void CameraManager::stepReadBack() {
     if (index == RegisterTable::PARAMETER_COUNT) {
         if (not this->readRegister(this->m_payloadSize->address, raw)) {
             this->failStart();
-        } else if (raw > this->m_maxPayloadBytes) {
-            this->log_WARNING_HI_PayloadTooLarge(raw, this->m_maxPayloadBytes);
-            this->faultStart();
         } else if (raw == 0) {
             const GenCpControl::Result result = {ControlStatus::MALFORMED, 0, 0};
             (void)this->noteExchange(this->m_payloadSize->address, result);
@@ -1143,7 +1294,7 @@ void CameraManager::stepReadBack() {
         }
         return;
     }
-    if (index > (RegisterTable::PARAMETER_COUNT + 1)) {
+    if (index == (RegisterTable::PARAMETER_COUNT + 2)) {
         if (not this->readRegister(this->m_resultingFrameRate->address, raw)) {
             this->failStart();
         } else {
@@ -1154,7 +1305,30 @@ void CameraManager::stepReadBack() {
                 rate = 0.0;
             }
             this->m_start.frameRate = rate;
-            this->nextStep(StartStep::STREAM);
+            this->m_start.position += 1;
+        }
+        return;
+    }
+    if (index == (RegisterTable::PARAMETER_COUNT + 3)) {
+        if (not this->readRegister(RegisterTable::EXPOSURE_TIME_MIN_ADDRESS, this->m_start.exposureMinRaw)) {
+            this->failStart();
+        } else {
+            this->m_start.position += 1;
+        }
+        return;
+    }
+    if (index > (RegisterTable::PARAMETER_COUNT + 3)) {
+        if (not this->readRegister(RegisterTable::EXPOSURE_TIME_MAX_ADDRESS, raw)) {
+            this->failStart();
+        } else {
+            // The limits are microseconds as the feature is: the conversion of ExposureTime has no second register
+            F64 lower = 0.0;
+            F64 upper = 0.0;
+            (void)RegisterTable::fromRaw(*this->m_exposureTime, this->m_start.exposureMinRaw, 0, lower);
+            (void)RegisterTable::fromRaw(*this->m_exposureTime, raw, 0, upper);
+            this->m_ae.lower = lower;
+            this->m_ae.upper = upper;
+            this->checkStart();
         }
         return;
     }
@@ -1165,6 +1339,8 @@ void CameraManager::stepReadBack() {
                 this->m_frame.width = 0;
                 this->m_frame.height = 0;
                 this->m_frame.pixelFormatCode = 0;
+                this->m_storedInfo.blackLevel = 0.0;
+                this->m_ae.rateLimit = false;
             }
             this->m_start.phase = Phase::AUX;
             if (feature.flagsAddress != RegisterTable::NO_ADDRESS) {
@@ -1200,6 +1376,10 @@ void CameraManager::stepReadBack() {
                     } else if (std::strcmp(feature.name, "PixelFormat") == 0) {
                         this->m_frame.pixelFormatCode = raw;
                         this->m_frame.pixelFormat = static_cast<PixelFormat::T>(static_cast<U32>(value));
+                    } else if (index == RegisterTable::BLACK_LEVEL_PARAMETER) {
+                        this->m_storedInfo.blackLevel = value;
+                    } else if (index == RegisterTable::FRAME_RATE_ENABLE_PARAMETER) {
+                        this->m_ae.rateLimit = value != 0.0;
                     } else {
                         // not a value frames are checked against
                     }
@@ -1296,6 +1476,7 @@ void CameraManager::stepStart() {
     this->m_reader.stop = false;
     this->m_reader.armed = false;
     this->m_reader.pixels = nullptr;
+    this->m_reader.ae.on = this->m_ae.on;
     this->m_reader.sequence = this->m_sequence;
     this->m_reader.release = true;
     this->m_readerWake.notifyAll();
@@ -1474,16 +1655,177 @@ TransportStatus CameraManager::readPayloadToScratch(U32& length) {
     return status;
 }
 
+TransportStatus CameraManager::readPayloadToBuffer(U8* pixels, U32& length) {
+    const StreamFraming::Transfers& transfers = this->m_frame.transfers;
+    const U32 imageBytes = this->m_storedInfo.imageBytes;
+    const U32 chunkBytes = this->m_storedInfo.chunkBytes;
+    // The transfers that lie wholly inside the image go straight into the record
+    const U32 direct = FW_MIN(transfers.count, imageBytes / transfers.transferSize);
+    TransportStatus status = TransportStatus::OK;
+    length = 0;
+    bool ended = false;
+    if (direct > 0) {
+        status = this->m_transport->streamReadPayload(pixels, transfers.transferSize, direct, 0, 0,
+                                                      Cfg::STREAM_POLL_MS * Cfg::STREAM_STALL_WAITS, length);
+        ended = length < (direct * transfers.transferSize);
+    }
+    // The last transfers hold the end of the image and the chunk data: at most one full transfer and the two
+    // final ones, since the chunk data are shorter than a transfer
+    for (U32 i = direct; (i < (transfers.count + 2)) && (status == TransportStatus::OK) && (not ended); i++) {
+        const U32 size = (i < transfers.count) ? transfers.transferSize
+                                               : ((i == transfers.count) ? transfers.final1 : transfers.final2);
+        if (size > 0) {
+            FW_ASSERT(size <= SCRATCH_SIZE, static_cast<FwAssertArgType>(size));
+            U32 got = 0;
+            status = this->m_transport->streamReadPayload(this->m_scratch, size, 1, 0, 0,
+                                                          Cfg::STREAM_POLL_MS * Cfg::STREAM_STALL_WAITS, got);
+            got = FW_MIN(got, size);
+            // Image part, then chunk part; bytes past the payload size are not kept
+            const U32 imagePart = (length < imageBytes) ? FW_MIN(got, imageBytes - length) : 0;
+            if (imagePart > 0) {
+                (void)std::memcpy(&pixels[length], this->m_scratch, imagePart);
+            }
+            const U32 chunkOffset = (length + imagePart) - imageBytes;
+            const U32 chunkPart =
+                (((length + imagePart) >= imageBytes) && (chunkOffset < chunkBytes))
+                    ? FW_MIN(got - imagePart, chunkBytes - chunkOffset)
+                    : 0;
+            if (chunkPart > 0) {
+                (void)std::memcpy(&this->m_chunks[chunkOffset], &this->m_scratch[imagePart], chunkPart);
+            }
+            length += got;
+            ended = got < size;
+        }
+    }
+    return status;
+}
+
+bool CameraManager::readChunks(F64& exposureTime, F64& gain) const {
+    const U32 chunkBytes = this->m_storedInfo.chunkBytes;
+    FW_ASSERT(chunkBytes <= Cfg::CHUNK_BYTES_MAX, static_cast<FwAssertArgType>(chunkBytes));
+    U32 left = chunkBytes;  // chunk bytes not yet walked, from the image toward the end
+    bool ok = true;
+    bool image = false;
+    bool haveExposure = false;
+    bool haveGain = false;
+    // From the end of the payload toward the image
+    for (U32 i = 0; (i < Cfg::CHUNK_COUNT_MAX) && ok && (not image); i++) {
+        if (left < CHUNK_TAIL_SIZE) {
+            ok = false;
+        } else {
+            const U32 id = getU32(&this->m_chunks[left - CHUNK_TAIL_SIZE]);
+            const U32 size = getU32(&this->m_chunks[left - 4]);
+            left -= CHUNK_TAIL_SIZE;
+            if (id == CHUNK_ID_IMAGE) {
+                // The image chunk is the first of the payload: its data are the image bytes
+                image = true;
+                ok = (left == 0) && (size == this->m_storedInfo.imageBytes);
+            } else if (size > left) {
+                ok = false;
+            } else if ((id == CHUNK_ID_EXPOSURE_TIME) || (id == CHUNK_ID_GAIN)) {
+                ok = size == CHUNK_VALUE_SIZE;
+                if (ok) {
+                    const U32 raw = getU32(&this->m_chunks[left - size]);
+                    if (id == CHUNK_ID_EXPOSURE_TIME) {
+                        ok = RegisterTable::fromRaw(*this->m_exposureTime, raw, 0, exposureTime);
+                        haveExposure = true;
+                    } else {
+                        ok = RegisterTable::fromRaw(*this->m_gain, raw, 0, gain);
+                        haveGain = true;
+                    }
+                    left -= size;
+                }
+            } else {
+                // Another chunk: passed over
+                left -= size;
+            }
+        }
+    }
+    return ok && image && haveExposure && haveGain;
+}
+
+U16 CameraManager::measure(const U8* pixels, const AeSettings& settings) {
+    const U32 width = this->m_frame.width;
+    const U32 height = this->m_frame.height;
+    const bool packed = this->m_frame.pixelFormatCode == PFNC_BAYER_RG12P;
+    // Bytes of one row: three for two samples, or two for one
+    const U64 rowBytes = packed ? ((static_cast<U64>(width) * 3u) / 2u) : (static_cast<U64>(width) * 2u);
+    const U64 imageBytes = this->m_storedInfo.imageBytes;
+    // The window, cut to the image; one with nothing left is the whole image
+    U32 x0 = settings.offsetX;
+    U32 y0 = settings.offsetY;
+    U32 columns = settings.width;
+    U32 rows = settings.height;
+    if ((columns == 0) || (rows == 0) || (x0 >= width) || (y0 >= height)) {
+        x0 = 0;
+        y0 = 0;
+        columns = width;
+        rows = height;
+    }
+    columns = FW_MIN(columns, width - x0);
+    rows = FW_MIN(rows, height - y0);
+    const U32 step = (settings.step == 0) ? 1 : settings.step;
+    (void)std::memset(this->m_histogram, 0, sizeof this->m_histogram);
+    U64 counted = 0;
+    for (U32 y = 0; y < rows; y += step) {
+        const U64 rowStart = static_cast<U64>(y0 + y) * rowBytes;
+        if ((rowStart + rowBytes) > imageBytes) {
+            // A row the image bytes do not hold whole (an odd width): not counted
+            break;
+        }
+        const U8* const row = &pixels[rowStart];
+        for (U32 x = 0; x < columns; x += step) {
+            const U32 column = x0 + x;
+            U32 sample = 0;
+            if (packed) {
+                const U8* const triple = &row[(column / 2u) * 3u];
+                sample = ((column & 1u) == 0u)
+                             ? (static_cast<U32>(triple[0]) | ((static_cast<U32>(triple[1]) & 0x0Fu) << 8))
+                             : ((static_cast<U32>(triple[1]) >> 4) | (static_cast<U32>(triple[2]) << 4));
+            } else {
+                const U8* const pair = &row[column * 2u];
+                sample = (static_cast<U32>(pair[0]) | (static_cast<U32>(pair[1]) << 8)) / 16u;
+            }
+            this->m_histogram[sample & SAMPLE_MAX] += 1;
+            if (x > (U32_MAX - step)) {
+                break;
+            }
+        }
+        counted += ((static_cast<U64>(columns) - 1u) / step) + 1u;
+        if (y > (U32_MAX - step)) {
+            break;
+        }
+    }
+    // The greatest value whose counts from it to 4095 add up to at least the threshold
+    const F64 share = static_cast<F64>(settings.fraction) * static_cast<F64>(counted);
+    const F64 threshold = (share > 1.0) ? share : 1.0;
+    U64 sum = 0;
+    U32 value = 0;
+    bool found = false;
+    for (U32 i = 0; (i < SAMPLE_VALUES) && (not found); i++) {
+        const U32 v = SAMPLE_MAX - i;
+        sum += this->m_histogram[v];
+        if (static_cast<F64>(sum) >= threshold) {
+            value = v;
+            found = true;
+        }
+    }
+    return static_cast<U16>(value);
+}
+
 bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader) {
     // Take the armed buffer, waiting a little for it
     U8* pixels = nullptr;
     bool stopped = false;
+    AeSettings settings;
     for (U32 waited = 0; (waited <= Cfg::BUFFER_WAIT_MS) && (pixels == nullptr) && (not stopped); waited++) {
         this->m_readerLock.lock();
         if (this->m_reader.armed) {
             pixels = this->m_reader.pixels;
         }
         stopped = this->m_reader.stop;
+        // What this frame is measured with
+        settings = this->m_reader.ae;
         this->m_readerLock.unLock();
         if ((pixels == nullptr) && (not stopped)) {
             (void)Os::Task::delay(Fw::TimeInterval(0, 1000));
@@ -1495,10 +1837,7 @@ bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader)
     U32 length = 0;
     TransportStatus status = TransportStatus::OK;
     if (pixels != nullptr) {
-        const StreamFraming::Transfers& transfers = this->m_frame.transfers;
-        status = this->m_transport->streamReadPayload(pixels, transfers.transferSize, transfers.count, transfers.final1,
-                                                      transfers.final2, Cfg::STREAM_POLL_MS * Cfg::STREAM_STALL_WAITS,
-                                                      length);
+        status = this->readPayloadToBuffer(pixels, length);
     } else {
         status = this->readPayloadToScratch(length);
     }
@@ -1562,13 +1901,572 @@ bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader)
     } else {
         discard = false;
     }
+    F64 exposureTime = 0.0;
+    F64 gain = 0.0;
+    bool measured = false;
+    U16 measuredValue = 0;
+    if (not discard) {
+        if (not this->readChunks(exposureTime, gain)) {
+            discard = true;
+            reason = DiscardReason::CHUNK_DATA;
+            exposureTime = 0.0;
+            gain = 0.0;
+        } else if (settings.on) {
+            measuredValue = this->measure(pixels, settings);
+            measured = true;
+        } else {
+            // software auto-exposure off: not measured
+        }
+    }
     this->m_readerLock.lock();
     this->m_reader.armed = false;
     this->m_reader.doneLeader = leader;
     this->m_readerLock.unLock();
     this->frameReceived_internalInterfaceInvoke(sequence, leader.blockId, leader.timestamp, captureTime, discard,
-                                                reason, got, expected, 0.0, 0.0, false, 0);
+                                                reason, got, expected, exposureTime, gain, measured, measuredValue);
     return true;
+}
+
+// ----------------------------------------------------------------------
+// Fixed rows, capture start checks and auto power
+// ----------------------------------------------------------------------
+
+void CameraManager::stepPower() {
+    this->m_start.powerStepDone = true;
+    if (this->m_start.autoPower && this->isConnected_powerOnOut_OutputPort(0)) {
+        const Drv::GpioStatus status = this->powerOnOut_out(0, Fw::Logic::HIGH);
+        if (status != Drv::GpioStatus::OP_OK) {
+            this->log_WARNING_HI_PowerOnRequestFailed(status);
+        }
+    }
+}
+
+bool CameraManager::startValue(U32 index, F64& value) {
+    bool holds = this->parameterValue(index, value);
+    if (this->m_start.softwareAe &&
+        ((index == RegisterTable::EXPOSURE_AUTO_PARAMETER) || (index == RegisterTable::GAIN_AUTO_PARAMETER))) {
+        // Off whatever the parameter: the exposure is the software's
+        value = static_cast<F64>(AutoMode::Off);
+        holds = true;
+    }
+    return holds;
+}
+
+bool CameraManager::stepFixedRows() {
+    //! One operation of a fixed row: a read of the flag register or a write of the value
+    struct FixedOp {
+        const RegisterTable::Feature* feature;
+        bool flags;
+        U32 value;
+    };
+    const U32 exposureChunk = entryValue(*this->m_chunkSelector, "ExposureTime");
+    const U32 gainChunk = entryValue(*this->m_chunkSelector, "Gain");
+    const FixedOp lutOps[] = {{this->m_lutEnable, true, 0}, {this->m_lutEnable, false, 0}};
+    const FixedOp chunkOps[] = {
+        {this->m_chunkModeActive, true, 0},         {this->m_chunkModeActive, false, 1},
+        {this->m_chunkSelector, true, 0},           {this->m_chunkSelector, false, exposureChunk},
+        {this->m_chunkEnable, true, 0},             {this->m_chunkEnable, false, 1},
+        {this->m_chunkSelector, false, gainChunk},  {this->m_chunkEnable, true, 0},
+        {this->m_chunkEnable, false, 1},
+    };
+    const FixedOp* ops = nullptr;
+    U32 opCount = 0;
+    bool* done = nullptr;
+    if ((not this->m_start.lutDone) && (this->m_start.position >= RegisterTable::WRITE_ROWS_BEFORE_LUT)) {
+        ops = lutOps;
+        opCount = FW_NUM_ARRAY_ELEMENTS(lutOps);
+        done = &this->m_start.lutDone;
+    } else if ((not this->m_start.chunkDone) && (this->m_start.position >= RegisterTable::WRITE_ROWS_BEFORE_CHUNK)) {
+        ops = chunkOps;
+        opCount = FW_NUM_ARRAY_ELEMENTS(chunkOps);
+        done = &this->m_start.chunkDone;
+    } else {
+        // no fixed row is due
+    }
+    if (ops == nullptr) {
+        return false;
+    }
+    FW_ASSERT(this->m_start.fixedOp < opCount, static_cast<FwAssertArgType>(this->m_start.fixedOp));
+    const FixedOp& op = ops[this->m_start.fixedOp];
+    FW_ASSERT(op.feature != nullptr);
+    const RegisterTable::Feature& feature = *op.feature;
+    bool ok = true;
+    if (not op.flags) {
+        // Written whatever the flag register says of locking
+        if (not this->writeRegister(feature.address, op.value)) {
+            ok = false;
+            this->refuseParameter(feature.name);
+        }
+    } else if (feature.flagsAddress != RegisterTable::NO_ADDRESS) {
+        U32 flags = 0;
+        if (not this->readRegister(feature.flagsAddress, flags)) {
+            ok = false;
+            this->failStart();
+        } else if ((not RegisterTable::isAvailable(feature, flags)) ||
+                   (not RegisterTable::isImplemented(feature, flags))) {
+            ok = false;
+            const Fw::String name(feature.name);
+            this->log_WARNING_HI_FixedFeatureUnavailable(name);
+            this->faultStart();
+        } else {
+            // available: written by the next operation
+        }
+    } else {
+        // no flag register: written
+    }
+    if (ok) {
+        this->m_start.fixedOp += 1;
+        if (this->m_start.fixedOp >= opCount) {
+            this->m_start.fixedOp = 0;
+            *done = true;
+        }
+    }
+    return true;
+}
+
+void CameraManager::checkStart() {
+    // Image bytes of the read-back width, height and pixel format: the bits per pixel are in the format code
+    const U64 bits = (this->m_frame.pixelFormatCode >> 16) & 0xFFu;
+    const U64 imageBytes =
+        ((static_cast<U64>(this->m_frame.width) * static_cast<U64>(this->m_frame.height) * bits) + 7u) / 8u;
+    const bool twelveBit =
+        (this->m_frame.pixelFormatCode == PFNC_BAYER_RG12P) || (this->m_frame.pixelFormatCode == PFNC_BAYER_RG16);
+    if (imageBytes > this->m_maxPayloadBytes) {
+        this->log_WARNING_HI_PayloadTooLarge(static_cast<U32>(FW_MIN(imageBytes, static_cast<U64>(U32_MAX))),
+                                             this->m_maxPayloadBytes);
+        this->faultStart();
+    } else if ((imageBytes == 0) || (this->m_frame.payloadSize < imageBytes) ||
+               ((this->m_frame.payloadSize - imageBytes) > Cfg::CHUNK_BYTES_MAX)) {
+        const GenCpControl::Result result = {ControlStatus::MALFORMED, 0, 0};
+        (void)this->noteExchange(this->m_payloadSize->address, result);
+        this->failStart();
+    } else if (this->m_start.softwareAe && (not twelveBit)) {
+        this->log_WARNING_HI_SoftwareAeFormat(this->m_frame.pixelFormat);
+        this->faultStart();
+    } else {
+        this->m_storedInfo.imageBytes = static_cast<U32>(imageBytes);
+        this->m_storedInfo.chunkBytes = this->m_frame.payloadSize - static_cast<U32>(imageBytes);
+        // Software auto-exposure of the sequence
+        this->m_ae.on = this->m_start.softwareAe;
+        this->m_ae.haveWritten = false;
+        this->m_ae.lastWritten = 0.0;
+        this->m_ae.failureRaised = false;
+        this->m_ae.skipImages = 0;
+        F64 rate = 0.0;
+        const bool haveRate = this->parameterValue(RegisterTable::FRAME_RATE_PARAMETER, rate) && (rate > 0.0);
+        this->m_ae.rateLimit = this->m_ae.rateLimit && haveRate;
+        this->m_ae.ratePeriodUs = haveRate ? (1000000.0 / rate) : 0.0;
+        this->m_ae.wholeWindow = this->windowOutside(this->m_slotPrm.window) != 0;
+        if (this->m_ae.wholeWindow) {
+            this->log_WARNING_LO_AeWindowOutsideImage(this->m_slotPrm.window, this->m_frame.width,
+                                                      this->m_frame.height);
+        }
+        this->copyAeSettings();
+        this->tlmWrite_AeExposureWritten(0.0);
+        this->nextStep(StartStep::STREAM);
+    }
+}
+
+bool CameraManager::elapsedMs(const Os::RawTime& since, U32& elapsed) {
+    Os::RawTime now;
+    U32 elapsedUs = 0;
+    const bool ok = (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(since, elapsedUs) == Os::RawTime::OP_OK);
+    elapsed = elapsedUs / 1000u;
+    return ok;
+}
+
+bool CameraManager::powerRetry(bool atOpen, ControlStatus::T status) {
+    if ((not this->m_start.autoPower) || this->m_start.answered || (not notAcknowledged(status))) {
+        return false;
+    }
+    this->m_start.failOpen = atOpen;
+    this->m_start.failOpenStatus = status;
+    U32 elapsed = 0;
+    const bool passed = (not elapsedMs(this->m_requestTime, elapsed)) || (elapsed >= (this->m_start.powerWaitS * 1000u));
+    if ((this->m_start.powerWaitS == 0) || passed) {
+        // No further try: the slot faults as a start with auto power off does
+        return false;
+    }
+    // The next try opens the transport and reads the identity
+    this->closeDuringStart();
+    if (not this->m_start.waitRaised) {
+        this->m_start.waitRaised = true;
+        this->log_ACTIVITY_HI_CameraPowerWait(this->m_sequence, this->m_start.powerWaitS);
+    }
+    this->nextStep(StartStep::OPEN);
+    this->m_start.justOpened = false;
+    this->m_start.waitedMs = 0;
+    this->m_start.waiting = true;
+    this->m_start.retrySent = false;
+    this->m_start.sliceEnd = true;
+    return true;
+}
+
+void CameraManager::powerTick() {
+    U32 elapsed = 0;
+    const bool passed = (not elapsedMs(this->m_requestTime, elapsed)) || (elapsed >= (this->m_start.powerWaitS * 1000u));
+    if (passed) {
+        // The event of the last failed try
+        if (this->m_start.failOpen) {
+            this->log_WARNING_HI_CameraOpenFailed(this->m_backend, this->m_start.failOpenStatus);
+        } else {
+            this->log_WARNING_HI_ControlFailed(this->m_start.failStep, this->m_start.failAddress,
+                                               this->m_start.failResult.status, this->m_start.failResult.gencpStatus);
+        }
+        this->m_readerLock.lock();
+        const bool inCall = this->m_reader.call != ReaderCall::NONE;
+        this->m_readerLock.unLock();
+        if (inCall) {
+            this->faultStartHandedOver();
+        } else {
+            this->faultStart();
+        }
+    } else if (not this->m_start.retrySent) {
+        U32 sinceTry = 0;
+        if ((not elapsedMs(this->m_tryTime, sinceTry)) || (sinceTry >= Cfg::POWER_RETRY_MS)) {
+            this->m_start.retrySent = true;
+            this->startStep_internalInterfaceInvoke(this->m_sequence);
+        }
+    } else {
+        // the message of the next try is in the queue
+    }
+}
+
+// ----------------------------------------------------------------------
+// Slot parameters and software auto-exposure
+// ----------------------------------------------------------------------
+
+void CameraManager::parameterUpdated(FwPrmIdType id) {
+    (void)id;
+    // Called on the thread of the command's sender: the component thread reads the values
+    this->m_readerLock.lock();
+    this->m_reader.prmChanged = true;
+    this->m_readerLock.unLock();
+}
+
+void CameraManager::takeParameters() {
+    this->m_readerLock.lock();
+    const bool changed = this->m_reader.prmChanged;
+    this->m_reader.prmChanged = false;
+    this->m_readerLock.unLock();
+    if (changed) {
+        this->checkParameters();
+    }
+}
+
+U32 CameraManager::windowOutside(const AeWindow& window) const {
+    const U32 width = this->m_frame.width;
+    const U32 height = this->m_frame.height;
+    U32 member = 0;
+    if ((window.get_width() == 0) || (window.get_height() == 0)) {
+        // the whole image
+    } else if (window.get_offsetX() >= width) {
+        member = 1;
+    } else if (window.get_offsetY() >= height) {
+        member = 2;
+    } else if (window.get_width() > (width - window.get_offsetX())) {
+        member = 3;
+    } else if (window.get_height() > (height - window.get_offsetY())) {
+        member = 4;
+    } else {
+        // inside
+    }
+    return member;
+}
+
+void CameraManager::copyAeSettings() {
+    const bool whole = this->m_ae.wholeWindow;
+    this->m_readerLock.lock();
+    this->m_reader.ae.fraction = this->m_slotPrm.fraction;
+    this->m_reader.ae.offsetX = whole ? 0 : this->m_slotPrm.window.get_offsetX();
+    this->m_reader.ae.offsetY = whole ? 0 : this->m_slotPrm.window.get_offsetY();
+    this->m_reader.ae.width = whole ? 0 : this->m_slotPrm.window.get_width();
+    this->m_reader.ae.height = whole ? 0 : this->m_slotPrm.window.get_height();
+    this->m_reader.ae.step = this->m_slotPrm.step;
+    this->m_readerLock.unLock();
+}
+
+void CameraManager::writeSlotChannels() {
+    this->tlmWrite_AeFraction(this->m_slotPrm.fraction);
+    this->tlmWrite_AeTarget(this->m_slotPrm.target);
+    this->tlmWrite_AeBand(this->m_slotPrm.band);
+    this->tlmWrite_AeClip(this->m_slotPrm.clip);
+    this->tlmWrite_AeDesaturation(this->m_slotPrm.desaturation);
+    this->tlmWrite_AeBlack(this->m_slotPrm.black);
+    this->tlmWrite_AeExposureMin(this->m_slotPrm.exposureMin);
+    this->tlmWrite_AeExposureMax(this->m_slotPrm.exposureMax);
+    this->tlmWrite_AeWindowInUse(this->m_slotPrm.window);
+    this->tlmWrite_AeStep(this->m_slotPrm.step);
+    this->tlmWrite_AeHold(this->m_slotPrm.hold);
+    this->tlmWrite_AutoPower(this->m_slotPrm.autoPower);
+    this->tlmWrite_PowerOnWait(this->m_slotPrm.powerOnWait);
+}
+
+void CameraManager::readSlotParameters(SlotPrm& prm) {
+    Fw::ParamValid valid = Fw::ParamValid::INVALID;
+    prm.fraction = this->paramGet_AE_FRACTION(valid);
+    prm.target = this->paramGet_AE_TARGET(valid);
+    prm.band = this->paramGet_AE_BAND(valid);
+    prm.clip = this->paramGet_AE_CLIP(valid);
+    prm.desaturation = this->paramGet_AE_DESATURATION(valid);
+    prm.black = this->paramGet_AE_BLACK(valid);
+    prm.exposureMin = this->paramGet_AE_EXPOSURE_MIN(valid);
+    prm.exposureMax = this->paramGet_AE_EXPOSURE_MAX(valid);
+    prm.window = this->paramGet_AE_WINDOW(valid);
+    prm.step = this->paramGet_AE_STEP(valid);
+    prm.hold = this->paramGet_AE_HOLD(valid).e;
+    prm.autoPower = this->paramGet_AUTO_POWER(valid).e;
+    prm.powerOnWait = this->paramGet_POWER_ON_WAIT(valid);
+}
+
+void CameraManager::checkParameters() {
+    SlotPrm read;
+    this->readSlotParameters(read);
+    SlotPrm& use = this->m_slotPrm;
+    SlotPrm& last = this->m_checkedPrm;
+    // A value is checked once: against its range and, where two values bound each other, against the value in
+    // use of the other. A not-a-number fails every comparison below.
+    if (not sameBits(read.fraction, last.fraction)) {
+        if ((read.fraction > 0.0f) && (read.fraction <= 1.0f)) {
+            use.fraction = read.fraction;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_FRACTION, static_cast<F64>(read.fraction));
+        }
+    }
+    if (not sameBits(read.target, last.target)) {
+        if ((read.target > use.black) && (read.target <= static_cast<F32>(SAMPLE_MAX)) &&
+            ((use.clip == SAMPLE_MAX) || (read.target < static_cast<F32>(use.clip)))) {
+            use.target = read.target;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_TARGET, static_cast<F64>(read.target));
+        }
+    }
+    if (not sameBits(read.band, last.band)) {
+        if ((read.band >= 0.0f) && (read.band <= 1.0f)) {
+            use.band = read.band;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_BAND, static_cast<F64>(read.band));
+        }
+    }
+    if (read.clip != last.clip) {
+        if ((static_cast<F32>(read.clip) > use.target) && (read.clip <= SAMPLE_MAX)) {
+            use.clip = read.clip;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_CLIP, static_cast<F64>(read.clip));
+        }
+    }
+    if (not sameBits(read.desaturation, last.desaturation)) {
+        if (read.desaturation > 1.0f) {
+            use.desaturation = read.desaturation;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_DESATURATION,
+                                                      static_cast<F64>(read.desaturation));
+        }
+    }
+    if (not sameBits(read.black, last.black)) {
+        if ((read.black >= 0.0f) && (read.black < use.target)) {
+            use.black = read.black;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_BLACK, static_cast<F64>(read.black));
+        }
+    }
+    if (not sameBits(read.exposureMin, last.exposureMin)) {
+        if ((read.exposureMin >= 0.0) && (read.exposureMin <= use.exposureMax)) {
+            use.exposureMin = read.exposureMin;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MIN, read.exposureMin);
+        }
+    }
+    if (not sameBits(read.exposureMax, last.exposureMax)) {
+        if (read.exposureMax >= use.exposureMin) {
+            use.exposureMax = read.exposureMax;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MAX, read.exposureMax);
+        }
+    }
+    if (not sameWindow(read.window, last.window)) {
+        // Checked against the read-back image whenever one is held for the current start or capture
+        const bool imageHeld =
+            (this->m_state == SlotState::CAPTURING) ||
+            (this->m_start.active &&
+             ((this->m_start.step == StartStep::STREAM) || (this->m_start.step == StartStep::START)));
+        const U32 member = imageHeld ? this->windowOutside(read.window) : 0;
+        if (member == 0) {
+            use.window = read.window;
+            this->m_ae.wholeWindow = false;
+        } else {
+            const U32 members[] = {read.window.get_offsetX(), read.window.get_offsetY(), read.window.get_width(),
+                                   read.window.get_height()};
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_WINDOW,
+                                                      static_cast<F64>(members[member - 1]));
+        }
+    }
+    if (read.step != last.step) {
+        if ((read.step % 2u) == 1u) {
+            use.step = read.step;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_STEP, static_cast<F64>(read.step));
+        }
+    }
+    if (read.powerOnWait != last.powerOnWait) {
+        if (read.powerOnWait <= Cfg::POWER_ON_WAIT_MAX_S) {
+            use.powerOnWait = read.powerOnWait;
+        } else {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::POWER_ON_WAIT,
+                                                      static_cast<F64>(read.powerOnWait));
+        }
+    }
+    use.hold = read.hold;
+    use.autoPower = read.autoPower;
+    last = read;
+    this->copyAeSettings();
+    this->writeSlotChannels();
+}
+
+void CameraManager::parametersLoaded() {
+    // Before the component thread starts: the loaded values are checked as one set
+    SlotPrm read;
+    this->readSlotParameters(read);
+    SlotPrm& use = this->m_slotPrm;
+    if ((read.fraction > 0.0f) && (read.fraction <= 1.0f)) {
+        use.fraction = read.fraction;
+    } else {
+        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_FRACTION, static_cast<F64>(read.fraction));
+    }
+    if ((read.band >= 0.0f) && (read.band <= 1.0f)) {
+        use.band = read.band;
+    } else {
+        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_BAND, static_cast<F64>(read.band));
+    }
+    if (read.desaturation > 1.0f) {
+        use.desaturation = read.desaturation;
+    } else {
+        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_DESATURATION, static_cast<F64>(read.desaturation));
+    }
+    if ((read.step % 2u) == 1u) {
+        use.step = read.step;
+    } else {
+        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_STEP, static_cast<F64>(read.step));
+    }
+    if (read.powerOnWait <= Cfg::POWER_ON_WAIT_MAX_S) {
+        use.powerOnWait = read.powerOnWait;
+    } else {
+        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::POWER_ON_WAIT, static_cast<F64>(read.powerOnWait));
+    }
+    // Black, target and clip bound each other: taken together or not at all
+    const bool levels = (read.black >= 0.0f) && (read.black < read.target) &&
+                        (read.target <= static_cast<F32>(SAMPLE_MAX)) && (read.clip <= SAMPLE_MAX) &&
+                        ((read.clip == SAMPLE_MAX) || (read.target < static_cast<F32>(read.clip)));
+    if (levels) {
+        use.black = read.black;
+        use.target = read.target;
+        use.clip = read.clip;
+    } else {
+        if (not sameBits(read.black, use.black)) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_BLACK, static_cast<F64>(read.black));
+        }
+        if (not sameBits(read.target, use.target)) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_TARGET, static_cast<F64>(read.target));
+        }
+        if (read.clip != use.clip) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_CLIP, static_cast<F64>(read.clip));
+        }
+    }
+    // The two exposure limits as well
+    if ((read.exposureMin >= 0.0) && (read.exposureMax >= read.exposureMin)) {
+        use.exposureMin = read.exposureMin;
+        use.exposureMax = read.exposureMax;
+    } else {
+        if (not sameBits(read.exposureMin, use.exposureMin)) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MIN, read.exposureMin);
+        }
+        if (not sameBits(read.exposureMax, use.exposureMax)) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MAX, read.exposureMax);
+        }
+    }
+    // No image is held: the window is checked at capture start
+    use.window = read.window;
+    use.hold = read.hold;
+    use.autoPower = read.autoPower;
+    this->m_checkedPrm = read;
+    this->copyAeSettings();
+    this->m_readerLock.lock();
+    this->m_reader.prmChanged = false;
+    this->m_readerLock.unLock();
+    this->writeSlotChannels();
+}
+
+void CameraManager::autoExpose(F64 exposureTime, U16 measuredValue, AeAction::T& action, bool& limited) {
+    const SlotPrm& prm = this->m_slotPrm;
+    const F64 measured = static_cast<F64>(measuredValue);
+    const F64 target = static_cast<F64>(prm.target);
+    const F64 black = static_cast<F64>(prm.black);
+    F64 next = exposureTime;
+    bool haveNext = false;
+    limited = false;
+    if (prm.hold == Fw::On::ON) {
+        action = AeAction::HELD;
+    } else if (measuredValue >= prm.clip) {
+        action = AeAction::DESATURATE;
+        // AE_DESATURATION in use is above 1
+        next = exposureTime / static_cast<F64>(prm.desaturation);
+        haveNext = true;
+    } else if (std::fabs(measured - target) > (static_cast<F64>(prm.band) * target)) {
+        action = AeAction::ADJUST;
+        const F64 above = measured - black;
+        next = exposureTime * (target - black) / ((above > 1.0) ? above : 1.0);
+        haveNext = true;
+    } else {
+        action = AeAction::IN_BAND;
+    }
+    // The images that wait a failed write out are measured and their action computed as before
+    const bool waitingOut = this->m_ae.skipImages > 0;
+    if (waitingOut) {
+        this->m_ae.skipImages -= 1;
+    }
+    if (haveNext) {
+        // The lower limit, then the upper
+        F64 lower = prm.exposureMin;
+        if (this->m_ae.lower > lower) {
+            lower = this->m_ae.lower;
+        }
+        F64 upper = prm.exposureMax;
+        if (this->m_ae.upper < upper) {
+            upper = this->m_ae.upper;
+        }
+        if (this->m_ae.rateLimit && (this->m_ae.ratePeriodUs < upper)) {
+            upper = this->m_ae.ratePeriodUs;
+        }
+        if (next < lower) {
+            next = lower;
+            limited = true;
+        }
+        if (next > upper) {
+            next = upper;
+            limited = true;
+        }
+        const bool differs =
+            (std::fabs(next - exposureTime) > AE_WRITE_DELTA_US) &&
+            ((not this->m_ae.haveWritten) || (std::fabs(next - this->m_ae.lastWritten) > AE_WRITE_DELTA_US));
+        U32 raw = 0;
+        if (differs && (not waitingOut) && RegisterTable::toRaw(*this->m_exposureTime, next, 0, raw)) {
+            const U32 wait = FW_MIN(this->ackTimeoutMs(), Cfg::AE_ACK_WAIT_MAX_MS);
+            const GenCpControl::Result result = this->m_control.writeU32(this->m_exposureTime->address, raw, wait);
+            if (result.status == ControlStatus::OK) {
+                this->m_ae.haveWritten = true;
+                this->m_ae.lastWritten = next;
+                this->tlmWrite_AeExposureWritten(next);
+            } else {
+                count(this->m_ae.writesFailed, 1);
+                this->tlmWrite_AeWritesFailed(this->m_ae.writesFailed);
+                if (not this->m_ae.failureRaised) {
+                    this->m_ae.failureRaised = true;
+                    this->log_WARNING_LO_AeExposureWriteFailed(next, result.status, result.gencpStatus);
+                }
+                this->m_ae.skipImages = Cfg::AE_WRITE_RETRY_IMAGES;
+            }
+        }
+    }
 }
 
 }  // namespace Blackfly

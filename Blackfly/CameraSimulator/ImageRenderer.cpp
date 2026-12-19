@@ -4,6 +4,7 @@
 // ======================================================================
 #include "Blackfly/CameraSimulator/ImageRenderer.hpp"
 #include <Fw/Types/Assert.hpp>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include "Blackfly/CameraSimulator/Mascots.hpp"
@@ -27,6 +28,12 @@ const U64 MS_PER_S = 1000ull;
 const U64 SECONDS_MODULUS = 10000000ull;  // seven digits of seconds
 const U64 MASCOT_SWEEP_MS = 10000ull;      // one crossing of the image
 const U64 MASCOT_STEPS = 16ull;            // vertical places
+const F64 GAIN_DB_PER_COUNT = 0.0003674682564086914;  // Gain register to dB, as the register table
+const F64 FLAT_SIGNAL = 3673.5;            // flat scene: signal above black at an exposure of X
+const F64 RAMP_EXPOSURE_US = 10000.0;      // ramp scene: exposure at which every value occurs
+const F64 SAMPLE_LIMIT = 4094.5;           // values from here are 4095
+const U32 RG16_LOW_BITS = 4;               // the low four bits of a BayerRG16 sample on the reference camera
+const U64 NOISE_SEED = 0x424C41434B464C59ull;
 
 U32 periodOf(U32 slot) {
     return 96 + 16 * slot;
@@ -48,7 +55,8 @@ const StampGlyph& glyphOf(char character) {
 
 }  // namespace
 
-ImageRenderer::ImageRenderer() : m_image(nullptr), m_slot(0), m_valid(false), m_stampRowIndex(NO_ROW) {
+ImageRenderer::ImageRenderer() : m_image(nullptr), m_slot(0), m_valid(false), m_stampRowIndex(NO_ROW), m_flatValid(false), m_flatSample(0) {
+    (void)::memset(this->m_ramp, 0, sizeof this->m_ramp);
     (void)::memset(&this->m_last, 0, sizeof this->m_last);
     (void)::memset(&this->m_lastMascot, 0, sizeof this->m_lastMascot);
     (void)::memset(this->m_tile, 0, sizeof this->m_tile);
@@ -392,8 +400,109 @@ void ImageRenderer::drawBackground(const ImageParams& params) {
     }
 }
 
+bool ImageRenderer::sceneFormat(U32 pixelFormat) {
+    return (pixelFormat == PIXEL_BAYER_RG12P) || (pixelFormat == PIXEL_BAYER_RG16);
+}
+
+F64 ImageRenderer::gainFactor(I32 gainRaw) {
+    return ::pow(10.0, (static_cast<F64>(gainRaw) * GAIN_DB_PER_COUNT) / 20.0);
+}
+
+U32 ImageRenderer::flatSample(const SceneParams& scene) {
+    FW_ASSERT(scene.flatUs > 0);
+    const F64 value = static_cast<F64>(scene.black) +
+                      (FLAT_SIGNAL * static_cast<F64>(scene.exposureUs) * gainFactor(scene.gainRaw)) / static_cast<F64>(scene.flatUs);
+    return (value >= SAMPLE_LIMIT) ? 4095u : static_cast<U32>(value + 0.5);
+}
+
+U32 ImageRenderer::rampSample(const SceneParams& scene, U64 index) {
+    const F64 black = static_cast<F64>(scene.black);
+    const F64 value = black + ((static_cast<F64>(index % 4096u) - black) * static_cast<F64>(scene.exposureUs) * gainFactor(scene.gainRaw)) / RAMP_EXPOSURE_US;
+    return (value >= SAMPLE_LIMIT) ? 4095u : ((value <= 0.0) ? 0u : static_cast<U32>(value + 0.5));
+}
+
+U32 ImageRenderer::renderScene(const ImageParams& params, const SceneParams& scene) {
+    FW_ASSERT(this->m_image != nullptr);
+    FW_ASSERT(sceneFormat(params.pixelFormat), static_cast<FwAssertArgType>(params.pixelFormat));
+    FW_ASSERT(scene.kind != SCENE_DEFAULT);
+    FW_ASSERT((params.width >= GROUP_PIXELS) && (params.width % GROUP_PIXELS == 0) && (params.width <= MAX_WIDTH),
+              static_cast<FwAssertArgType>(params.width));
+    FW_ASSERT((params.height >= 1) && (params.height <= MAX_HEIGHT), static_cast<FwAssertArgType>(params.height));
+    const U32 payload = RegisterModel::payloadBytes(params.pixelFormat, params.width, params.height);
+    const bool packed = params.pixelFormat == PIXEL_BAYER_RG12P;
+    const U64 samples = static_cast<U64>(params.width) * params.height;
+    const bool sameImage = (params.pixelFormat == this->m_last.pixelFormat) && (params.width == this->m_last.width) &&
+                           (params.height == this->m_last.height);
+    U8* out = this->m_image;
+    if (scene.kind == SCENE_FLAT) {
+        // Filled when the value changes
+        const U32 value = flatSample(scene);
+        if (!(this->m_flatValid && sameImage && (value == this->m_flatSample))) {
+            if (packed) {
+                const U8 triple[3] = {static_cast<U8>(value), static_cast<U8>((value >> 8) | ((value & 0xFu) << 4)), static_cast<U8>(value >> 4)};
+                for (U64 i = 0; i < samples; i += 2) {
+                    *out++ = triple[0];
+                    *out++ = triple[1];
+                    *out++ = triple[2];
+                }
+            } else {
+                const U32 word = value * 16u + RG16_LOW_BITS;
+                for (U64 i = 0; i < samples; i++) {
+                    *out++ = static_cast<U8>(word);
+                    *out++ = static_cast<U8>(word >> 8);
+                }
+            }
+        }
+        this->m_flatSample = value;
+    } else {
+        U64 state = 0;
+        if (scene.kind == SCENE_RAMP) {
+            for (U32 i = 0; i < FW_NUM_ARRAY_ELEMENTS(this->m_ramp); i++) {
+                this->m_ramp[i] = static_cast<U16>(rampSample(scene, i));
+            }
+        } else {
+            // A generator seeded with slot and block ID (splitmix64)
+            state = (static_cast<U64>(params.slot) << 56) ^ params.blockId ^ NOISE_SEED;
+        }
+        for (U64 i = 0; i < samples; i += 2) {
+            U32 first = 0;
+            U32 second = 0;
+            if (scene.kind == SCENE_RAMP) {
+                first = this->m_ramp[i % 4096u];
+                second = this->m_ramp[(i + 1) % 4096u];
+            } else {
+                state += 0x9E3779B97F4A7C15ull;
+                U64 z = state;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+                z = z ^ (z >> 31);
+                first = static_cast<U32>(z) & 0xFFFu;
+                second = static_cast<U32>(z >> 32) & 0xFFFu;
+            }
+            if (packed) {
+                *out++ = static_cast<U8>(first);
+                *out++ = static_cast<U8>((first >> 8) | ((second & 0xFu) << 4));
+                *out++ = static_cast<U8>(second >> 4);
+            } else {
+                const U32 a = first * 16u + RG16_LOW_BITS;
+                const U32 b = second * 16u + RG16_LOW_BITS;
+                *out++ = static_cast<U8>(a);
+                *out++ = static_cast<U8>(a >> 8);
+                *out++ = static_cast<U8>(b);
+                *out++ = static_cast<U8>(b >> 8);
+            }
+        }
+    }
+    // The buffer no longer holds the default image
+    this->m_valid = false;
+    this->m_flatValid = scene.kind == SCENE_FLAT;
+    this->m_last = params;
+    return payload;
+}
+
 U32 ImageRenderer::render(const ImageParams& params) {
     FW_ASSERT(this->m_image != nullptr);
+    this->m_flatValid = false;
     FW_ASSERT(params.slot == this->m_slot, static_cast<FwAssertArgType>(params.slot));
     FW_ASSERT((params.width >= GROUP_PIXELS) && (params.width % GROUP_PIXELS == 0) && (params.width + params.offsetX <= MAX_WIDTH),
               static_cast<FwAssertArgType>(params.width), static_cast<FwAssertArgType>(params.offsetX));

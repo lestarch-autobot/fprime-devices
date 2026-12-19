@@ -14,6 +14,13 @@ register_fprime_library(
     Fw_Types
 )
 
+# The digest of the bytes sent (message log) and the CRC chunk
+find_package(OpenSSL REQUIRED)
+find_package(ZLIB REQUIRED)
+if (TARGET Blackfly_CameraSimulator)
+    target_link_libraries(Blackfly_CameraSimulator PUBLIC OpenSSL::Crypto ZLIB::ZLIB)
+endif()
+
 register_fprime_executable(
     blackfly-camsim
   SOURCES

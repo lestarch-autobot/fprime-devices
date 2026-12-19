@@ -235,7 +235,7 @@ void CameraManagerTester::StreamStalled() {
     std::this_thread::sleep_for(std::chrono::milliseconds(5));
     FrameSpec frame;
     this->camera.queueStream(leaderOf(frame));
-    this->camera.queueStream(this->payloadOf(frame));
+    this->queuePayload(frame);
     this->camera.emptyStreamWaits = 0;
     this->camera.holdStream = false;
     ASSERT_TRUE(this->pump([this]() { return this->state() == SlotState::FAULTED; }));
@@ -262,7 +262,7 @@ void CameraManagerTester::StreamOutOfStep() {
     ASSERT_TRUE(this->pump([this]() { return this->component.m_reader.armed; }));
     FrameSpec frame;
     this->camera.queueStream(leaderOf(frame));
-    this->camera.queueStream(this->payloadOf(frame));
+    this->queuePayload(frame);
     this->camera.queueStream(leaderOf(frame));
     ASSERT_TRUE(this->pump([this]() { return this->state() == SlotState::FAULTED; }));
     ASSERT_EVENTS_StreamFailed_SIZE(2);
