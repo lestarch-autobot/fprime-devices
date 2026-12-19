@@ -451,6 +451,36 @@ TEST(Scene, ExposureLag) {
     }
 }
 
+TEST(Scene, ExposureLagBurst) {
+    // Four writes can wait for their image; with more the newest takes the place of the one before it
+    const U32 image = imageBytesOf(PIXEL_BAYER_RG12P, 800, 256);
+    const U32 counts[] = {LAG_QUEUE_DEPTH, LAG_QUEUE_DEPTH + 1, LAG_QUEUE_DEPTH + 3};
+    for (const U32 count : counts) {
+        SCOPED_TRACE(count);
+        SceneHarness h;
+        h.setScene("flat_10000");
+        h.setUp12(PIXEL_BAYER_RG12P, 800, 256);
+        ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 2000).status(), STATUS_SUCCESS);
+        h.start();
+        const U64 periodNs = h.core.registers().framePeriodNs();
+        for (U32 i = 0; (i < 400) && (h.frames.size() < 3); i++) {
+            h.advanceDraining(periodNs / 16);
+        }
+        ASSERT_EQ(h.frames.size(), 3u);
+        // Between image 2 and image 3: `count` writes, the last one 3000 + 100 * count
+        U32 last = 0;
+        for (U32 w = 1; w <= count; w++) {
+            last = 3000 + (100 * w);
+            ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, last).status(), STATUS_SUCCESS);
+        }
+        h.run(7);
+        for (size_t i = 0; i < h.frames.size(); i++) {
+            const U32 value = chunkValue(chunksOf(h.frames[i].payload, image), ID_EXPOSURE);
+            EXPECT_EQ(value, (i >= 4) ? last : 2000u) << "image " << i;
+        }
+    }
+}
+
 TEST(Scene, SceneValues) {
     const U32 width = 256;
     const U32 height = 64;  // 16384 samples: four ramps
@@ -518,6 +548,18 @@ TEST(Scene, SceneValues) {
                         EXPECT_NEAR(mean, 2047.5, 60.0);
                         EXPECT_GT(most, 4000);
                         EXPECT_LT(least, 95);
+                        // Each of the twelve bits is set in about half the samples, at both positions of a packed
+                        // pair: 8192 samples a position, standard deviation 45
+                        for (U32 position = 0; position < 2; position++) {
+                            for (U32 bit = 0; bit < 12; bit++) {
+                                U32 set = 0;
+                                for (size_t i = position; i < samples.size(); i += 2) {
+                                    set += (samples[i] >> bit) & 1u;
+                                }
+                                EXPECT_NEAR(static_cast<F64>(set), static_cast<F64>(samples.size()) / 4.0, 300.0)
+                                    << "position " << position << " bit " << bit;
+                            }
+                        }
                         SceneHarness again(3);
                         again.setScene(scene);
                         again.setUp12(format, width, height);

@@ -221,13 +221,13 @@ CameraManager::CameraManager(const char* const compName)
     this->m_slotPrm.clip = DEFAULT_AE_CLIP;
     this->m_slotPrm.desaturation = DEFAULT_AE_DESATURATION;
     this->m_slotPrm.black = DEFAULT_AE_BLACK;
-    this->m_slotPrm.exposureMin = DEFAULT_AE_EXPOSURE_MIN;
-    this->m_slotPrm.exposureMax = DEFAULT_AE_EXPOSURE_MAX;
+    this->m_slotPrm.exposureMinUs = DEFAULT_AE_EXPOSURE_MIN;
+    this->m_slotPrm.exposureMaxUs = DEFAULT_AE_EXPOSURE_MAX;
     this->m_slotPrm.window = AeWindow(0, 0, 0, 0);
     this->m_slotPrm.step = DEFAULT_AE_STEP;
     this->m_slotPrm.hold = Fw::On::OFF;
     this->m_slotPrm.autoPower = Fw::On::OFF;
-    this->m_slotPrm.powerOnWait = DEFAULT_POWER_ON_WAIT;
+    this->m_slotPrm.powerOnWaitS = DEFAULT_POWER_ON_WAIT;
     this->m_checkedPrm = this->m_slotPrm;
     this->m_reader.prmChanged = true;
     this->m_reader.ae.fraction = DEFAULT_AE_FRACTION;
@@ -390,7 +390,7 @@ void CameraManager::writeChannels() {
     this->tlmWrite_CameraFramesMissed(missed);
     this->tlmWrite_ParametersLocked(this->m_parametersLocked);
     this->tlmWrite_PayloadSize(this->m_frame.payloadSize);
-    this->tlmWrite_ResultingFrameRate(this->m_start.frameRate);
+    this->tlmWrite_ResultingFrameRate(this->m_start.frameRateHz);
     this->tlmWrite_CameraSerial(this->m_cameraSerial);
     this->tlmWrite_ControlTraceEntries(this->m_control.traceCount());
 }
@@ -494,7 +494,7 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
             Fw::ParamValid valid = Fw::ParamValid::INVALID;
             this->m_start.softwareAe = this->paramGet_SOFTWARE_AE(valid) == Fw::On::ON;
             this->m_start.autoPower = this->m_slotPrm.autoPower == Fw::On::ON;
-            this->m_start.powerWaitS = this->m_slotPrm.powerOnWait;
+            this->m_start.powerWaitS = this->m_slotPrm.powerOnWaitS;
             // A clock that fails ends the search for the camera at the first failed try
             (void)this->m_requestTime.now();
             (void)this->m_tryTime.now();
@@ -1306,7 +1306,7 @@ void CameraManager::stepReadBack() {
                 this->log_WARNING_LO_ReadBackUnknown(name, raw);
                 rate = 0.0;
             }
-            this->m_start.frameRate = rate;
+            this->m_start.frameRateHz = rate;
             this->m_start.position += 1;
         }
         return;
@@ -1328,8 +1328,8 @@ void CameraManager::stepReadBack() {
             F64 upper = 0.0;
             (void)RegisterTable::fromRaw(*this->m_exposureTime, this->m_start.exposureMinRaw, 0, lower);
             (void)RegisterTable::fromRaw(*this->m_exposureTime, raw, 0, upper);
-            this->m_ae.lower = lower;
-            this->m_ae.upper = upper;
+            this->m_ae.lowerUs = lower;
+            this->m_ae.upperUs = upper;
             this->checkStart();
         }
         return;
@@ -1486,7 +1486,7 @@ void CameraManager::stepStart() {
     if (this->writeRegister(this->m_acquisitionStart->address, this->m_acquisitionStart->commandValue)) {
         this->m_start.active = false;
         this->setState(SlotState::CAPTURING);
-        this->log_ACTIVITY_HI_CaptureStarted(this->m_sequence, this->m_frame.payloadSize, this->m_start.frameRate);
+        this->log_ACTIVITY_HI_CaptureStarted(this->m_sequence, this->m_frame.payloadSize, this->m_start.frameRateHz);
         this->requestBuffer();
         this->writeChannels();
         this->m_start.armPending = true;
@@ -1693,6 +1693,8 @@ TransportStatus CameraManager::readPayloadToBuffer(U8* pixels, U32& length) {
                     ? FW_MIN(got - imagePart, chunkBytes - chunkOffset)
                     : 0;
             if (chunkPart > 0) {
+                FW_ASSERT((chunkOffset + chunkPart) <= sizeof this->m_chunks, static_cast<FwAssertArgType>(chunkOffset),
+                          static_cast<FwAssertArgType>(chunkPart));
                 (void)std::memcpy(&this->m_chunks[chunkOffset], &this->m_scratch[imagePart], chunkPart);
             }
             length += got;
@@ -1747,6 +1749,7 @@ bool CameraManager::readChunks(F64& exposureTime, F64& gain) const {
 }
 
 U16 CameraManager::measure(const U8* pixels, const AeSettings& settings) {
+    FW_ASSERT(pixels != nullptr);
     const U32 width = this->m_frame.width;
     const U32 height = this->m_frame.height;
     const bool packed = this->m_frame.pixelFormatCode == PFNC_BAYER_RG12P;
@@ -2059,7 +2062,7 @@ void CameraManager::checkStart() {
         // Software auto-exposure of the sequence
         this->m_ae.on = this->m_start.softwareAe;
         this->m_ae.haveWritten = false;
-        this->m_ae.lastWritten = 0.0;
+        this->m_ae.lastWrittenUs = 0.0;
         this->m_ae.failureRaised = false;
         this->m_ae.skipImages = 0;
         F64 rate = 0.0;
@@ -2203,13 +2206,13 @@ void CameraManager::writeSlotChannels() {
     this->tlmWrite_AeClip(this->m_slotPrm.clip);
     this->tlmWrite_AeDesaturation(this->m_slotPrm.desaturation);
     this->tlmWrite_AeBlack(this->m_slotPrm.black);
-    this->tlmWrite_AeExposureMin(this->m_slotPrm.exposureMin);
-    this->tlmWrite_AeExposureMax(this->m_slotPrm.exposureMax);
+    this->tlmWrite_AeExposureMin(this->m_slotPrm.exposureMinUs);
+    this->tlmWrite_AeExposureMax(this->m_slotPrm.exposureMaxUs);
     this->tlmWrite_AeWindowInUse(this->m_slotPrm.window);
     this->tlmWrite_AeStep(this->m_slotPrm.step);
     this->tlmWrite_AeHold(this->m_slotPrm.hold);
     this->tlmWrite_AutoPower(this->m_slotPrm.autoPower);
-    this->tlmWrite_PowerOnWait(this->m_slotPrm.powerOnWait);
+    this->tlmWrite_PowerOnWait(this->m_slotPrm.powerOnWaitS);
 }
 
 void CameraManager::readSlotParameters(SlotPrm& prm) {
@@ -2220,13 +2223,13 @@ void CameraManager::readSlotParameters(SlotPrm& prm) {
     prm.clip = this->paramGet_AE_CLIP(valid);
     prm.desaturation = this->paramGet_AE_DESATURATION(valid);
     prm.black = this->paramGet_AE_BLACK(valid);
-    prm.exposureMin = this->paramGet_AE_EXPOSURE_MIN(valid);
-    prm.exposureMax = this->paramGet_AE_EXPOSURE_MAX(valid);
+    prm.exposureMinUs = this->paramGet_AE_EXPOSURE_MIN(valid);
+    prm.exposureMaxUs = this->paramGet_AE_EXPOSURE_MAX(valid);
     prm.window = this->paramGet_AE_WINDOW(valid);
     prm.step = this->paramGet_AE_STEP(valid);
     prm.hold = this->paramGet_AE_HOLD(valid).e;
     prm.autoPower = this->paramGet_AUTO_POWER(valid).e;
-    prm.powerOnWait = this->paramGet_POWER_ON_WAIT(valid);
+    prm.powerOnWaitS = this->paramGet_POWER_ON_WAIT(valid);
 }
 
 void CameraManager::checkParameters() {
@@ -2280,18 +2283,18 @@ void CameraManager::checkParameters() {
             this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_BLACK, static_cast<F64>(read.black));
         }
     }
-    if (not sameBits(read.exposureMin, last.exposureMin)) {
-        if ((read.exposureMin >= 0.0) && (read.exposureMin <= use.exposureMax)) {
-            use.exposureMin = read.exposureMin;
+    if (not sameBits(read.exposureMinUs, last.exposureMinUs)) {
+        if ((read.exposureMinUs >= 0.0) && (read.exposureMinUs <= use.exposureMaxUs)) {
+            use.exposureMinUs = read.exposureMinUs;
         } else {
-            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MIN, read.exposureMin);
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MIN, read.exposureMinUs);
         }
     }
-    if (not sameBits(read.exposureMax, last.exposureMax)) {
-        if (read.exposureMax >= use.exposureMin) {
-            use.exposureMax = read.exposureMax;
+    if (not sameBits(read.exposureMaxUs, last.exposureMaxUs)) {
+        if (read.exposureMaxUs >= use.exposureMinUs) {
+            use.exposureMaxUs = read.exposureMaxUs;
         } else {
-            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MAX, read.exposureMax);
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MAX, read.exposureMaxUs);
         }
     }
     if (not sameWindow(read.window, last.window)) {
@@ -2318,12 +2321,12 @@ void CameraManager::checkParameters() {
             this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_STEP, static_cast<F64>(read.step));
         }
     }
-    if (read.powerOnWait != last.powerOnWait) {
-        if (read.powerOnWait <= Cfg::POWER_ON_WAIT_MAX_S) {
-            use.powerOnWait = read.powerOnWait;
+    if (read.powerOnWaitS != last.powerOnWaitS) {
+        if (read.powerOnWaitS <= Cfg::POWER_ON_WAIT_MAX_S) {
+            use.powerOnWaitS = read.powerOnWaitS;
         } else {
             this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::POWER_ON_WAIT,
-                                                      static_cast<F64>(read.powerOnWait));
+                                                      static_cast<F64>(read.powerOnWaitS));
         }
     }
     use.hold = read.hold;
@@ -2358,10 +2361,10 @@ void CameraManager::parametersLoaded() {
     } else {
         this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_STEP, static_cast<F64>(read.step));
     }
-    if (read.powerOnWait <= Cfg::POWER_ON_WAIT_MAX_S) {
-        use.powerOnWait = read.powerOnWait;
+    if (read.powerOnWaitS <= Cfg::POWER_ON_WAIT_MAX_S) {
+        use.powerOnWaitS = read.powerOnWaitS;
     } else {
-        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::POWER_ON_WAIT, static_cast<F64>(read.powerOnWait));
+        this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::POWER_ON_WAIT, static_cast<F64>(read.powerOnWaitS));
     }
     // Black, target and clip bound each other: taken together or not at all
     const bool levels = (read.black >= 0.0f) && (read.black < read.target) &&
@@ -2383,15 +2386,15 @@ void CameraManager::parametersLoaded() {
         }
     }
     // The two exposure limits as well
-    if ((read.exposureMin >= 0.0) && (read.exposureMax >= read.exposureMin)) {
-        use.exposureMin = read.exposureMin;
-        use.exposureMax = read.exposureMax;
+    if ((read.exposureMinUs >= 0.0) && (read.exposureMaxUs >= read.exposureMinUs)) {
+        use.exposureMinUs = read.exposureMinUs;
+        use.exposureMaxUs = read.exposureMaxUs;
     } else {
-        if (not sameBits(read.exposureMin, use.exposureMin)) {
-            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MIN, read.exposureMin);
+        if (not sameBits(read.exposureMinUs, use.exposureMinUs)) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MIN, read.exposureMinUs);
         }
-        if (not sameBits(read.exposureMax, use.exposureMax)) {
-            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MAX, read.exposureMax);
+        if (not sameBits(read.exposureMaxUs, use.exposureMaxUs)) {
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_EXPOSURE_MAX, read.exposureMaxUs);
         }
     }
     // No image is held: the window is checked at capture start
@@ -2436,13 +2439,13 @@ void CameraManager::autoExpose(F64 exposureTime, U16 measuredValue, AeAction::T&
     }
     if (haveNext) {
         // The lower limit, then the upper
-        F64 lower = prm.exposureMin;
-        if (this->m_ae.lower > lower) {
-            lower = this->m_ae.lower;
+        F64 lower = prm.exposureMinUs;
+        if (this->m_ae.lowerUs > lower) {
+            lower = this->m_ae.lowerUs;
         }
-        F64 upper = prm.exposureMax;
-        if (this->m_ae.upper < upper) {
-            upper = this->m_ae.upper;
+        F64 upper = prm.exposureMaxUs;
+        if (this->m_ae.upperUs < upper) {
+            upper = this->m_ae.upperUs;
         }
         if (this->m_ae.rateLimit && (this->m_ae.ratePeriodUs < upper)) {
             upper = this->m_ae.ratePeriodUs;
@@ -2457,14 +2460,14 @@ void CameraManager::autoExpose(F64 exposureTime, U16 measuredValue, AeAction::T&
         }
         const bool differs =
             (std::fabs(next - exposureTime) > AE_WRITE_DELTA_US) &&
-            ((not this->m_ae.haveWritten) || (std::fabs(next - this->m_ae.lastWritten) > AE_WRITE_DELTA_US));
+            ((not this->m_ae.haveWritten) || (std::fabs(next - this->m_ae.lastWrittenUs) > AE_WRITE_DELTA_US));
         U32 raw = 0;
         if (differs && (not waitingOut) && RegisterTable::toRaw(*this->m_exposureTime, next, 0, raw)) {
             const U32 wait = FW_MIN(this->ackTimeoutMs(), Cfg::AE_ACK_WAIT_MAX_MS);
             const GenCpControl::Result result = this->m_control.writeU32(this->m_exposureTime->address, raw, wait);
             if (result.status == ControlStatus::OK) {
                 this->m_ae.haveWritten = true;
-                this->m_ae.lastWritten = next;
+                this->m_ae.lastWrittenUs = next;
                 this->tlmWrite_AeExposureWritten(next);
             } else {
                 count(this->m_ae.writesFailed, 1);

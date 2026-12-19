@@ -603,7 +603,7 @@ TEST(CameraManager, RandomCapture) {
     REQUIREMENT("REQ-CamMgr-016");
     REQUIREMENT("REQ-CamMgr-021");
     REQUIREMENT("REQ-CamMgr-026");
-    COMMENT("Under random requests, frames, ticks and faults (500 steps from a fixed seed, 500 from a time seed, both printed with a failure; half of the steps are ticks): the state follows the diagram of 3.4, including the image timeout, which the fixed seed reaches, as it reaches a tick at the limit that does not fault; the index equals the products sent in the sequence; at most one buffer is armed and one requested; every buffer received is sent or returned.");
+    COMMENT("Under random requests, frames, ticks and faults (500 steps from a fixed seed, 500 from a time seed, the time seed printed in every run; half of the steps are ticks), with software auto-exposure on, flat images at random levels and exposure times, refused exposure writes and frames with damaged chunk bytes: the action, the limited flag and the exposure writes of every product are those of a model of 3.14 written in the test (each action, a write, a refused write and an image passed over after one occur); the state follows the diagram of 3.4, including the image timeout, which the fixed seed reaches, as it reaches a tick at the limit that does not fault; the index equals the products sent in the sequence; at most one buffer is armed and one requested; every buffer received is sent or returned.");
     Blackfly::CameraManagerTester tester;
     tester.RandomCapture();
 }
@@ -873,7 +873,7 @@ TEST(CameraManager, AeWriteFails) {
     REQUIREMENT("REQ-CamMgr-081");
     REQUIREMENT("REQ-CamMgr-082");
     REQUIREMENT("REQ-CamMgr-093");
-    COMMENT("A refused exposure write and one with no acknowledgement within the wait each add one to AeWritesFailed; three failures in a sequence raise one AeExposureWriteFailed; frames are stored, the ten frames after a failure give no write and the eleventh gives one; a new sequence raises the event again.");
+    COMMENT("A refused exposure write and one with no acknowledgement within the wait each add one to AeWritesFailed; three failures in a sequence raise one AeExposureWriteFailed; frames are stored, the ten frames after a failure give no write and the eleventh gives one; a new sequence raises the event again, and the first frame of a sequence that follows one ended on a failed write gives a write.");
     Blackfly::CameraManagerTester tester;
     tester.AeWriteFails();
 }
@@ -1012,6 +1012,13 @@ TEST(CameraManager, PowerWaitExpires) {
     COMMENT("Open that never succeeds, POWER_ON_WAIT 2: no try begins after 2 s, the slot faults with CameraOpenFailed within 2 s plus 2100 ms plus one tick; identity reads that never answer fault with ControlFailed within the same time; POWER_ON_WAIT 0 faults after one try, in the handler of the try, with no CameraPowerWait.");
     Blackfly::CameraManagerTester tester;
     tester.PowerWaitExpires();
+}
+
+TEST(CameraManager, PowerWaitClockFails) {
+    REQUIREMENT("REQ-CamMgr-103");
+    COMMENT("With the slot in the Power-on wait of 60 s and the request time moved beyond what the clock difference can state, the next tick faults the slot with CameraOpenFailed, and no further try begins.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitClockFails();
 }
 
 TEST(CameraManager, PowerRefused) {

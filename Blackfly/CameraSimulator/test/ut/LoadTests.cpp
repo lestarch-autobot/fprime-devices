@@ -209,9 +209,9 @@ TEST(Process, ProcessFrameRate) {
         // The program of a sanitizer build is several times slower: the highest rate is measured on an optimized
         // build, named by CAMSIM_UT_BINARY
         if ((i == 2) && (::getenv("CAMSIM_UT_BINARY") == nullptr)) {
-            std::printf("[ NOT RUN  ] period %llu us: set CAMSIM_UT_BINARY to an optimized blackfly-camsim\n",
-                        static_cast<unsigned long long>(periodsUs[i]));
-            continue;
+            // Reported as skipped, not as passed: the two lower rates above were measured
+            GTEST_SKIP() << "period " << periodsUs[i]
+                         << " us not measured: set CAMSIM_UT_BINARY to an optimized blackfly-camsim";
         }
 #endif
         if (i < 2) {

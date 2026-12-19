@@ -445,6 +445,15 @@ void CameraManagerTester::ChunkDiscard() {
     bad.push_back(into);
     // An exposure chunk of another length
     bad.push_back(chunkBytes(IMAGE, {{0x05040008u, {1, 2}}, {0x05200009u, gain}, {0x07040002u, {0, 0, 0, 0, 0, 0}}}));
+    // An exposure chunk of eight bytes whose first four are a good value
+    std::vector<U8> twice = exposure;
+    twice.insert(twice.end(), exposure.begin(), exposure.end());
+    bad.push_back(chunkBytes(IMAGE, {{0x05040008u, twice}, {0x05200009u, gain}, {0x07040002u, none}}));
+    // Four bytes ahead of the image chunk tail: the image chunk is not the first of the chunk bytes
+    std::vector<U8> ahead(4, 0);
+    const std::vector<U8> rest = chunkBytes(IMAGE, {{0x05040008u, exposure}, {0x05200009u, gain}, {0x07040002u, none}});
+    ahead.insert(ahead.end(), rest.begin(), rest.end());
+    bad.push_back(ahead);
     // Wrong image chunk length
     bad.push_back(chunksOf(IMAGE + 1, 997, 2721));
     // No image chunk: the walk leaves the chunk bytes

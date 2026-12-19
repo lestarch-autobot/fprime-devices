@@ -86,7 +86,7 @@ class CameraManager final : public CameraManagerComponentBase {
         U32 aux;                          //!< second conversion register of the parameter
         U32 raw;                          //!< register value of the parameter
         U32 alignment;                    //!< payload alignment of the stream interface
-        F64 frameRate;                    //!< resulting frame rate read back
+        F64 frameRateHz;                  //!< resulting frame rate read back
         U32 failAddress;                  //!< address of the failed exchange
         GenCpControl::Result failResult;  //!< outcome of the failed exchange
         U32 row;                          //!< row of the write order being written (PARAMETERS step)
@@ -122,24 +122,24 @@ class CameraManager final : public CameraManagerComponentBase {
         U16 clip;
         F32 desaturation;
         F32 black;
-        F64 exposureMin;
-        F64 exposureMax;
+        F64 exposureMinUs;
+        F64 exposureMaxUs;
         AeWindow window;
         U32 step;
         Fw::On::T hold;
         Fw::On::T autoPower;
-        U32 powerOnWait;
+        U32 powerOnWaitS;
     };
 
     //! Software auto-exposure of the sequence (component thread only)
     struct Ae {
         bool on;             //!< software auto-exposure applies in this sequence
-        F64 lower;           //!< least ExposureTime of the camera, microseconds
-        F64 upper;           //!< greatest ExposureTime of the camera, microseconds
+        F64 lowerUs;         //!< least ExposureTime of the camera, microseconds
+        F64 upperUs;         //!< greatest ExposureTime of the camera, microseconds
         bool rateLimit;      //!< the frame period limits the exposure
         F64 ratePeriodUs;    //!< 1 000 000 / FRAME_RATE
-        bool haveWritten;    //!< lastWritten holds a value
-        F64 lastWritten;     //!< exposure last written in the sequence
+        bool haveWritten;    //!< lastWrittenUs holds a value
+        F64 lastWrittenUs;   //!< exposure last written in the sequence
         bool failureRaised;  //!< AeExposureWriteFailed was raised in the sequence
         U32 skipImages;      //!< images left before the next write after a failed one
         U32 writesFailed;    //!< failed exposure writes, since startup

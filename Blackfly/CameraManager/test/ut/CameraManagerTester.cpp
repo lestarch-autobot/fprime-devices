@@ -355,7 +355,9 @@ std::vector<U8> CameraManagerTester::trailerOf(const FrameSpec& spec) {
 
 std::vector<std::vector<U8>> CameraManagerTester::payloadItems(const FrameSpec& spec) const {
     std::vector<std::vector<U8>> items;
-    const std::vector<U8> payload = this->payloadOf(spec);
+    std::vector<U8> payload = this->payloadOf(spec);
+    FW_ASSERT(spec.payloadShortBy <= payload.size());
+    payload.resize(payload.size() - spec.payloadShortBy);
     const StreamFraming::Transfers& transfers = this->component.m_frame.transfers;
     FwSizeType offset = 0;
     for (U32 i = 0; i < (transfers.count + 2); i++) {

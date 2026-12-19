@@ -54,6 +54,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
         bool trailerBlockIdSet = false;
         U16 trailerStatus = 0;
         U64 validPayload = PAYLOAD;
+        U32 payloadShortBy = 0;  //!< payload bytes left off the end of what is sent
         U32 exposureUs = EXPOSURE_US;
         I32 gainRaw = GAIN_RAW;
         std::vector<U8> image;         //!< image bytes; empty: the fill pattern
@@ -199,6 +200,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void PowerWaitCameraAppears();
     void PowerWaitCameraLostWhileIdle();
     void PowerWaitExpires();
+    void PowerWaitClockFails();
     void PowerRefused();
     void PowerWaitStop();
     void PowerWaitThread();

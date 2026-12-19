@@ -379,7 +379,7 @@ transfer travels as one record: an 8-byte header, then the transfer bytes, uncha
 
 ### Scenes, chunk data and exposure lag
 
-- Exposure and gain applied: each image has an applied exposure time and gain. A write of `ExposureTime` or `Gain` acknowledged while acquiring is held with the count of images started since; it becomes the applied value of the second image that starts after the acknowledgement. Before `AcquisitionStart` a write applies to the first image.
+- Exposure and gain applied: each image has an applied exposure time and gain. A write of `ExposureTime` or `Gain` acknowledged while acquiring is held with the count of images started since; it becomes the applied value of the second image that starts after the acknowledgement. Four writes of a feature can wait; a further one takes the place of the newest waiting. Before `AcquisitionStart` a write applies to the first image.
 - The applied values go into the image's chunks (Table 12) and into the scene (Table 13). The `ExposureTime` register reads the value written, rounded as the reference camera rounds it; the chunk holds the applied value.
 - `ExposureTime` limits follow `AdcBitDepth`: 23 to 30 000 010 µs at 12 bits, 16 to 30 000 003 µs at 8 bits; a value outside is refused with the status of Table 3.
 - Scene file: startup argument `--scene-file <path>`. The file holds one scene name on one line of at most 32 characters. It is read when each image starts, with one bounded read; an unknown name, an empty file or no file gives `default`. The scene of an image is in its log line.
@@ -506,6 +506,7 @@ talk to it over its socket.
 | ChunkPayload | With chunk mode on and each combination of the two enables, the payload ends with the Table 12 chunks, `PayloadSize` and the trailer's valid size include them, and the leader type is 0x4001; with chunk mode off none is sent. | REQ-CamSim-047 |
 | ChunkValues | Chunks of successive images hold the applied exposure and gain. | REQ-CamSim-048 |
 | ExposureLag | An `ExposureTime` written between images n and n + 1 is in the chunk and the samples of image n + 2 and not of n + 1; the same for `Gain`; a write before `AcquisitionStart` is in image 0. | REQ-CamSim-049 |
+| ExposureLagBurst | Four, five and seven `ExposureTime` writes between images n and n + 1: images up to n + 1 carry the earlier value, image n + 2 and later the last value written. | REQ-CamSim-049 |
 | SceneValues | `ramp`, each of three `flat_<X>` and `noise` give the Table 13 samples at two exposures and two gains, limited to 4095; `flat_<X>` at exposure X gives 20 + 3673.5 rounded. | REQ-CamSim-050 |
 | SceneFile | The scene follows the file at the next image; no file, an empty file and an unknown name give `default`; a scene in an 8-bit format gives `default`. | REQ-CamSim-051 |
 | ImageLog | Each image has one `IMAGE` line whose hash equals that of the bytes the client received, with exposure, gain and scene; each feature write has one `WRITE` line. With the hash turned off the line holds `-` in its place. | REQ-CamSim-052 |

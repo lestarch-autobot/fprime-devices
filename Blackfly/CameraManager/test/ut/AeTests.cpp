@@ -21,18 +21,8 @@
 
 namespace Blackfly {
 
-namespace {
 
-constexpr F64 TARGET = 3693.5;
-constexpr F64 BLACK = 20.0;
 
-//! New exposure of an ADJUST by the formula of SDD 3.14
-F64 adjusted(F64 exposure, F64 measured, F64 target = TARGET, F64 black = BLACK) {
-    const F64 above = measured - black;
-    return exposure * (target - black) / ((above > 1.0) ? above : 1.0);
-}
-
-}  // namespace
 
 void CameraManagerTester::AeOff() {
     this->startCapture(1);
@@ -221,9 +211,12 @@ void CameraManagerTester::AeAdjust() {
     struct Case {
         U16 measured;
         U32 exposure;
+        F64 expected;  //!< worked by hand: exposure x 3673.5 / max(measured - 20, 1)
     };
-    // Above the band, below it, just outside each edge of it, at black and below black
-    const Case cases[] = {{4000, 5000}, {1000, 1000}, {3508, 3000}, {3879, 7000}, {20, 20}, {5, 23}, {21, 17}, {22, 30}};
+    // Above the band, below it, just outside each edge of it, at black, below black, one and two above black
+    const Case cases[] = {{4000, 5000, 4614.949749}, {1000, 1000, 3748.469388}, {3508, 3000, 3159.547018},
+                          {3879, 7000, 6663.513864}, {20, 20, 73470.0},         {5, 23, 84490.5},
+                          {21, 17, 62449.5},         {22, 30, 55102.5}};
     U32 count = 0;
     for (const Case& c : cases) {
         const ImageInfo info = this->storeFlat(c.measured, c.exposure);
@@ -233,15 +226,9 @@ void CameraManagerTester::AeAdjust() {
         ASSERT_FALSE(info.get_aeLimited()) << c.measured;
         const std::vector<U32> writes = this->exposureWrites();
         ASSERT_EQ(writes.size(), count) << c.measured;
-        const F64 expected = adjusted(static_cast<F64>(c.exposure), static_cast<F64>(c.measured));
-        ASSERT_NEAR(static_cast<F64>(writes.back()), expected, 0.5 + 1e-6) << c.measured;
-        ASSERT_NEAR(LAST_TLM(AeExposureWritten), expected, 1e-6);
+        ASSERT_NEAR(static_cast<F64>(writes.back()), c.expected, 0.5 + 1e-6) << c.measured;
+        ASSERT_NEAR(LAST_TLM(AeExposureWritten), c.expected, 1e-6);
     }
-    // At and below black the divisor is 1
-    ASSERT_DOUBLE_EQ(adjusted(20.0, 20.0), 20.0 * (TARGET - BLACK));
-    ASSERT_DOUBLE_EQ(adjusted(23.0, 5.0), 23.0 * (TARGET - BLACK));
-    ASSERT_DOUBLE_EQ(adjusted(17.0, 21.0), 17.0 * (TARGET - BLACK));
-    ASSERT_DOUBLE_EQ(adjusted(30.0, 22.0), 30.0 * (TARGET - BLACK) / 2.0);
 }
 
 void CameraManagerTester::AeInBand() {
@@ -305,7 +292,7 @@ void CameraManagerTester::AeLimits() {
     this->startCapture(2);
     info = this->storeFlat(100, 50000);
     ASSERT_FALSE(info.get_aeLimited());
-    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), adjusted(50000.0, 100.0), 0.51);
+    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), 2295937.5 /* 50000 x 3673.5 / 80 */, 0.51);
     info = this->storeFlat(21, 20000000);
     ASSERT_TRUE(info.get_aeLimited());
     ASSERT_EQ(this->exposureWrites().back(), 30000003u);
@@ -574,18 +561,18 @@ void CameraManagerTester::AeParameterDuringCapture() {
     this->softwareAe(true);
     this->startCapture(1);
     ImageInfo info = this->storeFlat(1000, 1000);
-    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), adjusted(1000.0, 1000.0), 0.51);
+    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), 3748.469388 /* 1000 x 3673.5 / 980 */, 0.51);
     // Another target: the calculation of the next frame uses it
     SET_PRM(AE_TARGET, 2000.0f);
     info = this->storeFlat(1000, 1000);
     ASSERT_EQ(info.get_aeAction(), AeAction::ADJUST);
     ASSERT_EQ(this->exposureWrites().size(), 2u);
-    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), adjusted(1000.0, 1000.0, 2000.0), 0.51);
+    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), 2020.408163 /* 1000 x 1980 / 980 */, 0.51);
     ASSERT_FLOAT_EQ(LAST_TLM(AeTarget), 2000.0f);
     // Black as well, recorded in the metadata of that frame
     SET_PRM(AE_BLACK, 100.0f);
     info = this->storeFlat(1000, 3000);
-    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), adjusted(3000.0, 1000.0, 2000.0, 100.0), 0.51);
+    ASSERT_NEAR(static_cast<F64>(this->exposureWrites().back()), 6333.333333 /* 3000 x 1900 / 900 */, 0.51);
     ASSERT_FLOAT_EQ(info.get_aeBlack(), 100.0f);
     // EXPOSURE_TIME is a camera parameter: not written before the next capture start
     this->paramSet_EXPOSURE_TIME(77777.0, Fw::ParamValid::VALID);
@@ -661,6 +648,13 @@ void CameraManagerTester::AeWriteFails() {
     ASSERT_EQ(this->eventHistory_AeExposureWriteFailed->at(1).status, ControlStatus::TIMEOUT);
     ASSERT_EQ(LAST_TLM(AeWritesFailed), 4u);
     this->camera.clearAnswers();
+    // Sequence 2 ended on a failed write: the frames to pass over do not carry into sequence 3
+    this->requestStop();
+    this->startCapture(3);
+    ASSERT_EQ(this->exposureWrites().size(), 0u);
+    ASSERT_EQ(this->storeFlat(4095, 8000).get_aeAction(), AeAction::DESATURATE);
+    ASSERT_EQ(this->exposureWrites().size(), 1u);
+    ASSERT_EQ(this->exposureWrites().back(), 800u);
 }
 
 void CameraManagerTester::AeWriteWaitBounded() {
@@ -734,8 +728,8 @@ void CameraManagerTester::AeParameterLoad() {
         other.paramSet_AE_BLACK(5.0f, Fw::ParamValid::VALID);
         other.component.loadParameters();
         ASSERT_EQ(other.eventHistory_SlotParameterIgnored->size(), 0u);
-        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMin, 200000.0);
-        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMax, 300000.0);
+        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMinUs, 200000.0);
+        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMaxUs, 300000.0);
         ASSERT_FLOAT_EQ(other.component.m_slotPrm.target, 10.0f);
         ASSERT_FLOAT_EQ(other.component.m_slotPrm.black, 5.0f);
         ASSERT_DOUBLE_EQ(other.tlmHistory_AeExposureMin->at(other.tlmHistory_AeExposureMin->size() - 1).arg, 200000.0);
@@ -745,7 +739,7 @@ void CameraManagerTester::AeParameterLoad() {
         other.startCapture(1);
         (void)other.storeFlat(11, 250000);
         ASSERT_FALSE(other.lastInfo().get_aeLimited());
-        ASSERT_NEAR(static_cast<F64>(other.exposureWrites().back()), adjusted(250000.0, 11.0, 10.0, 5.0), 0.51);
+        ASSERT_NEAR(static_cast<F64>(other.exposureWrites().back()), 208333.333333 /* 250000 x 5 / 6 */, 0.51);
     }
     {
         // Pairs out of range together: the defaults stay, one event for each value
@@ -765,8 +759,8 @@ void CameraManagerTester::AeParameterLoad() {
             seen[3] = seen[3] || (parameter == SlotParameter::AE_BLACK);
         }
         ASSERT_TRUE(seen[0] && seen[1] && seen[2] && seen[3]);
-        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMin, 0.0);
-        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMax, 100000.0);
+        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMinUs, 0.0);
+        ASSERT_DOUBLE_EQ(other.component.m_slotPrm.exposureMaxUs, 100000.0);
         ASSERT_FLOAT_EQ(other.component.m_slotPrm.target, 3693.5f);
         ASSERT_FLOAT_EQ(other.component.m_slotPrm.black, 20.0f);
         // A tick does not raise them again
@@ -853,7 +847,7 @@ void CameraManagerTester::AeConvergence() {
     // Scene: sample = black + k x exposure, limited to 4095; the camera applies a write two images later
     const F64 black = 20.0;
     const F64 right = 5000.0;                    // exposure that gives the target
-    const F64 k = (TARGET - black) / right;
+    const F64 k = (3693.5 - black) / right;
     const F64 starts[] = {right * 8.0, right / 8.0};
     U32 sequence = 1;
     for (const F64 start : starts) {
@@ -874,7 +868,7 @@ void CameraManagerTester::AeConvergence() {
             const ImageInfo info = other.storeFlat(value, exposure);
             held.push_back(other.camera.getRegister(exposureAddress));
             ASSERT_EQ(info.get_measuredValue(), value);
-            const bool inBand = std::fabs(static_cast<F64>(value) - TARGET) <= (0.05 * TARGET);
+            const bool inBand = std::fabs(static_cast<F64>(value) - 3693.5) <= 184.675;
             if (image >= 9) {
                 ASSERT_TRUE(inBand) << "image " << image << " value " << value;
                 ASSERT_EQ(info.get_aeAction(), AeAction::IN_BAND);
@@ -883,7 +877,7 @@ void CameraManagerTester::AeConvergence() {
             const bool carriesWritten =
                 std::find(everWritten.begin(), everWritten.end(), exposure) != everWritten.end();
             if (carriesWritten) {
-                ASSERT_LE(static_cast<F64>(value), TARGET * 1.05) << "image " << image;
+                ASSERT_LE(static_cast<F64>(value), 3878.175) << "image " << image;
             }
             everWritten = other.exposureWrites();
         }

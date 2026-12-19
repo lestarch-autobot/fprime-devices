@@ -150,7 +150,19 @@ struct SimProcess {
         if (this->pid > 0) {
             (void)::kill(this->pid, SIGTERM);
             int status = 0;
-            (void)::waitpid(this->pid, &status, 0);
+            bool ended = false;
+            // A simulator that does not end on SIGTERM within 5 s is killed and fails the test
+            for (U32 i = 0; (i < 5000) && (not ended); i++) {
+                ended = ::waitpid(this->pid, &status, WNOHANG) == this->pid;
+                if (not ended) {
+                    ::usleep(1000);
+                }
+            }
+            if (not ended) {
+                (void)::kill(this->pid, SIGKILL);
+                (void)::waitpid(this->pid, &status, 0);
+            }
+            EXPECT_TRUE(ended) << "simulator of slot " << this->slot << " did not end on SIGTERM";
             this->pid = -1;
         }
     }
@@ -550,13 +562,15 @@ struct SimRig {
         EXPECT_TRUE(continuous(rig.blockIds));
     }
 
-    //! Manifest entries of the products of this rig that the frame log still holds
+    //! Manifest entries of the products of this rig. Every product has its frame file: the frame log count of each
+    //! test covers its run, so a product with no file is a failure, not a product left out
     U32 manifest(std::ostream& out, bool& first) const {
         U32 written = 0;
         for (const StoredProduct& one : this->products) {
             const std::string frame = this->sim.frameFile(one.info.get_blockId());
             struct stat status;
             if (::stat(frame.c_str(), &status) != 0) {
+                ADD_FAILURE() << "no frame file " << frame << " for the product " << one.rawFile;
                 continue;
             }
             out << (first ? "" : ",\n") << "  {\"raw\": \"" << one.rawFile << "\", \"rawz\": \"" << one.compressedFile
@@ -593,7 +607,14 @@ U32 judgeOnGround(const std::vector<SimRig*>& rigs, const std::string& directory
     const int status = groundCheck(path, summary);
     EXPECT_EQ(status, 0) << "ground check of " << path;
     (void)std::printf("MEASURE %s %s\n", name, summary.c_str());
-    const std::string expected = "GROUND_CHECK products " + std::to_string(entries) + " failed 0 ";
+    // Every product stored was judged, each in both forms
+    U32 stored = 0;
+    for (const SimRig* rig : rigs) {
+        stored += static_cast<U32>(rig->products.size());
+    }
+    EXPECT_EQ(entries, stored);
+    const std::string expected = "GROUND_CHECK products " + std::to_string(stored) + " failed 0 compressed_forms " +
+                                 std::to_string(stored) + " ";
     EXPECT_EQ(summary.find(expected), 0u) << summary;
     return entries;
 }
@@ -664,7 +685,7 @@ void CameraManagerTester::SimRawGround() {
         }
         sequence++;
     }
-    EXPECT_GE(judged, FW_NUM_ARRAY_ELEMENTS(cases) * images);
+    EXPECT_EQ(judged, FW_NUM_ARRAY_ELEMENTS(cases) * images);
 }
 
 // ----------------------------------------------------------------------
@@ -707,7 +728,7 @@ void CameraManagerTester::SimFullSizeGround() {
     if (::testing::Test::HasFatalFailure()) {
         return;
     }
-    EXPECT_GE(judgeOnGround({&rig}, store.dir, "full_size"), 6u);
+    EXPECT_EQ(judgeOnGround({&rig}, store.dir, "full_size"), 6u);
 }
 
 // ----------------------------------------------------------------------
@@ -770,7 +791,7 @@ void CameraManagerTester::SimAutoExposure() {
             return;
         }
         // The exposure time and gain of each product are those the simulator applied to that image (its log line)
-        EXPECT_GE(judgeOnGround({&rig}, store.dir, "auto_exposure"), images);
+        EXPECT_EQ(judgeOnGround({&rig}, store.dir, "auto_exposure"), images);
         sequence++;
     }
 }
@@ -1057,7 +1078,8 @@ void CameraManagerTester::SimTwelveSlots() {
     }
     EXPECT_EQ(store.buffersOut, 0u);
     (void)std::printf("MEASURE SimTwelveSlots products %u lost_slot_products %u\n", total, all[lost]->stored());
-    EXPECT_GE(judgeOnGround(all, store.dir, "twelve_slots"), 11u * 25u);
+    EXPECT_EQ(judgeOnGround(all, store.dir, "twelve_slots"), total);
+    EXPECT_GE(total, 11u * 25u);
 }
 
 // ----------------------------------------------------------------------

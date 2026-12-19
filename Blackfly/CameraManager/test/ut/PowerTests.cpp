@@ -295,6 +295,48 @@ void CameraManagerTester::PowerWaitExpires() {
     ASSERT_EQ(this->powerHigh, 1u);
 }
 
+void CameraManagerTester::PowerWaitClockFails() {
+    const U32 tickMs = 100;
+    CameraManagerTester other(false);
+    other.configureAt(tickMs);
+    other.paramSet_AUTO_POWER(Fw::On::ON, Fw::ParamValid::VALID);
+    other.paramSet_POWER_ON_WAIT(60, Fw::ParamValid::VALID);
+    other.component.loadParameters();
+    setAway(other.camera, Away::OPEN_FAILS, true);
+    other.requestStart(1);
+    ASSERT_EQ(other.eventHistory_CameraPowerWait->size(), 1u);
+    ASSERT_NE(other.state(), SlotState::FAULTED);
+    // The request time two hours back: the difference to now is more microseconds than its U32 holds, so the
+    // clock difference fails
+    U8 bytes[Os::RawTime::SERIALIZED_SIZE] = {};
+    Fw::ExternalSerializeBuffer buffer(bytes, sizeof bytes);
+    ASSERT_EQ(other.component.m_requestTime.serializeTo(buffer), Fw::FW_SERIALIZE_OK);
+    U32 seconds = 0;
+    U32 nanoseconds = 0;
+    ASSERT_EQ(buffer.deserializeTo(seconds), Fw::FW_SERIALIZE_OK);
+    ASSERT_EQ(buffer.deserializeTo(nanoseconds), Fw::FW_SERIALIZE_OK);
+    ASSERT_GT(seconds, 7200u);
+    buffer.resetSer();
+    ASSERT_EQ(buffer.serializeFrom(seconds - 7200u), Fw::FW_SERIALIZE_OK);
+    ASSERT_EQ(buffer.serializeFrom(nanoseconds), Fw::FW_SERIALIZE_OK);
+    ASSERT_EQ(other.component.m_requestTime.deserializeFrom(buffer), Fw::FW_SERIALIZE_OK);
+    U32 elapsedUs = 0;
+    Os::RawTime now;
+    ASSERT_EQ(now.now(), Os::RawTime::OP_OK);
+    ASSERT_NE(now.getDiffUsec(other.component.m_requestTime, elapsedUs), Os::RawTime::OP_OK);
+    // The wait counts as passed: the fault within a second, not after the 60 s
+    const Clock::time_point begin = Clock::now();
+    ASSERT_TRUE(other.tickUntil([&other]() { return other.state() == SlotState::FAULTED; }, 3000, tickMs));
+    ASSERT_LT(msSince(begin), 5000);
+    ASSERT_EQ(other.eventHistory_CameraOpenFailed->size(), 1u);
+    other.expectFaulted();
+    const FwSizeType tries = other.camera.openTimes().size();
+    other.tick(10);
+    std::this_thread::sleep_for(std::chrono::milliseconds(600));
+    other.tick(2);
+    ASSERT_EQ(other.camera.openTimes().size(), tries);
+}
+
 void CameraManagerTester::PowerRefused() {
     const Drv::GpioStatus::T statuses[] = {Drv::GpioStatus::INVALID_MODE, Drv::GpioStatus::NOT_OPENED,
                                            Drv::GpioStatus::UNKNOWN_ERROR};
@@ -624,7 +666,7 @@ void CameraManagerTester::PowerParameterChannels() {
         other.paramSet_AUTO_POWER(Fw::On::ON, Fw::ParamValid::VALID);
         other.component.loadParameters();
         ASSERT_EQ(other.eventHistory_SlotParameterIgnored->size(), 1u);
-        ASSERT_EQ(other.component.m_slotPrm.powerOnWait, 10u);
+        ASSERT_EQ(other.component.m_slotPrm.powerOnWaitS, 10u);
         ASSERT_EQ(other.tlmHistory_PowerOnWait->at(other.tlmHistory_PowerOnWait->size() - 1).arg, 10u);
         ASSERT_EQ(other.tlmHistory_AutoPower->at(other.tlmHistory_AutoPower->size() - 1).arg, Fw::On::ON);
     }

@@ -3,6 +3,7 @@
 // \brief  Random requests, frames and faults against the invariants of the capture
 // ======================================================================
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 
 #include "CameraManagerTester.hpp"
@@ -13,7 +14,90 @@ namespace Blackfly {
 
 void CameraManagerTester::RandomCapture() {
     static constexpr U32 STEPS = 1000;
-    enum Step : U32 { START, STOP, GOOD_FRAME, BAD_FRAME, TICK, STREAM_FAULT, START_FAULT, STEP_COUNT };
+    enum Step : U32 {
+        START,
+        STOP,
+        GOOD_FRAME,
+        BAD_FRAME,
+        TICK,
+        STREAM_FAULT,
+        AE_FRAME,
+        AE_WRITE_FAILS,
+        START_FAULT,
+        STEP_COUNT
+    };
+    // Software auto-exposure is on for every capture. The model of SDD 3.14 at the default parameters (target
+    // 3693.5, band 0.05, clip 4095, divisor 10, black 20, upper limit 100000 us), written here apart from the
+    // component: it is run for every product, with the measured value and the exposure of the product
+    this->softwareAe(true);
+    struct AeModel {
+        bool haveWritten = false;
+        F64 lastWritten = 0.0;
+        U32 skip = 0;
+        U32 actions[4] = {};  // ADJUST, DESATURATE, IN_BAND, writes
+        U32 failures = 0;
+        U32 passedOver = 0;
+    } ae;
+    bool refuseWrite = false;  // the exposure write of this step is refused
+    U32 writesInSequence = 0;
+    // \return true when the image gives an exposure write, of `next`
+    const auto aeModel = [&ae, &refuseWrite](F64 exposure, U16 measured, AeAction::T& action, bool& limited,
+                                             F64& next) {
+        bool haveNext = true;
+        limited = false;
+        next = exposure;
+        if (measured >= 4095) {
+            action = AeAction::DESATURATE;
+            next = exposure / 10.0;
+            ae.actions[1]++;
+        } else if ((measured < 3509) || (measured > 3878)) {
+            action = AeAction::ADJUST;
+            const F64 above = (measured > 21) ? (static_cast<F64>(measured) - 20.0) : 1.0;
+            next = (exposure * 3673.5) / above;
+            ae.actions[0]++;
+        } else {
+            action = AeAction::IN_BAND;
+            haveNext = false;
+            ae.actions[2]++;
+        }
+        const bool waiting = ae.skip > 0;
+        ae.skip -= waiting ? 1 : 0;
+        if (next > 100000.0) {
+            next = 100000.0;
+            limited = true;
+        }
+        const bool differs = haveNext && (std::fabs(next - exposure) > 0.5) &&
+                             ((not ae.haveWritten) || (std::fabs(next - ae.lastWritten) > 0.5));
+        ae.passedOver += (differs && waiting) ? 1 : 0;
+        const bool written = differs && (not waiting);
+        if (written && refuseWrite) {
+            ae.skip = 10;
+            ae.failures++;
+        } else if (written) {
+            ae.haveWritten = true;
+            ae.lastWritten = next;
+            ae.actions[3]++;
+        } else {
+            // no write
+        }
+        return written;
+    };
+    // The product just sent against the model
+    const auto checkAe = [this, &aeModel, &writesInSequence](U32 step) {
+        const ImageInfo info = this->lastInfo();
+        AeAction::T action = AeAction::OFF;
+        bool limited = false;
+        F64 next = 0.0;
+        const bool written = aeModel(info.get_exposureTime(), info.get_measuredValue(), action, limited, next);
+        ASSERT_EQ(info.get_aeAction(), action) << "step " << step;
+        ASSERT_EQ(info.get_aeLimited(), limited) << "step " << step;
+        writesInSequence += written ? 1 : 0;
+        const std::vector<U32> writes = this->exposureWrites();
+        ASSERT_EQ(writes.size(), writesInSequence) << "step " << step;
+        if (written) {
+            ASSERT_NEAR(static_cast<F64>(writes.back()), next, 0.51) << "step " << step;
+        }
+    };
     SlotState::T expected = SlotState::IDLE;  // model of the diagram of SDD 3.4
     U32 sequence = 0;                         // sequence of the capture running
     U32 nextSequence = 1;
@@ -55,6 +139,10 @@ void CameraManagerTester::RandomCapture() {
                     storedInSequence = 0;
                     blockId = 0;
                     ticksSinceFrame = 0;
+                    // A sequence starts with no exposure written and no frames to pass over
+                    ae.haveWritten = false;
+                    ae.skip = 0;
+                    writesInSequence = 0;
                 }
                 nextSequence++;
                 break;
@@ -80,6 +168,43 @@ void CameraManagerTester::RandomCapture() {
                               static_cast<U8>(step));
                     storedInSequence++;
                     ticksSinceFrame = 0;
+                    checkAe(step);
+                    if (::testing::Test::HasFatalFailure()) {
+                        return;
+                    }
+                }
+                break;
+            case AE_FRAME:
+            case AE_WRITE_FAILS:
+                if (expected == SlotState::CAPTURING) {
+                    // A flat image: saturated, in the band, or anywhere else, at an exposure time of its own
+                    static const U16 levels[] = {4095, 3509, 3700, 3878, 3508, 3879, 21, 5, 2000, 400};
+                    const U16 level = (choice == AE_WRITE_FAILS)
+                                          ? static_cast<U16>(4095)
+                                          : levels[STest::Pick::startLength(0, FW_NUM_ARRAY_ELEMENTS(levels))];
+                    const U32 exposureUs = STest::Pick::lowerUpper(2000, 90000);
+                    FrameSpec frame = this->flatFrame(level, exposureUs);
+                    frame.blockId = blockId;
+                    blockId++;
+                    ScriptedTransport::Answer refuse;
+                    refuse.gencpStatus = 0x8006;
+                    refuseWrite = (choice == AE_WRITE_FAILS);
+                    if (refuseWrite) {
+                        this->camera.answer(this->address("ExposureTime"), refuse);
+                    }
+                    this->storeFrame(frame);
+                    this->camera.clearAnswers();
+                    ASSERT_EQ(this->productSendHistory->size(), productsBefore + 1) << "step " << step;
+                    ASSERT_EQ(this->lastInfo().get_measuredValue(), level) << "step " << step;
+                    ASSERT_DOUBLE_EQ(this->lastInfo().get_exposureTime(), static_cast<F64>(exposureUs));
+                    ASSERT_EQ(this->lastInfo().get_imageIndex(), storedInSequence) << "step " << step;
+                    storedInSequence++;
+                    ticksSinceFrame = 0;
+                    checkAe(step);
+                    refuseWrite = false;
+                    if (::testing::Test::HasFatalFailure()) {
+                        return;
+                    }
                 }
                 break;
             case BAD_FRAME:
@@ -87,9 +212,13 @@ void CameraManagerTester::RandomCapture() {
                     FrameSpec frame;
                     frame.blockId = blockId;
                     blockId++;
-                    switch (STest::Pick::startLength(0, 3)) {
+                    switch (STest::Pick::startLength(0, 4)) {
                         case 0:
                             frame.width = WIDTH + 2;
+                            break;
+                        case 3:
+                            // Chunk bytes that hold no chunk
+                            frame.chunks = std::vector<U8>(CHUNKS, 0xFF);
                             break;
                         case 1:
                             frame.trailerStatus = 0xA001;
@@ -146,7 +275,7 @@ void CameraManagerTester::RandomCapture() {
         ASSERT_EQ(this->state(), expected) << "step " << step << " choice " << choice;
         // Outside a capture nothing is stored
         if (expected != SlotState::CAPTURING) {
-            ASSERT_TRUE((choice == GOOD_FRAME) || (this->productSendHistory->size() == productsBefore))
+            ASSERT_EQ(this->productSendHistory->size(), productsBefore)
                 << "step " << step;
         }
         // At most one request is unanswered and at most one buffer is held
@@ -159,6 +288,15 @@ void CameraManagerTester::RandomCapture() {
         ASSERT_EQ(this->fromPortHistory_imageStoredOut->size(), this->productSendHistory->size()) << "step " << step;
         ASSERT_EQ(this->noticeBeforeProduct, this->productSendHistory->size()) << "step " << step;
     }
+    // The model saw each action, a write, a refused write and an image passed over after one
+    (void)std::printf("MEASURE RandomCapture time seed %u adjust %u desaturate %u in_band %u writes %u refused %u "
+                      "passed_over %u\n",
+                      timeSeed, ae.actions[0], ae.actions[1], ae.actions[2], ae.actions[3], ae.failures,
+                      ae.passedOver);
+    for (U32 i = 0; i < FW_NUM_ARRAY_ELEMENTS(ae.actions); i++) {
+        ASSERT_GT(ae.actions[i], 0u) << i;
+    }
+    ASSERT_GT(ae.failures, 0u);
     // Every step kind ran
     for (U32 i = 0; i < STEP_COUNT; i++) {
         ASSERT_GT(counts[i], 0u) << i;

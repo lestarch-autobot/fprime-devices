@@ -396,6 +396,8 @@ void CameraManagerTester::ImageProduct() {
         Fw::DpContainer container;
         container.setBuffer(product);
         ASSERT_EQ(container.deserializeHeader(), Fw::FW_SERIALIZE_OK);
+        // Priority 10 (SDD Data Products)
+        ASSERT_EQ(container.getPriority(), 10u);
         const FwSizeType dataSize = container.getDataSize();
         ASSERT_EQ(dataSize, CameraManager::SIZE_OF_Info_RECORD + CameraManager::SIZE_OF_Pixels_RECORD(IMAGE));
         Fw::ExternalSerializeBuffer records(&product.getData()[Fw::DpContainer::DATA_OFFSET], dataSize);
@@ -539,6 +541,8 @@ void CameraManagerTester::DiscardWrongSize() {
          }},
         {DiscardReason::TRAILER_STATUS, 0xA001, 0, [](FrameSpec& f) { f.trailerStatus = 0xA001; }},
         {DiscardReason::PAYLOAD_SIZE, PAYLOAD - 5, PAYLOAD, [](FrameSpec& f) { f.validPayload = PAYLOAD - 5; }},
+        // One byte fewer read than the trailer states: the trailer alone does not make the frame whole
+        {DiscardReason::PAYLOAD_SIZE, PAYLOAD - 1, PAYLOAD, [](FrameSpec& f) { f.payloadShortBy = 1; }},
     };
     U32 index = 0;
     for (const Case& test : cases) {
