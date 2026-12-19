@@ -137,7 +137,11 @@ class CameraManager final : public CameraManagerComponentBase {
                                                 bool discard,
                                                 const Blackfly::DiscardReason& reason,
                                                 U32 got,
-                                                U32 expected) override;
+                                                U32 expected,
+                                                F64 exposureTime,
+                                                F64 gain,
+                                                bool measured,
+                                                U16 measuredValue) override;
     void framesDropped_internalInterfaceHandler(U32 count) override;
 
     //! Report the frames the reader dropped since the last report

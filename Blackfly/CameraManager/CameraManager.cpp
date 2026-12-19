@@ -499,7 +499,11 @@ void CameraManager::frameReceived_internalInterfaceHandler(U32 sequence,
                                                            bool discard,
                                                            const Blackfly::DiscardReason& reason,
                                                            U32 got,
-                                                           U32 expected) {
+                                                           U32 expected,
+                                                           F64 exposureTime,
+                                                           F64 gain,
+                                                           bool measured,
+                                                           U16 measuredValue) {
     if ((this->m_state != SlotState::CAPTURING) || (sequence != this->m_sequence) || (not this->m_haveBuffer)) {
         // A frame of a capture that ended: its buffer was returned when the capture ended
         return;
@@ -518,7 +522,8 @@ void CameraManager::frameReceived_internalInterfaceHandler(U32 sequence,
                          Fw::TimeValue(captureTime.getTimeBase(), captureTime.getContext(), captureTime.getSeconds(),
                                        captureTime.getUSeconds()),
                          leader.width, leader.height, leader.offsetX, leader.offsetY, this->m_frame.pixelFormat,
-                         leader.pixelFormat, blockId, cameraTimestamp);
+                         leader.pixelFormat, blockId, cameraTimestamp, exposureTime, gain, AeAction::OFF, false,
+                         measured ? measuredValue : 0, 0.0, 0.0f);
     DpContainer container(this->getIdBase() + ContainerId::Image, this->m_buffer, this->getIdBase());
     container.setPriority(ContainerPriority::Image);
     const Fw::SerializeStatus infoStatus = container.serializeRecord_Info(info);
@@ -1562,7 +1567,7 @@ bool CameraManager::readFrame(U32 sequence, const StreamFraming::Leader& leader)
     this->m_reader.doneLeader = leader;
     this->m_readerLock.unLock();
     this->frameReceived_internalInterfaceInvoke(sequence, leader.blockId, leader.timestamp, captureTime, discard,
-                                                reason, got, expected);
+                                                reason, got, expected, 0.0, 0.0, false, 0);
     return true;
 }
 

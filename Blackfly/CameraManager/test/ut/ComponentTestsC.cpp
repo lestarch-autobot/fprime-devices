@@ -206,7 +206,7 @@ void CameraManagerTester::StaleFrame() {
     this->startCapture(2);
     ASSERT_TRUE(this->pump([this]() { return this->component.m_reader.armed; }));
     // A frame message of sequence 1 that waited in the queue
-    this->component.frameReceived_internalInterfaceInvoke(1, 9, 0, Fw::Time(), false, DiscardReason::LEADER_SIZE, 0, 0);
+    this->component.frameReceived_internalInterfaceInvoke(1, 9, 0, Fw::Time(), false, DiscardReason::LEADER_SIZE, 0, 0, 0.0, 0.0, false, 0);
     this->dispatchAll();
     ASSERT_EQ(this->productSendHistory->size(), 0u);
     ASSERT_from_imageStoredOut_SIZE(0);
