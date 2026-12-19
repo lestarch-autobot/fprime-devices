@@ -306,7 +306,7 @@ void CameraManagerTester::PowerWaitClockFails() {
     other.requestStart(1);
     ASSERT_EQ(other.eventHistory_CameraPowerWait->size(), 1u);
     ASSERT_NE(other.state(), SlotState::FAULTED);
-    // The request time two hours back: the difference to now is more microseconds than its U32 holds, so the
+    // The request time two hours on: the difference to now is more microseconds than its U32 holds, so the
     // clock difference fails
     U8 bytes[Os::RawTime::SERIALIZED_SIZE] = {};
     Fw::ExternalSerializeBuffer buffer(bytes, sizeof bytes);
@@ -315,9 +315,8 @@ void CameraManagerTester::PowerWaitClockFails() {
     U32 nanoseconds = 0;
     ASSERT_EQ(buffer.deserializeTo(seconds), Fw::FW_SERIALIZE_OK);
     ASSERT_EQ(buffer.deserializeTo(nanoseconds), Fw::FW_SERIALIZE_OK);
-    ASSERT_GT(seconds, 7200u);
     buffer.resetSer();
-    ASSERT_EQ(buffer.serializeFrom(seconds - 7200u), Fw::FW_SERIALIZE_OK);
+    ASSERT_EQ(buffer.serializeFrom(seconds + 7200u), Fw::FW_SERIALIZE_OK);
     ASSERT_EQ(buffer.serializeFrom(nanoseconds), Fw::FW_SERIALIZE_OK);
     ASSERT_EQ(other.component.m_requestTime.deserializeFrom(buffer), Fw::FW_SERIALIZE_OK);
     U32 elapsedUs = 0;

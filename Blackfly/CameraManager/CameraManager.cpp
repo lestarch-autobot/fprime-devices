@@ -67,6 +67,12 @@ static constexpr U32 PFNC_BAYER_RG12P = 0x010C0059u;
 static constexpr U32 PFNC_BAYER_RG16 = 0x0110002Fu;
 // Largest read-back width or height taken at a capture start
 static constexpr U32 IMAGE_SIDE_MAX = 65535;
+// Clock of every wait: one a change of the system time does not move, where the platform names one
+#if defined(TGT_OS_TYPE_LINUX) || defined(TGT_OS_TYPE_DARWIN)
+static constexpr Os::RawTimeSource WAIT_CLOCK = Os::RAWTIME_MONOTONIC;
+#else
+static constexpr Os::RawTimeSource WAIT_CLOCK = Os::RAWTIME_DEFAULT;
+#endif
 static constexpr U32 SAMPLE_VALUES = 4096;
 static constexpr U32 SAMPLE_MAX = 4095;
 
@@ -164,6 +170,8 @@ CameraManager::CameraManager(const char* const compName)
       m_maxPayloadBytes(0),
       m_transport(nullptr),
       m_socketHold(nullptr),
+      m_requestTime(WAIT_CLOCK),
+      m_tryTime(WAIT_CLOCK),
       m_socketHoldSize(0),
       m_state(SlotState::IDLE),
       m_sequence(0),
@@ -327,14 +335,14 @@ void CameraManager::stopReader() {
         bool inCall = this->m_reader.call != ReaderCall::NONE;
         this->m_readerLock.unLock();
         // A reader inside a handed call has the transport: the call is given STOP_MAX_MS by the clock to end
-        Os::RawTime begin;
+        Os::RawTime begin(WAIT_CLOCK);
         bool clock = begin.now() == Os::RawTime::OP_OK;
         for (U32 pass = 0; (pass <= Cfg::STOP_MAX_MS) && inCall && clock; pass++) {
             (void)Os::Task::delay(Fw::TimeInterval(0, 1000));
             this->m_readerLock.lock();
             inCall = this->m_reader.call != ReaderCall::NONE;
             this->m_readerLock.unLock();
-            Os::RawTime now;
+            Os::RawTime now(WAIT_CLOCK);
             U32 elapsedUs = 0;
             clock = (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(begin, elapsedUs) == Os::RawTime::OP_OK) &&
                     (elapsedUs < (Cfg::STOP_MAX_MS * 1000u));
@@ -397,14 +405,14 @@ void CameraManager::writeChannels() {
 
 bool CameraManager::waitParked() {
     bool parked = false;
-    Os::RawTime begin;
+    Os::RawTime begin(WAIT_CLOCK);
     bool clock = begin.now() == Os::RawTime::OP_OK;
     for (U32 pass = 0; (pass <= Cfg::READER_PARK_MS) && (not parked); pass++) {
         this->m_readerLock.lock();
         parked = not this->m_reader.release;
         this->m_readerLock.unLock();
         // The wait is counted in time, not in sleeps: a sleep of 1 ms takes longer
-        Os::RawTime now;
+        Os::RawTime now(WAIT_CLOCK);
         U32 elapsedUs = 0;
         clock = clock && (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(begin, elapsedUs) == Os::RawTime::OP_OK);
         if (parked || (not clock) || (elapsedUs >= (Cfg::READER_PARK_MS * 1000u))) {
@@ -734,7 +742,7 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
     this->m_start.sliceEnd = false;
     // A slice ends on the acknowledgement waits it counted or on the time it took, whichever comes first:
     // the time includes control writes, which the waits do not
-    Os::RawTime begin;
+    Os::RawTime begin(WAIT_CLOCK);
     const bool clock = begin.now() == Os::RawTime::OP_OK;
     U32 elapsedUs = 0;
     for (U32 op = 0;
@@ -742,7 +750,7 @@ void CameraManager::startStep_internalInterfaceHandler(U32 sequence) {
          ((this->m_start.waitedMs - before) < Cfg::START_SLICE_MS) && (elapsedUs < (Cfg::START_SLICE_MS * 1000u));
          op++) {
         this->advance();
-        Os::RawTime now;
+        Os::RawTime now(WAIT_CLOCK);
         if ((not clock) || (now.now() != Os::RawTime::OP_OK) ||
             (now.getDiffUsec(begin, elapsedUs) != Os::RawTime::OP_OK)) {
             // No clock: one operation to a slice
@@ -1688,10 +1696,9 @@ TransportStatus CameraManager::readPayloadToBuffer(U8* pixels, U32& length) {
                 (void)std::memcpy(&pixels[length], this->m_scratch, imagePart);
             }
             const U32 chunkOffset = (length + imagePart) - imageBytes;
-            const U32 chunkPart =
-                (((length + imagePart) >= imageBytes) && (chunkOffset < chunkBytes))
-                    ? FW_MIN(got - imagePart, chunkBytes - chunkOffset)
-                    : 0;
+            const U32 chunkPart = (((length + imagePart) >= imageBytes) && (chunkOffset < chunkBytes))
+                                      ? FW_MIN(got - imagePart, chunkBytes - chunkOffset)
+                                      : 0;
             if (chunkPart > 0) {
                 FW_ASSERT((chunkOffset + chunkPart) <= sizeof this->m_chunks, static_cast<FwAssertArgType>(chunkOffset),
                           static_cast<FwAssertArgType>(chunkPart));
@@ -1968,10 +1975,14 @@ bool CameraManager::stepFixedRows() {
     const U32 gainChunk = entryValue(*this->m_chunkSelector, "Gain");
     const FixedOp lutOps[] = {{this->m_lutEnable, true, 0}, {this->m_lutEnable, false, 0}};
     const FixedOp chunkOps[] = {
-        {this->m_chunkModeActive, true, 0},         {this->m_chunkModeActive, false, 1},
-        {this->m_chunkSelector, true, 0},           {this->m_chunkSelector, false, exposureChunk},
-        {this->m_chunkEnable, true, 0},             {this->m_chunkEnable, false, 1},
-        {this->m_chunkSelector, false, gainChunk},  {this->m_chunkEnable, true, 0},
+        {this->m_chunkModeActive, true, 0},
+        {this->m_chunkModeActive, false, 1},
+        {this->m_chunkSelector, true, 0},
+        {this->m_chunkSelector, false, exposureChunk},
+        {this->m_chunkEnable, true, 0},
+        {this->m_chunkEnable, false, 1},
+        {this->m_chunkSelector, false, gainChunk},
+        {this->m_chunkEnable, true, 0},
         {this->m_chunkEnable, false, 1},
     };
     const FixedOp* ops = nullptr;
@@ -2081,7 +2092,7 @@ void CameraManager::checkStart() {
 }
 
 bool CameraManager::elapsedMs(const Os::RawTime& since, U32& elapsed) {
-    Os::RawTime now;
+    Os::RawTime now(WAIT_CLOCK);
     U32 elapsedUs = 0;
     const bool ok = (now.now() == Os::RawTime::OP_OK) && (now.getDiffUsec(since, elapsedUs) == Os::RawTime::OP_OK);
     elapsed = elapsedUs / 1000u;
@@ -2095,7 +2106,8 @@ bool CameraManager::powerRetry(bool atOpen, ControlStatus::T status) {
     this->m_start.failOpen = atOpen;
     this->m_start.failOpenStatus = status;
     U32 elapsed = 0;
-    const bool passed = (not elapsedMs(this->m_requestTime, elapsed)) || (elapsed >= (this->m_start.powerWaitS * 1000u));
+    const bool passed =
+        (not elapsedMs(this->m_requestTime, elapsed)) || (elapsed >= (this->m_start.powerWaitS * 1000u));
     if ((this->m_start.powerWaitS == 0) || passed) {
         // No further try: the slot faults as a start with auto power off does
         return false;
@@ -2117,7 +2129,8 @@ bool CameraManager::powerRetry(bool atOpen, ControlStatus::T status) {
 
 void CameraManager::powerTick() {
     U32 elapsed = 0;
-    const bool passed = (not elapsedMs(this->m_requestTime, elapsed)) || (elapsed >= (this->m_start.powerWaitS * 1000u));
+    const bool passed =
+        (not elapsedMs(this->m_requestTime, elapsed)) || (elapsed >= (this->m_start.powerWaitS * 1000u));
     if (passed) {
         // The event of the last failed try
         if (this->m_start.failOpen) {
@@ -2299,10 +2312,9 @@ void CameraManager::checkParameters() {
     }
     if (not sameWindow(read.window, last.window)) {
         // Checked against the read-back image whenever one is held for the current start or capture
-        const bool imageHeld =
-            (this->m_state == SlotState::CAPTURING) ||
-            (this->m_start.active &&
-             ((this->m_start.step == StartStep::STREAM) || (this->m_start.step == StartStep::START)));
+        const bool imageHeld = (this->m_state == SlotState::CAPTURING) ||
+                               (this->m_start.active && ((this->m_start.step == StartStep::STREAM) ||
+                                                         (this->m_start.step == StartStep::START)));
         const U32 member = imageHeld ? this->windowOutside(read.window) : 0;
         if (member == 0) {
             use.window = read.window;
@@ -2310,8 +2322,7 @@ void CameraManager::checkParameters() {
         } else {
             const U32 members[] = {read.window.get_offsetX(), read.window.get_offsetY(), read.window.get_width(),
                                    read.window.get_height()};
-            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_WINDOW,
-                                                      static_cast<F64>(members[member - 1]));
+            this->log_WARNING_LO_SlotParameterIgnored(SlotParameter::AE_WINDOW, static_cast<F64>(members[member - 1]));
         }
     }
     if (read.step != last.step) {

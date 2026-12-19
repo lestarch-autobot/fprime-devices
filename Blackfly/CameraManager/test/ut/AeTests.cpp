@@ -21,9 +21,6 @@
 
 namespace Blackfly {
 
-
-
-
 void CameraManagerTester::AeOff() {
     this->startCapture(1);
     for (U32 i = 0; i < 3; i++) {
@@ -81,9 +78,9 @@ void CameraManagerTester::AeMeasuredValue() {
         U32 step;
     };
     const Case cases[] = {
-        {0.01f, AeWindow(0, 0, 0, 0), 1},   {1.0f, AeWindow(0, 0, 0, 0), 1},    {1.0e-9f, AeWindow(0, 0, 0, 0), 1},
-        {0.01f, AeWindow(8, 4, 20, 10), 1}, {0.25f, AeWindow(0, 0, 0, 0), 3},   {0.5f, AeWindow(7, 5, 33, 21), 3},
-        {0.1f, AeWindow(63, 47, 1, 1), 1},  {0.3f, AeWindow(0, 0, 64, 48), 5},  {0.02f, AeWindow(1, 1, 2, 2), 1},
+        {0.01f, AeWindow(0, 0, 0, 0), 1},   {1.0f, AeWindow(0, 0, 0, 0), 1},   {1.0e-9f, AeWindow(0, 0, 0, 0), 1},
+        {0.01f, AeWindow(8, 4, 20, 10), 1}, {0.25f, AeWindow(0, 0, 0, 0), 3},  {0.5f, AeWindow(7, 5, 33, 21), 3},
+        {0.1f, AeWindow(63, 47, 1, 1), 1},  {0.3f, AeWindow(0, 0, 64, 48), 5}, {0.02f, AeWindow(1, 1, 2, 2), 1},
     };
     const U32 codes[] = {BAYER_RG12P, BAYER_RG16};
     for (const U32 code : codes) {
@@ -373,18 +370,18 @@ void CameraManagerTester::AeParameterRanges() {
         ASSERT_EVENTS_SlotParameterIgnored_SIZE(ignored);              \
         ASSERT_EQ(LAST_TLM(Channel), value) << #NAME << " " << #value; \
     } while (false)
-#define IGNORED(NAME, Channel, value)                                                                         \
-    do {                                                                                                      \
-        const auto inUse = LAST_TLM(Channel);                                                                 \
-        SET_PRM(NAME, value);                                                                                 \
-        this->tick();                                                                                         \
-        ignored++;                                                                                            \
-        ASSERT_EVENTS_SlotParameterIgnored_SIZE(ignored);                                                     \
-        ASSERT_EQ(this->eventHistory_SlotParameterIgnored->at(ignored - 1).parameter, SlotParameter::NAME);   \
-        ASSERT_EQ(LAST_TLM(Channel), inUse) << #NAME << " " << #value;                                        \
-        /* The value is checked once: a tick more raises nothing */                                           \
-        this->tick();                                                                                         \
-        ASSERT_EVENTS_SlotParameterIgnored_SIZE(ignored);                                                     \
+#define IGNORED(NAME, Channel, value)                                                                       \
+    do {                                                                                                    \
+        const auto inUse = LAST_TLM(Channel);                                                               \
+        SET_PRM(NAME, value);                                                                               \
+        this->tick();                                                                                       \
+        ignored++;                                                                                          \
+        ASSERT_EVENTS_SlotParameterIgnored_SIZE(ignored);                                                   \
+        ASSERT_EQ(this->eventHistory_SlotParameterIgnored->at(ignored - 1).parameter, SlotParameter::NAME); \
+        ASSERT_EQ(LAST_TLM(Channel), inUse) << #NAME << " " << #value;                                      \
+        /* The value is checked once: a tick more raises nothing */                                         \
+        this->tick();                                                                                       \
+        ASSERT_EVENTS_SlotParameterIgnored_SIZE(ignored);                                                   \
     } while (false)
     // Defaults in use
     ASSERT_FLOAT_EQ(LAST_TLM(AeFraction), 0.01f);
@@ -655,6 +652,17 @@ void CameraManagerTester::AeWriteFails() {
     ASSERT_EQ(this->storeFlat(4095, 8000).get_aeAction(), AeAction::DESATURATE);
     ASSERT_EQ(this->exposureWrites().size(), 1u);
     ASSERT_EQ(this->exposureWrites().back(), 800u);
+    // Nor does the exposure last written: 800 was written in sequence 3; the image of sequence 4, at another
+    // exposure time, asks for 800 again and it is written
+    this->requestStop();
+    this->startCapture(4);
+    ASSERT_EQ(this->exposureWrites().size(), 0u);
+    ASSERT_EQ(this->storeFlat(4095, 8000).get_aeAction(), AeAction::DESATURATE);
+    ASSERT_EQ(this->exposureWrites().size(), 1u);
+    ASSERT_EQ(this->exposureWrites().back(), 800u);
+    // Within the sequence the same value is not written twice
+    ASSERT_EQ(this->storeFlat(4095, 8000).get_aeAction(), AeAction::DESATURATE);
+    ASSERT_EQ(this->exposureWrites().size(), 1u);
 }
 
 void CameraManagerTester::AeWriteWaitBounded() {
@@ -846,7 +854,7 @@ void CameraManagerTester::ParameterCheckThread() {
 void CameraManagerTester::AeConvergence() {
     // Scene: sample = black + k x exposure, limited to 4095; the camera applies a write two images later
     const F64 black = 20.0;
-    const F64 right = 5000.0;                    // exposure that gives the target
+    const F64 right = 5000.0;  // exposure that gives the target
     const F64 k = (3693.5 - black) / right;
     const F64 starts[] = {right * 8.0, right / 8.0};
     U32 sequence = 1;

@@ -122,11 +122,23 @@ void CameraManagerTester::RandomCapture() {
             // The fixed seed reaches the image timeout, and ticks short of it
             ASSERT_GT(timeouts, 0u);
             ASSERT_GT(ticksAtLimit, 0u);
+            // And each action, a write, a refused write and an image passed over after one
+            for (U32 i = 0; i < FW_NUM_ARRAY_ELEMENTS(ae.actions); i++) {
+                ASSERT_GT(ae.actions[i], 0u) << i;
+            }
+            ASSERT_GT(ae.failures, 0u);
+            ASSERT_GT(ae.passedOver, 0u);
+            (void)std::printf(
+                "MEASURE RandomCapture fixed seed adjust %u desaturate %u in_band %u writes %u refused %u "
+                "passed_over %u\n",
+                ae.actions[0], ae.actions[1], ae.actions[2], ae.actions[3], ae.failures, ae.passedOver);
             STest::Random::SeedValue::set(timeSeed);
         }
-        // Half of the steps are ticks, so that runs of ticks reach the image timeout
-        const U32 picked = STest::Pick::startLength(0, 2 * (STEP_COUNT - 1));
-        const U32 choice = (picked < STEP_COUNT) ? picked : static_cast<U32>(TICK);
+        // Of 26 draws 10 are a tick, so that runs of ticks reach the image timeout, and 8 a flat image
+        const U32 picked = STest::Pick::startLength(0, STEP_COUNT + 16);
+        const U32 choice = (picked < STEP_COUNT)
+                               ? picked
+                               : ((picked < (STEP_COUNT + 9)) ? static_cast<U32>(TICK) : static_cast<U32>(AE_FRAME));
         counts[choice]++;
         const FwSizeType productsBefore = this->productSendHistory->size();
         switch (choice) {
@@ -275,8 +287,7 @@ void CameraManagerTester::RandomCapture() {
         ASSERT_EQ(this->state(), expected) << "step " << step << " choice " << choice;
         // Outside a capture nothing is stored
         if (expected != SlotState::CAPTURING) {
-            ASSERT_EQ(this->productSendHistory->size(), productsBefore)
-                << "step " << step;
+            ASSERT_EQ(this->productSendHistory->size(), productsBefore) << "step " << step;
         }
         // At most one request is unanswered and at most one buffer is held
         ASSERT_LE(this->pendingRequests, 1u) << "step " << step;
@@ -289,14 +300,10 @@ void CameraManagerTester::RandomCapture() {
         ASSERT_EQ(this->noticeBeforeProduct, this->productSendHistory->size()) << "step " << step;
     }
     // The model saw each action, a write, a refused write and an image passed over after one
-    (void)std::printf("MEASURE RandomCapture time seed %u adjust %u desaturate %u in_band %u writes %u refused %u "
-                      "passed_over %u\n",
-                      timeSeed, ae.actions[0], ae.actions[1], ae.actions[2], ae.actions[3], ae.failures,
-                      ae.passedOver);
-    for (U32 i = 0; i < FW_NUM_ARRAY_ELEMENTS(ae.actions); i++) {
-        ASSERT_GT(ae.actions[i], 0u) << i;
-    }
-    ASSERT_GT(ae.failures, 0u);
+    (void)std::printf(
+        "MEASURE RandomCapture time seed %u adjust %u desaturate %u in_band %u writes %u refused %u "
+        "passed_over %u\n",
+        timeSeed, ae.actions[0], ae.actions[1], ae.actions[2], ae.actions[3], ae.failures, ae.passedOver);
     // Every step kind ran
     for (U32 i = 0; i < STEP_COUNT; i++) {
         ASSERT_GT(counts[i], 0u) << i;

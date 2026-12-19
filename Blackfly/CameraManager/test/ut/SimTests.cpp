@@ -52,7 +52,7 @@ namespace Blackfly {
 
 namespace {
 
-constexpr FwDpIdType CAMERA_BASE = 0x20000000;        // deployment: camera<slot> at this base + slot * 0x1000
+constexpr FwDpIdType CAMERA_BASE = 0x20000000;  // deployment: camera<slot> at this base + slot * 0x1000
 constexpr FwDpIdType CAMERA_STEP = 0x1000;
 constexpr FwDpIdType COMPRESSED_RAW_ID = 0x10022002;  // JpegGenerator SDD Table 12: CompressedRawContainer
 constexpr FwDpIdType COMPRESS_BASE = 0x04100000;      // DpCompressionConfig.BASE_ID
@@ -117,8 +117,8 @@ struct SimProcess {
         FW_ASSERT(this->pid < 0);
         const std::string slotText = std::to_string(this->slot);
         const std::string countText = std::to_string(this->frameLog);
-        std::vector<const char*> arguments = {CAMMGR_CAMSIM_BINARY, "--slot", slotText.c_str(), "--socket",
-                                              this->socket.c_str(), "--log", this->log.c_str(), "--scene-file",
+        std::vector<const char*> arguments = {CAMMGR_CAMSIM_BINARY,   "--slot", slotText.c_str(),  "--socket",
+                                              this->socket.c_str(),   "--log",  this->log.c_str(), "--scene-file",
                                               this->sceneFile.c_str()};
         if (this->frameLog == 0) {
             // No image is compared: the hash of each would take most of the frame period (rate test)
@@ -199,7 +199,10 @@ bool g_written = false;
 std::string g_fileName;
 std::function<void(Fw::Buffer&)> g_release;
 
-void writtenCallback(Fw::PassiveComponentBase*, FwIndexType, const Fw::StringBase& fileName, FwDpPriorityType,
+void writtenCallback(Fw::PassiveComponentBase*,
+                     FwIndexType,
+                     const Fw::StringBase& fileName,
+                     FwDpPriorityType,
                      FwSizeType) {
     const std::lock_guard<std::mutex> guard(g_lock);
     g_fileName = fileName.toChar();
@@ -232,7 +235,7 @@ struct Store {
     Fw::InputPrmGetPort prmGetPort;
     std::string dir;
     U32 imageBufferCount;
-    U32 buffersOut = 0;  //!< image buffers given and not yet returned
+    U32 buffersOut = 0;         //!< image buffers given and not yet returned
     std::recursive_mutex lock;  //!< one user at a time: the slots of SimTwelveSlots run on their own threads
 
     //! \param packetBytes size of an image buffer; \param count number of image buffers
@@ -268,8 +271,10 @@ struct Store {
         this->imageBuffers.setup(400, 0, this->allocator, imageBins);
         // Connections of the DpCompression subtopology and its attach to the product writer
         this->compressProc.set_compressChunk_OutputPort(0, this->zlibCompressor.get_compressChunk_InputPort(0));
-        this->zlibCompressor.set_bufferCompressionGet_OutputPort(0, this->compressBuffers.get_bufferGetCallee_InputPort(0));
-        this->zlibCompressor.set_bufferCompressionReturn_OutputPort(0, this->compressBuffers.get_bufferSendIn_InputPort(0));
+        this->zlibCompressor.set_bufferCompressionGet_OutputPort(
+            0, this->compressBuffers.get_bufferGetCallee_InputPort(0));
+        this->zlibCompressor.set_bufferCompressionReturn_OutputPort(
+            0, this->compressBuffers.get_bufferSendIn_InputPort(0));
         this->zlibCompressor.set_bufferZLibGet_OutputPort(0, this->compressBuffers.get_bufferGetCallee_InputPort(0));
         this->zlibCompressor.set_bufferZLibReturn_OutputPort(0, this->compressBuffers.get_bufferSendIn_InputPort(0));
         this->writer.set_procBufferSendOut_OutputPort(0, this->compressProc.get_procRequest_InputPort(0));
@@ -406,16 +411,16 @@ struct SimRig {
     SimProcess sim;
     Store& store;
     U8 slot;
-    bool writeFiles = true;                //!< write each product to a file
-    std::string scene;                     //!< scene in force, for the manifest
+    bool writeFiles = true;  //!< write each product to a file
+    std::string scene;       //!< scene in force, for the manifest
     std::vector<StoredProduct> products;
-    std::vector<U64> blockIds;             //!< of every product, in order
-    U32 wrongProducts = 0;                 //!< products whose container or record was not as the SDD gives
+    std::vector<U64> blockIds;  //!< of every product, in order
+    U32 wrongProducts = 0;      //!< products whose container or record was not as the SDD gives
     Clock::time_point lastTick;
     Clock::time_point begin;
     Fw::Time now;
     // For a rig serviced by its own thread (SimTwelveSlots): requests in, state and count out
-    std::atomic<U32> wantStart{0};         //!< sequence to start, 0 for none
+    std::atomic<U32> wantStart{0};  //!< sequence to start, 0 for none
     std::atomic<bool> wantStop{false};
     std::atomic<bool> quit{false};
     std::atomic<U32> seenStored{0};
@@ -528,8 +533,8 @@ struct SimRig {
         StoredProduct one;
         one.info = info;
         one.scene = this->scene;
-        one.rawFile = this->store.dir + "/raw_" + std::to_string(this->slot) + "_" + std::to_string(info.get_sequence()) +
-                      "_" + std::to_string(info.get_imageIndex()) + ".fdp";
+        one.rawFile = this->store.dir + "/raw_" + std::to_string(this->slot) + "_" +
+                      std::to_string(info.get_sequence()) + "_" + std::to_string(info.get_imageIndex()) + ".fdp";
         if (not this->store.write(buffer, one.rawFile, true)) {
             this->wrongProducts++;
         }
@@ -542,8 +547,7 @@ struct SimRig {
             one.compressedFile = this->store.dir + "/rawz_" + std::to_string(this->slot) + "_" +
                                  std::to_string(one.info.get_sequence()) + "_" +
                                  std::to_string(one.info.get_imageIndex()) + ".fdp";
-            ASSERT_TRUE(this->store.writeCompressed(one.rawFile, one.compressedFile, this->now))
-                << one.rawFile;
+            ASSERT_TRUE(this->store.writeCompressed(one.rawFile, one.compressedFile, this->now)) << one.rawFile;
         }
     }
 
@@ -574,9 +578,9 @@ struct SimRig {
                 continue;
             }
             out << (first ? "" : ",\n") << "  {\"raw\": \"" << one.rawFile << "\", \"rawz\": \"" << one.compressedFile
-                << "\", \"frame\": \"" << frame << "\", \"log\": \"" << this->sim.log << "\", \"slot\": "
-                << static_cast<U32>(this->slot) << ", \"sequence\": " << one.info.get_sequence() << ", \"index\": "
-                << one.info.get_imageIndex();
+                << "\", \"frame\": \"" << frame << "\", \"log\": \"" << this->sim.log
+                << "\", \"slot\": " << static_cast<U32>(this->slot) << ", \"sequence\": " << one.info.get_sequence()
+                << ", \"index\": " << one.info.get_imageIndex();
             if (not one.scene.empty()) {
                 out << ", \"scene\": \"" << one.scene << "\"";
             }
@@ -591,7 +595,11 @@ struct SimRig {
 namespace {
 
 //! Write the manifest of the rigs and run the ground check. \return entries judged; fails the test on a mismatch
-U32 judgeOnGround(const std::vector<SimRig*>& rigs, const std::string& directory, const char* name) {
+//! \param sceneValues products whose sample values the check must have worked out itself from the scene; -1: any
+U32 judgeOnGround(const std::vector<SimRig*>& rigs,
+                  const std::string& directory,
+                  const char* name,
+                  I32 sceneValues = -1) {
     const std::string path = directory + "/manifest_" + name + ".json";
     U32 entries = 0;
     {
@@ -616,10 +624,12 @@ U32 judgeOnGround(const std::vector<SimRig*>& rigs, const std::string& directory
     const std::string expected = "GROUND_CHECK products " + std::to_string(stored) + " failed 0 compressed_forms " +
                                  std::to_string(stored) + " ";
     EXPECT_EQ(summary.find(expected), 0u) << summary;
+    if (sceneValues >= 0) {
+        const std::string scenes = " scene_values " + std::to_string(sceneValues) + " ";
+        EXPECT_NE(summary.find(scenes), std::string::npos) << summary;
+    }
     return entries;
 }
-
-
 
 }  // namespace
 
@@ -637,19 +647,27 @@ void CameraManagerTester::SimRawGround() {
         bool judged;    //!< whether `shortens` is a pass rule (noise is whatever zlib makes of it)
     };
     const Case cases[] = {
-        {PixelFormat::BayerRG12p, 1920, 1200, "default", true, true}, {PixelFormat::BayerRG12p, 1920, 1200, "ramp", true, true},
-        {PixelFormat::BayerRG12p, 1920, 1200, "noise", false, false}, {PixelFormat::BayerRG12p, 640, 480, "flat_1000", true, true},
-        {PixelFormat::BayerRG8, 1920, 1200, "default", true, true},   {PixelFormat::BayerRG12p, 64, 48, "noise", false, false},
+        {PixelFormat::BayerRG12p, 1920, 1200, "default", true, true},
+        {PixelFormat::BayerRG12p, 1920, 1200, "ramp", true, true},
+        {PixelFormat::BayerRG12p, 1920, 1200, "noise", false, false},
+        {PixelFormat::BayerRG12p, 640, 480, "flat_1000", true, true},
+        {PixelFormat::BayerRG8, 1920, 1200, "default", true, true},
+        {PixelFormat::BayerRG12p, 64, 48, "noise", false, false},
+        {PixelFormat::BayerRG16, 640, 480, "ramp", true, true},
     };
     const U32 images = 6;
     U32 sequence = 10;
     U32 judged = 0;
     for (const Case& c : cases) {
         SCOPED_TRACE(testing::Message() << c.scene << " " << c.width << "x" << c.height << " format " << c.format);
-        const U32 imageSize = imageBytes(c.width, c.height, (c.format == PixelFormat::BayerRG8) ? BAYER_RG8 : BAYER_RG12P);
-        Store store(Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
-                                                              sizeof(FwSizeStoreType) + imageSize),
-                    4);
+        const U32 imageSize = imageBytes(c.width, c.height,
+                                         (c.format == PixelFormat::BayerRG8)
+                                             ? BAYER_RG8
+                                             : ((c.format == PixelFormat::BayerRG16) ? BAYER_RG16 : BAYER_RG12P));
+        Store store(
+            Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
+                                                      sizeof(FwSizeStoreType) + imageSize),
+            4);
         SimRig rig(static_cast<U8>(sequence % 12), store, 64);
         rig.sim.scene(c.scene);
         rig.scene = (c.format == PixelFormat::BayerRG8) ? "default" : c.scene;
@@ -676,7 +694,10 @@ void CameraManagerTester::SimRawGround() {
         if (::testing::Test::HasFatalFailure()) {
             return;
         }
-        judged += judgeOnGround({&rig}, store.dir, "raw");
+        // The ground check works out the samples of the ramp and the flat scene itself
+        const std::string sceneName(c.scene);
+        const bool worked = (sceneName == "ramp") || (sceneName.rfind("flat_", 0) == 0);
+        judged += judgeOnGround({&rig}, store.dir, "raw", worked ? static_cast<I32>(images) : 0);
         if (c.judged) {
             // The compressed form holds compression records and is shorter than the plain form
             for (const StoredProduct& one : rig.products) {
@@ -718,9 +739,9 @@ void CameraManagerTester::SimFullSizeGround() {
     for (const StoredProduct& one : rig.products) {
         EXPECT_EQ(one.info.get_width(), FULL_WIDTH);
         EXPECT_EQ(one.info.get_height(), FULL_HEIGHT);
-        EXPECT_EQ(readFile(one.rawFile).size(), Fw::DpContainer::getPacketSizeForDataSize(
-                                                    CameraManager::SIZE_OF_Info_RECORD + sizeof(FwDpIdType) +
-                                                    sizeof(FwSizeStoreType) + FULL_IMAGE));
+        EXPECT_EQ(readFile(one.rawFile).size(),
+                  Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + sizeof(FwDpIdType) +
+                                                            sizeof(FwSizeStoreType) + FULL_IMAGE));
     }
     EXPECT_EQ(rig.sim.lines(" ramp").empty(), false);
     EXPECT_EQ(rig.sim.lines(" noise").empty(), false);
@@ -744,9 +765,10 @@ void CameraManagerTester::SimAutoExposure() {
     U32 sequence = 30;
     for (const F64 startUs : starts) {
         SCOPED_TRACE(startUs);
-        Store store(Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
-                                                              sizeof(FwSizeStoreType) + imageSize),
-                    4);
+        Store store(
+            Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
+                                                      sizeof(FwSizeStoreType) + imageSize),
+            4);
         SimRig rig(2, store, 64);
         rig.sim.scene("flat_4000");
         rig.scene = "flat_4000";
@@ -779,19 +801,21 @@ void CameraManagerTester::SimAutoExposure() {
                 EXPECT_NEAR(info.get_exposureTime(), sceneUs, sceneUs * 0.06) << "image " << i;
             }
             EXPECT_NE(info.get_aeAction(), AeAction::OFF) << "image " << i;
-            written += ((info.get_aeAction() == AeAction::ADJUST) || (info.get_aeAction() == AeAction::DESATURATE)) ? 1 : 0;
+            written +=
+                ((info.get_aeAction() == AeAction::ADJUST) || (info.get_aeAction() == AeAction::DESATURATE)) ? 1 : 0;
             EXPECT_FLOAT_EQ(info.get_aeBlack(), 20.0f);
         }
         EXPECT_GE(written, 1u);
         EXPECT_EQ(rig.tester.droppedCount(), 0u);
-        (void)std::printf("MEASURE SimAutoExposure start_us %.1f writes %u exposure_of_image_10_us %.1f last_us %.1f\n", startUs,
-                          written, rig.products[9].info.get_exposureTime(), rig.products.back().info.get_exposureTime());
+        (void)std::printf("MEASURE SimAutoExposure start_us %.1f writes %u exposure_of_image_10_us %.1f last_us %.1f\n",
+                          startUs, written, rig.products[9].info.get_exposureTime(),
+                          rig.products.back().info.get_exposureTime());
         rig.compressAll();
         if (::testing::Test::HasFatalFailure()) {
             return;
         }
         // The exposure time and gain of each product are those the simulator applied to that image (its log line)
-        EXPECT_EQ(judgeOnGround({&rig}, store.dir, "auto_exposure"), images);
+        EXPECT_EQ(judgeOnGround({&rig}, store.dir, "auto_exposure", static_cast<I32>(images)), images);
         sequence++;
     }
 }
@@ -849,7 +873,8 @@ void CameraManagerTester::SimLateArrival() {
         rig.stop();
         ASSERT_TRUE(rig.run([&rig]() { return rig.state() == SlotState::IDLE; }, 3000));
         SimRig::expectNoFault(rig);
-        (void)std::printf("MEASURE SimLateArrival camera_after_ms 2500 capturing_after_ms %u pings %u\n", startMs, pings);
+        (void)std::printf("MEASURE SimLateArrival camera_after_ms 2500 capturing_after_ms %u pings %u\n", startMs,
+                          pings);
         rig.compressAll();
         if (::testing::Test::HasFatalFailure()) {
             return;
@@ -865,7 +890,8 @@ void CameraManagerTester::SimLateArrival() {
         rig.configure(imageSize);
         const Clock::time_point begin = Clock::now();
         rig.start(41);
-        ASSERT_TRUE(rig.run([&rig]() { return rig.state() == SlotState::FAULTED; }, 2000 + 2100 + TICK_PERIOD_MS + 500));
+        ASSERT_TRUE(
+            rig.run([&rig]() { return rig.state() == SlotState::FAULTED; }, 2000 + 2100 + TICK_PERIOD_MS + 500));
         const U32 faultMs = msSince(begin);
         EXPECT_GE(faultMs, 2000u);
         EXPECT_EQ(rig.tester.powerHigh, 1u);
@@ -1022,7 +1048,8 @@ void CameraManagerTester::SimTwelveSlots() {
         },
         15000);
     EXPECT_TRUE(capturing) << report();
-    const bool ten = capturing && waitAll([&]() { return everyStored(10) && (all[lost]->seenStored.load() >= 10); }, 20000);
+    const bool ten =
+        capturing && waitAll([&]() { return everyStored(10) && (all[lost]->seenStored.load() >= 10); }, 20000);
     EXPECT_TRUE(ten) << report();
     // One camera goes away: its slot faults, the eleven others go on
     all[lost]->sim.stop();
@@ -1113,10 +1140,11 @@ void CameraManagerTester::SimFullRate() {
     for (size_t i = 1; i < rig.blockIds.size(); i++) {
         missing += rig.blockIds[i] - rig.blockIds[i - 1] - 1;
     }
-    (void)std::printf("MEASURE SimFullRate seconds %.1f products %u rate_per_s %.2f megabytes_per_s %.1f dropped %u discarded %u "
-                      "block_ids_missing %llu simulator_late_lines %zu\n",
-                      elapsedMs / 1000.0, stored, rate, rate * FULL_IMAGE / 1.0e6, rig.tester.droppedCount(),
-                      rig.tester.discardedCount(), static_cast<unsigned long long>(missing), rig.sim.lines("LATE").size());
+    (void)std::printf(
+        "MEASURE SimFullRate seconds %.1f products %u rate_per_s %.2f megabytes_per_s %.1f dropped %u discarded %u "
+        "block_ids_missing %llu simulator_late_lines %zu\n",
+        elapsedMs / 1000.0, stored, rate, rate * FULL_IMAGE / 1.0e6, rig.tester.droppedCount(),
+        rig.tester.discardedCount(), static_cast<unsigned long long>(missing), rig.sim.lines("LATE").size());
     // REQ-CamMgr-086 on the socket transport of this machine: 9.5 products per second, block IDs continuous,
     // none dropped or discarded
     EXPECT_GE(stored, (seconds * 19u) / 2u);

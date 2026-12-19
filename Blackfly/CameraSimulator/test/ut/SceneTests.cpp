@@ -135,7 +135,8 @@ std::vector<Chunk> chunksOf(const std::vector<U8>& payload, U32 imageBytes) {
         if (length > end - 8 - imageBytes) {
             return std::vector<Chunk>();
         }
-        found.insert(found.begin(), Chunk{id, std::vector<U8>(payload.begin() + (end - 8 - length), payload.begin() + (end - 8))});
+        found.insert(found.begin(),
+                     Chunk{id, std::vector<U8>(payload.begin() + (end - 8 - length), payload.begin() + (end - 8))});
         end -= 8 + length;
     }
     return std::vector<Chunk>();
@@ -260,11 +261,24 @@ TEST(Scene, SetUpFeatures) {
         U32 write;
     };
     const Feature features[] = {
-        {"AdcBitDepth", ADC_BIT12},  {"PixelFormat", PIXEL_BAYER_RG12P}, {"GammaEnable", 0},      {"BalanceWhiteAuto", 0},
-        {"BalanceRatio", 0},         {"BalanceRatio[Blue]", 0},          {"IspEnable", 0},        {"SharpeningEnable", 0},
-        {"ColorTransformationEnable", 0}, {"SaturationEnable", 0},       {"BlackLevel", 0},       {"ExposureAuto", 0},
-        {"GainAuto", 0},             {"Gain", 0},                        {"ChunkModeActive", 1},  {"ChunkSelector", CHUNK_SELECTOR_GAIN},
-        {"ChunkEnable", 1},          {"TestPattern", 0},
+        {"AdcBitDepth", ADC_BIT12},
+        {"PixelFormat", PIXEL_BAYER_RG12P},
+        {"GammaEnable", 0},
+        {"BalanceWhiteAuto", 0},
+        {"BalanceRatio", 0},
+        {"BalanceRatio[Blue]", 0},
+        {"IspEnable", 0},
+        {"SharpeningEnable", 0},
+        {"ColorTransformationEnable", 0},
+        {"SaturationEnable", 0},
+        {"BlackLevel", 0},
+        {"ExposureAuto", 0},
+        {"GainAuto", 0},
+        {"Gain", 0},
+        {"ChunkModeActive", 1},
+        {"ChunkSelector", CHUNK_SELECTOR_GAIN},
+        {"ChunkEnable", 1},
+        {"TestPattern", 0},
     };
     SceneHarness h;
     // Gain is locked until GainAuto is Off; the order below is that of the set-up table, which unlocks it first
@@ -481,6 +495,73 @@ TEST(Scene, ExposureLagBurst) {
     }
 }
 
+TEST(Scene, ExposureLagOverflow) {
+    // Three writes after image 2 and two after image 3: five wait, one more than can. The fifth takes the place
+    // of the fourth; the three of the first interval keep their turn
+    const U32 image = imageBytesOf(PIXEL_BAYER_RG12P, 800, 256);
+    SceneHarness h;
+    h.setScene("flat_10000");
+    h.setUp12(PIXEL_BAYER_RG12P, 800, 256);
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 2000).status(), STATUS_SUCCESS);
+    h.start();
+    const U64 periodNs = h.core.registers().framePeriodNs();
+    const auto until = [&h, periodNs](size_t frames) {
+        for (U32 i = 0; (i < 400) && (h.frames.size() < frames); i++) {
+            h.advanceDraining(periodNs / 16);
+        }
+        return h.frames.size() == frames;
+    };
+    ASSERT_TRUE(until(3));
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 3100).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 3200).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 3300).status(), STATUS_SUCCESS);
+    ASSERT_TRUE(until(4));
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 3400).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 3500).status(), STATUS_SUCCESS);
+    h.run(8);
+    // Images 0 to 3 the value before; image 4 the last write of the first interval; image 5 on the last of all
+    const U32 expected[] = {2000, 2000, 2000, 2000, 3300, 3500, 3500, 3500};
+    ASSERT_EQ(h.frames.size(), FW_NUM_ARRAY_ELEMENTS(expected));
+    for (size_t i = 0; i < h.frames.size(); i++) {
+        EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_EXPOSURE), expected[i]) << "image " << i;
+    }
+}
+
+TEST(Scene, ExposureLagRestart) {
+    // Writes still waiting at AcquisitionStop, one of them an image older than the other, do not wait in the next
+    // acquisition: all of its images have the value last written
+    const U32 image = imageBytesOf(PIXEL_BAYER_RG12P, 800, 256);
+    SceneHarness h;
+    h.setScene("flat_10000");
+    h.setUp12(PIXEL_BAYER_RG12P, 800, 256);
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 2000).status(), STATUS_SUCCESS);
+    h.start();
+    const U64 periodNs = h.core.registers().framePeriodNs();
+    const auto until = [&h, periodNs](size_t frames) {
+        for (U32 i = 0; (i < 400) && (h.frames.size() < frames); i++) {
+            h.advanceDraining(periodNs / 16);
+        }
+        return h.frames.size() == frames;
+    };
+    ASSERT_TRUE(until(3));
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 4000).status(), STATUS_SUCCESS);
+    ASSERT_TRUE(until(4));
+    ASSERT_EQ(h.write(Addr::EXPOSURE_TIME, 5000).status(), STATUS_SUCCESS);
+    ASSERT_EQ(h.write(Addr::ACQUISITION_STOP, 1).status(), STATUS_SUCCESS);
+    for (U32 i = 0; i < 32; i++) {
+        h.advanceDraining(periodNs / 4);
+    }
+    const size_t before = h.frames.size();
+    for (size_t i = 0; i < before; i++) {
+        EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_EXPOSURE), 2000u) << "image " << i;
+    }
+    h.start();
+    h.run(before + 4);
+    for (size_t i = before; i < h.frames.size(); i++) {
+        EXPECT_EQ(chunkValue(chunksOf(h.frames[i].payload, image), ID_EXPOSURE), 5000u) << "image " << i;
+    }
+}
+
 TEST(Scene, SceneValues) {
     const U32 width = 256;
     const U32 height = 64;  // 16384 samples: four ramps
@@ -490,7 +571,8 @@ TEST(Scene, SceneValues) {
     for (const U32 format : formats) {
         for (const U32 exposure : exposures) {
             for (const I32 gain : gains) {
-                SCOPED_TRACE(testing::Message() << std::hex << format << std::dec << " E " << exposure << " gain " << gain);
+                SCOPED_TRACE(testing::Message()
+                             << std::hex << format << std::dec << " E " << exposure << " gain " << gain);
                 const char* const scenes[] = {"ramp", "flat_10000", "flat_2500", "flat_100", "noise"};
                 for (const char* scene : scenes) {
                     SCOPED_TRACE(scene);
@@ -597,10 +679,10 @@ TEST(Scene, SceneFile) {
         const char* logged;
     };
     const Step steps[] = {
-        {nullptr, false, "default"},      {"flat_5000", true, "flat_5000"}, {"", false, "default"},
-        {"flat_5000\n", true, "flat_5000"}, {"sunset", false, "default"},   {"flat_0", false, "default"},
+        {nullptr, false, "default"},         {"flat_5000", true, "flat_5000"}, {"", false, "default"},
+        {"flat_5000\n", true, "flat_5000"},  {"sunset", false, "default"},     {"flat_0", false, "default"},
         {"flat_30000001", false, "default"}, {"flat_5000", true, "flat_5000"}, {"flat_50x0", false, "default"},
-        {"flat_", false, "default"},      {"FLAT_5000", false, "default"},
+        {"flat_", false, "default"},         {"FLAT_5000", false, "default"},
     };
     size_t taken = 0;
     for (const Step& step : steps) {
@@ -673,8 +755,8 @@ TEST(Scene, ImageLog) {
         EXPECT_EQ(h.sent[frame.blockId()], received);
         const std::string hash = sha256(received);
         char start[128];
-        (void)::snprintf(start, sizeof start, "IMAGE %llu %s 4321 1234 ", static_cast<unsigned long long>(frame.blockId()),
-                         hash.c_str());
+        (void)::snprintf(start, sizeof start, "IMAGE %llu %s 4321 1234 ",
+                         static_cast<unsigned long long>(frame.blockId()), hash.c_str());
         U32 lines = 0;
         for (const std::string& line : h.log) {
             if (line.find(start) == 0) {
