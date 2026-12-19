@@ -32,6 +32,12 @@ CoreHarness::CoreHarness(U32 slot) : pumpOnAck(false), leadersAfterAck(0), nowNs
     this->core.powerUp(0);
 }
 
+void CoreHarness::streamBytes(U64 blockId, StreamPart part, const U8* bytes, U32 sizeBytes) {
+    (void)blockId;
+    ASSERT_LT(static_cast<U32>(part), 3u);
+    this->sunk[part].insert(this->sunk[part].end(), bytes, bytes + sizeBytes);
+}
+
 void CoreHarness::sendAck(const U8* bytes, U32 sizeBytes) {
     Ack ack;
     ack.bytes.assign(bytes, bytes + sizeBytes);

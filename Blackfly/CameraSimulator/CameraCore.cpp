@@ -53,7 +53,7 @@ CameraCore::CameraCore()
     : m_sink(nullptr), m_image(nullptr), m_slot(0), m_pending(false), m_pendingIsStart(false), m_pendingRequestId(0),
       m_pendingDoneNs(0), m_pendingNextNoticeNs(0), m_acquiring(false), m_streamEnabled(false), m_nextFrameNs(0), m_framesRemaining(0xFFFFFFFFu), m_lastStopNs(NO_DEADLINE),
       m_blockId(0), m_queueHead(0), m_queueCount(0), m_stage(STAGE_IDLE), m_abandon(false), m_payloadBytes(0),
-      m_payloadSent(0), m_payloadLimit(0), m_transferIndex(0), m_framesSent(0), m_framesDropped(0), m_framesLate(0), m_hash(nullptr), m_hashOn(true) {
+      m_payloadSent(0), m_payloadLimit(0), m_transferIndex(0), m_recordBytes(0), m_framesSent(0), m_framesDropped(0), m_framesLate(0), m_hash(nullptr), m_hashOn(true) {
     (void)::memset(&this->m_exposureLag, 0, sizeof this->m_exposureLag);
     (void)::memset(&this->m_gainLag, 0, sizeof this->m_gainLag);
     (void)::memset(&this->m_current, 0, sizeof this->m_current);
@@ -543,6 +543,8 @@ bool CameraCore::streamRecord(const U8*& bytes, U32& sizeBytes, U64 nowNs) {
         this->m_stage = STAGE_LEADER;
     }
     this->recordInFlight(bytes, sizeBytes);
+    // Kept for streamRecordSent(): the registers the size comes from may be written while the record is in flight
+    this->m_recordBytes = sizeBytes;
     return true;
 }
 
@@ -581,6 +583,7 @@ void CameraCore::streamRecordSent() {
         // Not through streamRecord(): after a stream reset that would end this image and begin the next one
         FW_ASSERT(this->m_stage != STAGE_IDLE);
         this->recordInFlight(bytes, sizeBytes);
+        sizeBytes = this->m_recordBytes;  // as it was handed out
         const StreamPart part =
             (this->m_stage == STAGE_LEADER) ? PART_LEADER : ((this->m_stage == STAGE_PAYLOAD) ? PART_PAYLOAD : PART_TRAILER);
         if (this->m_hashOn) {
@@ -590,18 +593,18 @@ void CameraCore::streamRecordSent() {
         this->m_sink->streamBytes(this->m_current.blockId, part, bytes, sizeBytes);
     }
     if (this->m_stage == STAGE_PAYLOAD) {
-        const U32 count = this->m_registers.get(SIRM_TRANSFER_COUNT);
-        U32 size = (this->m_transferIndex < count) ? this->m_registers.get(SIRM_TRANSFER_SIZE)
-                                                    : ((this->m_transferIndex == count) ? this->m_registers.get(SIRM_FINAL1_SIZE)
-                                                                                        : this->m_registers.get(SIRM_FINAL2_SIZE));
-        size = FW_MIN(FW_MIN(size, MAX_RECORD_BYTES), this->m_payloadLimit - this->m_payloadSent);
-        this->m_payloadSent += size;
+        FW_ASSERT(this->m_recordBytes <= this->m_payloadLimit - this->m_payloadSent, static_cast<FwAssertArgType>(this->m_recordBytes));
+        this->m_payloadSent += this->m_recordBytes;
         this->m_transferIndex++;
     }
     if (this->m_abandon) {
-        // A stream reset came while this record was being written: the record went out whole and the image ends here
-        this->abandonFrame();
-        return;
+        // A stream reset came while this record was being written: the record went out whole
+        if (this->m_stage != STAGE_TRAILER) {
+            this->abandonFrame();  // the image ends here
+            return;
+        }
+        // The trailer: the client has the whole image, which is logged and counted as sent
+        this->m_abandon = false;
     }
     if ((this->m_stage == STAGE_LEADER) || (this->m_stage == STAGE_PAYLOAD)) {
         // Skip transfers programmed with size zero: no zero-length transfer is sent

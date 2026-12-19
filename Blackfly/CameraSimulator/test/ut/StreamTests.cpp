@@ -444,25 +444,69 @@ TEST(Stream, ResetRecordInFlight) {
         const U64 periodNs = h.core.registers().framePeriodNs();
         h.advance(3 * periodNs);  // frames wait
         std::vector<U8> bytes;
+        std::vector<U8> wire[3];  // what the client got, by part
         for (U32 i = 0; i < before; i++) {
             ASSERT_TRUE(h.record(bytes));
+            const U32 part = (i == 0) ? PART_LEADER : PART_PAYLOAD;
+            wire[part].insert(wire[part].end(), bytes.begin(), bytes.end());
         }
         const U8* data = nullptr;
         U32 size = 0;
         ASSERT_TRUE(h.core.streamRecord(data, size, h.nowNs));
         const U32 expectedSize = (before == 0) ? LEADER_BYTES : ((before == 3) ? TRAILER_BYTES : 1024u);
         ASSERT_EQ(size, expectedSize);
+        const U32 inFlight = (before == 0) ? PART_LEADER : ((before == 3) ? PART_TRAILER : PART_PAYLOAD);
+        wire[inFlight].insert(wire[inFlight].end(), data, data + size);
         h.core.streamReset(h.nowNs);
+        // the client programs other transfers while the record is in flight: the record stays what was handed out
+        ASSERT_EQ(h.write(SIRM_TRANSFER_SIZE_ADDRESS, 512).status(), STATUS_SUCCESS);
         h.core.streamRecordSent();
-        // the image ends with the record in flight: its payload bytes are counted, no FRAME line of a whole image
-        const char* const lines[4] = {"FRAME 0 0 0x0000 ABANDONED", "FRAME 0 1024 0x0000 ABANDONED", "FRAME 0 2048 0x0000 ABANDONED",
-                                      "FRAME 0 2048 0x0000 ABANDONED"};
-        EXPECT_EQ(h.logCount(lines[before]), 1u);
-        EXPECT_EQ(h.logCount("ABANDONED"), 1u);
-        EXPECT_EQ(h.logCount("IMAGE "), 0u);
-        EXPECT_EQ(h.core.framesSent(), 0u);
+        ASSERT_EQ(h.write(SIRM_TRANSFER_SIZE_ADDRESS, 1024).status(), STATUS_SUCCESS);
+        // the record in flight went to the owner's copy like those before it, and nothing else did
+        for (U32 part = 0; part < 3; part++) {
+            SCOPED_TRACE(part);
+            EXPECT_EQ(h.sunk[part], wire[part]);
+        }
+        if (before < 3) {
+            // the image ends with the record in flight: its payload bytes are counted, no FRAME line of a whole image
+            const char* const lines[3] = {"FRAME 0 0 0x0000 ABANDONED", "FRAME 0 1024 0x0000 ABANDONED", "FRAME 0 2048 0x0000 ABANDONED"};
+            EXPECT_EQ(h.logCount(lines[before]), 1u);
+            EXPECT_EQ(h.logCount("ABANDONED"), 1u);
+            EXPECT_EQ(h.logCount("FRAME "), 1u);
+            EXPECT_EQ(h.logCount("IMAGE "), 0u);
+            EXPECT_EQ(h.core.framesSent(), 0u);
+        } else {
+            // the trailer in flight: the client has the whole image, which is logged and counted as one sent whole,
+            // with the digest of the same image sent with no reset
+            CoreHarness same;
+            same.setSize(PIXEL_BAYER_RG8, 64, 32);
+            program(same, 1024, 2, 0, 0);
+            start(same);
+            same.advance(3 * periodNs);
+            Frame reference;
+            ASSERT_TRUE(same.frame(reference));
+            std::string image;
+            for (size_t i = 0; i < same.log.size(); i++) {
+                if (same.log[i].find("IMAGE 0 ") != std::string::npos) {
+                    image = same.log[i];
+                }
+            }
+            ASSERT_FALSE(image.empty());
+            EXPECT_EQ(h.logCount(image.c_str()), 1u);
+            EXPECT_EQ(h.logCount("IMAGE "), 1u);
+            EXPECT_EQ(h.logCount("FRAME 0 2048 0x0000"), 1u);
+            EXPECT_EQ(h.logCount("FRAME "), 1u);
+            EXPECT_EQ(h.logCount("ABANDONED"), 0u);
+            EXPECT_EQ(h.core.framesSent(), 1u);
+            EXPECT_EQ(wire[PART_LEADER], reference.leader);
+            EXPECT_EQ(wire[PART_PAYLOAD], reference.payload);
+            EXPECT_EQ(wire[PART_TRAILER], reference.trailer);
+        }
+        const U32 abandoned = (before < 3) ? 1 : 0;
+        const U32 sent = 1 - abandoned;
+        // the frames that waited are gone and no record follows
         EXPECT_FALSE(h.record(bytes));
-        EXPECT_EQ(h.logCount("ABANDONED"), 1u);
+        EXPECT_EQ(h.logCount("ABANDONED"), abandoned);
         // a new acquisition whose first frame waits before the record in flight is done: that frame is whole
         ASSERT_EQ(h.write(SIRM_CONTROL_ADDRESS, 0).status(), STATUS_SUCCESS);
         ASSERT_EQ(h.write(SIRM_CONTROL_ADDRESS, 1).status(), STATUS_SUCCESS);
@@ -475,14 +519,14 @@ TEST(Stream, ResetRecordInFlight) {
         start(h);
         h.advance(2 * periodNs);  // frames of the third acquisition wait while the leader is still in flight
         h.core.streamRecordSent();
-        EXPECT_EQ(h.logCount("ABANDONED"), 2u);
+        EXPECT_EQ(h.logCount("ABANDONED"), abandoned + 1);
         Frame whole;
         ASSERT_TRUE(h.frame(whole));
         EXPECT_EQ(loadLe(&whole.leader[0], 4), PREFIX_LEADER);
         EXPECT_EQ(whole.payload.size(), 64u * 32u);
         EXPECT_EQ(whole.trailerStatus(), 0u);
         EXPECT_EQ(whole.validPayload(), 64u * 32u);
-        EXPECT_EQ(h.core.framesSent(), 1u);
+        EXPECT_EQ(h.core.framesSent(), sent + 1);
     }
 }
 

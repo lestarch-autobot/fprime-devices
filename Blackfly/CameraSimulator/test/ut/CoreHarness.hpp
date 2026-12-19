@@ -52,6 +52,7 @@ class CoreHarness : public CoreSink {
 
     void sendAck(const U8* bytes, U32 sizeBytes) override;
     void logLine(const char* text) override;
+    void streamBytes(U64 blockId, StreamPart part, const U8* bytes, U32 sizeBytes) override;
 
     //! Build a command: prefix, flags, command ID, length, request ID, body
     static std::vector<U8> build(U16 command, U16 requestId, const std::vector<U8>& body, U16 flags = FLAG_REQUEST_ACK);
@@ -86,6 +87,7 @@ class CoreHarness : public CoreSink {
     CameraCore core;
     std::vector<Ack> acks;
     std::vector<std::string> log;
+    std::vector<U8> sunk[3];    //!< bytes given to streamBytes(), by part, of every frame
     bool pumpOnAck;             //!< take stream records right after each acknowledgement, as the socket server does
     U32 leadersAfterAck;        //!< leaders taken that way
     std::vector<Frame> frames;  //!< frames taken by advanceDraining() and drain()
