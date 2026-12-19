@@ -38,10 +38,16 @@ ScriptedTransport::ScriptedTransport()
       m_delayMs(0),
       m_readStatus(TransportStatus::OK) {}
 
+std::vector<std::chrono::steady_clock::time_point> ScriptedTransport::openTimes() {
+    std::lock_guard<std::mutex> guard(this->m_lock);
+    return this->m_openTimes;
+}
+
 TransportStatus ScriptedTransport::open() {
     {
         std::lock_guard<std::mutex> guard(this->m_lock);
         this->openCalls++;
+        this->m_openTimes.push_back(std::chrono::steady_clock::now());
     }
     if (this->openHoldMs > 0) {
         std::this_thread::sleep_for(std::chrono::milliseconds(this->openHoldMs.load()));
@@ -251,6 +257,18 @@ TransportStatus ScriptedTransport::controlRead(U8* buffer, U32 capacity, U32 tim
 void ScriptedTransport::queueStream(const std::vector<U8>& transfer) {
     std::lock_guard<std::mutex> guard(this->m_lock);
     this->m_stream.push_back({TransportStatus::OK, transfer});
+}
+
+void ScriptedTransport::queueStreams(const std::vector<std::vector<U8>>& transfers) {
+    std::vector<StreamItem> items;
+    for (const std::vector<U8>& transfer : transfers) {
+        items.push_back({TransportStatus::OK, transfer});
+    }
+    // All at once: the reader never finds the queue empty between the transfers of a frame
+    std::lock_guard<std::mutex> guard(this->m_lock);
+    for (StreamItem& item : items) {
+        this->m_stream.push_back(std::move(item));
+    }
 }
 
 void ScriptedTransport::queueStreamStatus(TransportStatus status) {

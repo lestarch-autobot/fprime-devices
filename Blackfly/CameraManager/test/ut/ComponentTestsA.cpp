@@ -193,22 +193,6 @@ void CameraManagerTester::AckWaitCapped() {
     ASSERT_EQ(this->component.m_start.waitedMs, 400u);
 }
 
-void CameraManagerTester::PayloadTooLarge() {
-    // The largest image one byte below the image bytes of the camera: the payload size is not what is compared
-    this->component.m_maxPayloadBytes = IMAGE - 1;
-    this->requestStart(1);
-    this->expectFaulted();
-    ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
-    ASSERT_EVENTS_PayloadTooLarge(0, IMAGE, IMAGE - 1);
-    ASSERT_EQ(this->camera.writeCount(this->address("AcquisitionStart")), 0u);
-    // Image bytes of exactly the limit capture, although the payload size with its chunk bytes is above it
-    this->component.m_maxPayloadBytes = IMAGE;
-    ASSERT_GT(PAYLOAD, IMAGE);
-    this->startCapture(2);
-    ASSERT_EVENTS_PayloadTooLarge_SIZE(1);
-    this->storeFrame(FrameSpec());
-}
-
 void CameraManagerTester::LimitPairOrder() {
     const U32 lower = this->address("AutoExposureExposureTimeLowerLimit");
     const U32 upper = this->address("AutoExposureExposureTimeUpperLimit");

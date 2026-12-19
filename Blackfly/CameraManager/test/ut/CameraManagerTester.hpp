@@ -5,6 +5,7 @@
 #ifndef BLACKFLY_CAMERAMANAGERTESTER_HPP
 #define BLACKFLY_CAMERAMANAGERTESTER_HPP
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <string>
@@ -73,7 +74,6 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void StartStepResent();
     void StopDuringStart();
     void AckWaitCapped();
-    void PayloadTooLarge();
     void LimitPairOrder();
     void TimeoutZero();
     void RequestIdWrap();
@@ -162,6 +162,48 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void UnfittedSlotStart();
     void CameraLostWhileIdle();
     void SlotRange();
+    void SetUpOrder();
+    void FixedRowFaults();
+    void SetUpFeatureMissing();
+    void ChunkValues();
+    void ChunkStripped();
+    void ChunkDiscard();
+    void ImageTooLarge();
+    void AeOff();
+    void AeStartSetUp();
+    void AeMeasuredValue();
+    void AeDesaturate();
+    void AeAdjust();
+    void AeInBand();
+    void AeLimits();
+    void AeNoEqualWrite();
+    void AeHold();
+    void AeParameterRanges();
+    void AeWindowOutside();
+    void AeParameterDuringCapture();
+    void AeWriteFails();
+    void AeWriteWaitBounded();
+    void AeWriteFailsSustained();
+    void AeParameterLoad();
+    void ParameterCheckThread();
+    void SampleValue();
+    void PayloadSizeRange();
+    void AeConvergence();
+    void AeTelemetry();
+    void ExtendedMetadata();
+    void RawUnchanged();
+    void AutoPowerOffNoCall();
+    void AutoPowerCall();
+    void AutoPowerNotConnected();
+    void PowerWaitCameraAppears();
+    void PowerWaitCameraLostWhileIdle();
+    void PowerWaitExpires();
+    void PowerRefused();
+    void PowerWaitStop();
+    void PowerWaitThread();
+    void PowerWaitNoRetryAfterAnswer();
+    void PowerWaitOtherSlot();
+    void PowerParameterChannels();
     void Measure();              //!< not a test: prints memory and time figures
     static void BenchCapture();  //!< component tests CM-1 to CM-3 on a real transport (BenchTests.cpp)
 
@@ -222,6 +264,32 @@ class CameraManagerTester : public CameraManagerGTestBase {
     static std::vector<U8> trailerOf(const FrameSpec& spec);
     ImageInfo infoOf(const Fw::Buffer& product) const;    //!< metadata record of a product
     const U8* pixelsOf(const Fw::Buffer& product) const;  //!< pixels of a product
+    // Helpers of the round-3 tests (ComponentTestsD.cpp, AeTests.cpp, PowerTests.cpp)
+    using Sample = std::function<U16(U32, U32)>;  //!< 12-bit sample at column x, row y
+    static constexpr U32 BAYER_RG16 = 0x0110002Fu;
+    static std::vector<U8> pack12(U32 width, U32 height, const Sample& sample);  //!< BayerRG12p bytes
+    static std::vector<U8> pack16(U32 width, U32 height, const Sample& sample, U8 low = 0);  //!< BayerRG16 bytes
+    //! The measured value of SDD 3.14 by the test's own count
+    static U16 measuredOf(U32 width, U32 height, const Sample& sample, const AeWindow& window, U32 step, F64 fraction);
+    //! Pixel format parameter and the geometry the camera reads back for it
+    void setFormat(PixelFormat::T format, U32 code, U32 width = WIDTH, U32 height = HEIGHT);
+    void softwareAe(bool on);  //!< SOFTWARE_AE, loaded: before a capture start
+    //! Values written to ExposureTime after the last AcquisitionStart
+    std::vector<U32> exposureWrites();
+    ImageInfo lastInfo() const;  //!< metadata of the last product
+    //! A frame of one sample value everywhere (BayerRG12p, seeded geometry)
+    FrameSpec flatFrame(U16 value, U32 exposureUs);
+    //! Store a flat frame; gives its metadata
+    ImageInfo storeFlat(U16 value, U32 exposureUs);
+    void disconnectPower();  //!< powerOnOut as in a deployment that does not connect it
+    //! Tick every stepMs of real time until done or limitMs; gives whether done
+    bool tickUntil(const std::function<bool()>& done, U32 limitMs, U32 stepMs = 20);
+    Drv::GpioStatus from_powerOnOut_handler(FwIndexType portNum, const Fw::Logic& state) override;
+    std::vector<Drv::GpioStatus::T> powerAnswers;  //!< answers of powerOnOut in turn; OP_OK after them
+    U32 powerHigh = 0;                             //!< calls with HIGH
+    U32 powerLow = 0;                              //!< calls with LOW
+    U32 transportCallsAtPower = 0;                 //!< open and control calls seen at the last call
+    U64 nextBlock = 1;                             //!< block ID of the next flat frame
     U32 address(const char* feature) const;
     U32 flagsAddress(const char* feature) const;
     SlotState::T state() const;

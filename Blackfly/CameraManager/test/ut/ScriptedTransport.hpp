@@ -6,6 +6,7 @@
 #define BLACKFLY_SCRIPTEDTRANSPORT_HPP
 
 #include <atomic>
+#include <chrono>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -64,9 +65,11 @@ class ScriptedTransport : public CameraTransport {
     void answer(U32 address, const Answer& answer);  //!< how exchanges at an address are answered
     void clearAnswers();
     void queueStream(const std::vector<U8>& transfer);  //!< one stream transfer
+    void queueStreams(const std::vector<std::vector<U8>>& transfers);  //!< transfers of one frame, queued together
     void queueStreamStatus(TransportStatus status);     //!< a stream read that fails
     FwSizeType streamQueued();
     std::vector<Write> writes();  //!< control writes seen, in order
+    std::vector<std::chrono::steady_clock::time_point> openTimes();  //!< when each open() began
     void clearWrites();
     U32 writeCount(U32 address);
     I32 firstWriteIndex(U32 address);
@@ -108,6 +111,7 @@ class ScriptedTransport : public CameraTransport {
     std::map<U32, U8> m_memory;
     std::map<U32, Answer> m_answers;
     std::vector<Write> m_writes;
+    std::vector<std::chrono::steady_clock::time_point> m_openTimes;
     std::vector<StreamItem> m_stream;
     std::vector<std::vector<U8>> m_acks;  //!< acknowledgements waiting for controlRead
     bool m_silent;

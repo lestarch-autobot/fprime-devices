@@ -347,9 +347,10 @@ void CameraManagerTester::queuePayload(const FrameSpec& spec) {
 }
 
 void CameraManagerTester::queueFrame(const FrameSpec& spec) {
-    this->camera.queueStream(leaderOf(spec));
-    this->queuePayload(spec);
-    this->camera.queueStream(trailerOf(spec));
+    std::vector<std::vector<U8>> items = this->payloadItems(spec);
+    items.insert(items.begin(), leaderOf(spec));
+    items.push_back(trailerOf(spec));
+    this->camera.queueStreams(items);
 }
 
 void CameraManagerTester::storeFrame(const FrameSpec& spec) {

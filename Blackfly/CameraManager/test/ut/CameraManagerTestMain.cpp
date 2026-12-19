@@ -53,7 +53,7 @@ TEST(CameraManager, StartBudget) {
 
 TEST(CameraManager, StartSlices) {
     REQUIREMENT("REQ-CamMgr-049");
-    COMMENT("With each exchange answered after 40 ms, one after 1000 ms, and the first 40 control writes taking 100 ms each, no startStep message uses more than 1350 ms (answer waits measured in the transport stand-in plus real time), and a ping sent during the start is answered before the start ends.");
+    COMMENT("With each exchange answered after 35 ms, one after 1000 ms, and the first 40 control writes taking 100 ms each, no startStep message uses more than 1350 ms (answer waits measured in the transport stand-in plus real time), and a ping sent during the start is answered before the start ends.");
     Blackfly::CameraManagerTester tester;
     tester.StartSlices();
 }
@@ -78,13 +78,6 @@ TEST(CameraManager, AckWaitCapped) {
     COMMENT("With ACK_TIMEOUT 5000 a silent camera ends the exchange after 1000 ms; with 400, after 400 ms.");
     Blackfly::CameraManagerTester tester;
     tester.AckWaitCapped();
-}
-
-TEST(CameraManager, PayloadTooLarge) {
-    REQUIREMENT("REQ-CamMgr-047");
-    COMMENT("A read-back payload size one byte above the largest image faults the slot with PayloadTooLarge; an equal size captures.");
-    Blackfly::CameraManagerTester tester;
-    tester.PayloadTooLarge();
 }
 
 TEST(CameraManager, LimitPairOrder) {
@@ -213,7 +206,7 @@ TEST(CameraManager, StopReportsIdle) {
 
 TEST(CameraManager, StartWhileCapturing) {
     REQUIREMENT("REQ-CamMgr-014");
-    COMMENT("A second start request raises the warning and sends the camera nothing.");
+    COMMENT("A second start request raises the warning and sends the camera nothing. A start request during a running start, and one during a Power-on wait, raise the warning, make no call of powerOnOut and leave the tries and the expiry time unchanged.");
     Blackfly::CameraManagerTester tester;
     tester.StartWhileCapturing();
 }
@@ -730,6 +723,334 @@ TEST(CameraManager, SlotRange) {
     COMMENT("An instance configured with slot 11 reports slot 11 on statusOut, on imageStoredOut and in the Info record of its product, and names slot 11 in its trace file; an instance with slot 0 reports 0 in the same places; configure with slot 12 asserts.");
     Blackfly::CameraManagerTester tester;
     tester.SlotRange();
+}
+
+TEST(CameraManager, SetUpOrder) {
+    REQUIREMENT("REQ-CamMgr-056");
+    REQUIREMENT("REQ-CamMgr-057");
+    COMMENT("With no parameter set, the control trace of a start holds the writes of the Linear raw set-up table in its order and at its values, before every other parameter write; with GAIN set, the same order with the set value.");
+    Blackfly::CameraManagerTester tester;
+    tester.SetUpOrder();
+}
+
+TEST(CameraManager, FixedRowFaults) {
+    REQUIREMENT("REQ-CamMgr-058");
+    REQUIREMENT("REQ-CamMgr-010");
+    COMMENT("LUTEnable, ChunkModeActive and each ChunkEnable, reported unavailable and, in turn, refused, fault the slot with FixedFeatureUnavailable or ParameterRefused; no acquisition start.");
+    Blackfly::CameraManagerTester tester;
+    tester.FixedRowFaults();
+}
+
+TEST(CameraManager, SetUpFeatureMissing) {
+    REQUIREMENT("REQ-CamMgr-011");
+    COMMENT("A parameter row of the set-up table the camera does not have is passed over with ParameterLocked, and the start captures.");
+    Blackfly::CameraManagerTester tester;
+    tester.SetUpFeatureMissing();
+}
+
+TEST(CameraManager, ChunkValues) {
+    REQUIREMENT("REQ-CamMgr-059");
+    REQUIREMENT("REQ-CamMgr-024");
+    COMMENT("Three frames with distinct exposure and gain chunks give products whose exposureTime and gain equal them; chunk order swapped gives the same.");
+    Blackfly::CameraManagerTester tester;
+    tester.ChunkValues();
+}
+
+TEST(CameraManager, ChunkStripped) {
+    REQUIREMENT("REQ-CamMgr-060");
+    REQUIREMENT("REQ-CamMgr-023");
+    COMMENT("The Pixels record of each product has the image bytes and equals the image part of the payload, for BayerRG8, BayerRG12p and BayerRG16, at image sizes that end inside and at the edge of a transfer.");
+    Blackfly::CameraManagerTester tester;
+    tester.ChunkStripped();
+}
+
+TEST(CameraManager, ChunkDiscard) {
+    REQUIREMENT("REQ-CamMgr-027");
+    COMMENT("A payload without the exposure chunk, without the gain chunk, with a chunk length beyond the chunk bytes, with a wrong image chunk length and with nine chunks is discarded with reason CHUNK_DATA, counted once in ImagesDiscarded; the next frame is stored.");
+    Blackfly::CameraManagerTester tester;
+    tester.ChunkDiscard();
+}
+
+TEST(CameraManager, ImageTooLarge) {
+    REQUIREMENT("REQ-CamMgr-047");
+    COMMENT("Image bytes one above the largest image fault the slot with PayloadTooLarge for each of the three formats; equal image bytes capture although the payload size, with its chunk bytes, is larger. Chunk bytes above CHUNK_BYTES_MAX fault with ControlFailed.");
+    Blackfly::CameraManagerTester tester;
+    tester.ImageTooLarge();
+}
+
+TEST(CameraManager, AeOff) {
+    REQUIREMENT("REQ-CamMgr-090");
+    COMMENT("With SOFTWARE_AE off, no exposure write follows AcquisitionStart, action OFF, measured value 0.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeOff();
+}
+
+TEST(CameraManager, AeStartSetUp) {
+    REQUIREMENT("REQ-CamMgr-068");
+    REQUIREMENT("REQ-CamMgr-069");
+    COMMENT("With SOFTWARE_AE on and EXPOSURE_AUTO, GAIN_AUTO set to Continuous, the start writes both features Off; with BayerRG8 it faults with SoftwareAeFormat.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeStartSetUp();
+}
+
+TEST(CameraManager, AeMeasuredValue) {
+    REQUIREMENT("REQ-CamMgr-067");
+    REQUIREMENT("REQ-CamMgr-070");
+    REQUIREMENT("REQ-CamMgr-071");
+    COMMENT("Known images give the measured value computed by the test's own count: fraction 0.01, 1.0 and one so small that the threshold is 1; a window; steps 1 and 3; BayerRG12p and BayerRG16; each product records it.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeMeasuredValue();
+}
+
+TEST(CameraManager, AeDesaturate) {
+    REQUIREMENT("REQ-CamMgr-072");
+    COMMENT("A measured value at the clip gives one write of the chunk exposure divided by the divisor and DESATURATE.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeDesaturate();
+}
+
+TEST(CameraManager, AeAdjust) {
+    REQUIREMENT("REQ-CamMgr-073");
+    COMMENT("Measured values above and below the band give one write by the formula, with a measured value at and below black using the divisor 1; ADJUST.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeAdjust();
+}
+
+TEST(CameraManager, AeInBand) {
+    REQUIREMENT("REQ-CamMgr-074");
+    COMMENT("Measured values at both edges of the band and at the target give no write and IN_BAND.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeInBand();
+}
+
+TEST(CameraManager, AeLimits) {
+    REQUIREMENT("REQ-CamMgr-075");
+    COMMENT("A new exposure below the lower limit, above AE_EXPOSURE_MAX, above the camera's maximum, and above the frame period with the frame-rate control on is written at the limit with the flag set; with the control off the frame period does not limit.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeLimits();
+}
+
+TEST(CameraManager, AeNoEqualWrite) {
+    REQUIREMENT("REQ-CamMgr-076");
+    COMMENT("A new exposure equal to the chunk exposure, and one equal to the last written, give no write.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeNoEqualWrite();
+}
+
+TEST(CameraManager, AeHold) {
+    REQUIREMENT("REQ-CamMgr-077");
+    REQUIREMENT("REQ-CamMgr-080");
+    COMMENT("With AE_HOLD on every image is measured, none gives a write, action HELD; set during capture it acts from the next image.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeHold();
+}
+
+TEST(CameraManager, AeParameterRanges) {
+    REQUIREMENT("REQ-CamMgr-078");
+    REQUIREMENT("REQ-CamMgr-087");
+    COMMENT("Each Software auto-exposure table parameter at each edge of its range is taken and shown in its channel; one step outside raises SlotParameterIgnored and the channel stays; not-a-number is ignored.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeParameterRanges();
+}
+
+TEST(CameraManager, AeWindowOutside) {
+    REQUIREMENT("REQ-CamMgr-079");
+    REQUIREMENT("REQ-CamMgr-078");
+    COMMENT("A window beyond the image at a capture start raises AeWindowOutsideImage and the measured value is that of the whole image; a window set outside the image during capture, or between the read-back and the acquisition start, is ignored, and the reader counts no sample outside the image.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeWindowOutside();
+}
+
+TEST(CameraManager, AeParameterDuringCapture) {
+    REQUIREMENT("REQ-CamMgr-080");
+    REQUIREMENT("REQ-CamMgr-007");
+    COMMENT("A target changed during capture changes the calculation of the next frame; EXPOSURE_TIME changed during capture is not written.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeParameterDuringCapture();
+}
+
+TEST(CameraManager, AeWriteFails) {
+    REQUIREMENT("REQ-CamMgr-081");
+    REQUIREMENT("REQ-CamMgr-082");
+    REQUIREMENT("REQ-CamMgr-093");
+    COMMENT("A refused exposure write and one with no acknowledgement within the wait each add one to AeWritesFailed; three failures in a sequence raise one AeExposureWriteFailed; frames are stored, the ten frames after a failure give no write and the eleventh gives one; a new sequence raises the event again.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeWriteFails();
+}
+
+TEST(CameraManager, AeWriteWaitBounded) {
+    REQUIREMENT("REQ-CamMgr-081");
+    REQUIREMENT("REQ-CamMgr-043");
+    COMMENT("With ACK_TIMEOUT 1000 and a silent camera, an exposure write returns within AE_ACK_WAIT_MAX_MS plus one control write, and a stop received during it is answered within 1500 ms.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeWriteWaitBounded();
+}
+
+TEST(CameraManager, AeWriteFailsSustained) {
+    REQUIREMENT("REQ-CamMgr-081");
+    REQUIREMENT("REQ-CamMgr-082");
+    REQUIREMENT("REQ-CamMgr-093");
+    REQUIREMENT("REQ-CamMgr-044");
+    COMMENT("100 frames at 10 per second with a control channel that acknowledges no exposure write: one write in every eleven images, each image measured and stored with its action, every ping answered, no tick dropped, one AeExposureWriteFailed.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeWriteFailsSustained();
+}
+
+TEST(CameraManager, AeParameterLoad) {
+    REQUIREMENT("REQ-CamMgr-091");
+    REQUIREMENT("REQ-CamMgr-078");
+    COMMENT("A saved exposure minimum above the default maximum with a saved maximum above it, and a saved target below the default black with a saved black below it, are all taken at startup; a saved pair out of range together keeps both defaults with SlotParameterIgnored for each.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeParameterLoad();
+}
+
+TEST(CameraManager, ParameterCheckThread) {
+    REQUIREMENT("REQ-CamMgr-080");
+    REQUIREMENT("REQ-CamMgr-078");
+    COMMENT("A parameter set from another thread while frames are handled changes the value in use only in a handler of the component thread; with the queue full the value is still taken at the next handler; an AE_WINDOW set followed at once by a start request, no tick between, is the window of that sequence.");
+    Blackfly::CameraManagerTester tester;
+    tester.ParameterCheckThread();
+}
+
+TEST(CameraManager, SampleValue) {
+    REQUIREMENT("REQ-CamMgr-088");
+    COMMENT("BayerRG12p byte triples and BayerRG16 values with every low nibble give the 12-bit values of REQ-CamMgr-088 in the measured value; a BayerRG16 value of 16 n + 15 gives n.");
+    Blackfly::CameraManagerTester tester;
+    tester.SampleValue();
+}
+
+TEST(CameraManager, PayloadSizeRange) {
+    REQUIREMENT("REQ-CamMgr-089");
+    COMMENT("A read-back PayloadSize one below the image bytes, and one more than CHUNK_BYTES_MAX above them, fault the slot with ControlFailed; equal to the image bytes plus CHUNK_BYTES_MAX the start goes on.");
+    Blackfly::CameraManagerTester tester;
+    tester.PayloadSizeRange();
+}
+
+TEST(CameraManager, AeConvergence) {
+    REQUIREMENT("REQ-CamMgr-083");
+    REQUIREMENT("REQ-CamMgr-076");
+    COMMENT("A scripted camera whose image is black + k × exposure, limited to 4095, and that applies a write two images later: from 8 times too long and 8 times too short the measured value is in the band by image 9 and for 20 images after, with at most two writes (the scene has no noise), and no image that carries a written exposure has a measured value past the target by more than the band.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeConvergence();
+}
+
+TEST(CameraManager, AeTelemetry) {
+    REQUIREMENT("REQ-CamMgr-084");
+    REQUIREMENT("REQ-CamMgr-085");
+    REQUIREMENT("REQ-CamMgr-092");
+    COMMENT("After each frame the four channels equal the action, flag, measured value and last write of the products, and AeImageExposure the chunk exposure of the last product, also with software auto-exposure off; ExposureTime keeps its capture start value.");
+    Blackfly::CameraManagerTester tester;
+    tester.AeTelemetry();
+}
+
+TEST(CameraManager, ExtendedMetadata) {
+    REQUIREMENT("REQ-CamMgr-024");
+    COMMENT("The metadata record holds black level read back and AE_BLACK in use, and has no member after aeBlack.");
+    Blackfly::CameraManagerTester tester;
+    tester.ExtendedMetadata();
+}
+
+TEST(CameraManager, RawUnchanged) {
+    REQUIREMENT("REQ-CamMgr-023");
+    REQUIREMENT("REQ-CamMgr-060");
+    COMMENT("BayerRG8, BayerRG12p and BayerRG16 frames of a known pattern are stored byte-equal, with the read-back pixel format and its code, with software auto-exposure off and on.");
+    Blackfly::CameraManagerTester tester;
+    tester.RawUnchanged();
+}
+
+TEST(CameraManager, AutoPowerOffNoCall) {
+    REQUIREMENT("REQ-CamMgr-094");
+    REQUIREMENT("REQ-CamMgr-100");
+    COMMENT("With AUTO_POWER off a start with a camera and one without make no call of powerOnOut; the one without faults after one open.");
+    Blackfly::CameraManagerTester tester;
+    tester.AutoPowerOffNoCall();
+}
+
+TEST(CameraManager, AutoPowerCall) {
+    REQUIREMENT("REQ-CamMgr-094");
+    REQUIREMENT("REQ-CamMgr-095");
+    COMMENT("With AUTO_POWER on each of three starts calls powerOnOut once with HIGH, before the first transport call; no call with LOW in the whole test, stop and fault included.");
+    Blackfly::CameraManagerTester tester;
+    tester.AutoPowerCall();
+}
+
+TEST(CameraManager, AutoPowerNotConnected) {
+    REQUIREMENT("REQ-CamMgr-102");
+    REQUIREMENT("REQ-CamMgr-096");
+    COMMENT("With powerOnOut not connected and AUTO_POWER on: no call, no assertion, and the start looks for a camera that appears after 2 s and captures.");
+    Blackfly::CameraManagerTester tester;
+    tester.AutoPowerNotConnected();
+}
+
+TEST(CameraManager, PowerWaitCameraAppears) {
+    REQUIREMENT("REQ-CamMgr-096");
+    REQUIREMENT("REQ-CamMgr-103");
+    COMMENT("Transport stand-in that fails the open for 3 s, then opens: CameraPowerWait once, tries no closer than POWER_RETRY_MS and each at most one tick after it is due, at a 100 ms and at a 1000 ms tick, then CaptureStarted and products. The same with an open that succeeds and identity reads that end as TIMEOUT, and as DISCONNECTED, for 3 s. Ten ticks dropped during the wait do not change its length.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitCameraAppears();
+}
+
+TEST(CameraManager, PowerWaitCameraLostWhileIdle) {
+    REQUIREMENT("REQ-CamMgr-096");
+    REQUIREMENT("REQ-CamMgr-040");
+    COMMENT("Capture, stop, stand-in disconnected with the transport left open, start with AUTO_POWER on: the first write fails, the transport is closed, CameraPowerWait, tries, and capture when the stand-in returns; with AUTO_POWER off the same start faults with ControlFailed.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitCameraLostWhileIdle();
+}
+
+TEST(CameraManager, PowerWaitExpires) {
+    REQUIREMENT("REQ-CamMgr-103");
+    REQUIREMENT("REQ-CamMgr-020");
+    COMMENT("Open that never succeeds, POWER_ON_WAIT 2: no try begins after 2 s, the slot faults with CameraOpenFailed within 2 s plus 2100 ms plus one tick; identity reads that never answer fault with ControlFailed within the same time; POWER_ON_WAIT 0 faults after one try, in the handler of the try, with no CameraPowerWait.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitExpires();
+}
+
+TEST(CameraManager, PowerRefused) {
+    REQUIREMENT("REQ-CamMgr-097");
+    COMMENT("powerOnOut returning INVALID_MODE, then NOT_OPENED: PowerOnRequestFailed with the status each time, and the start waits and captures as in PowerWaitCameraAppears; UNKNOWN_ERROR the same.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerRefused();
+}
+
+TEST(CameraManager, PowerWaitStop) {
+    REQUIREMENT("REQ-CamMgr-098");
+    COMMENT("A stop request during the wait, also one that arrives while an open is awaited: CaptureStartAbandoned and an idle report within 1500 ms, no later try, no call of powerOnOut.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitStop();
+}
+
+TEST(CameraManager, PowerWaitThread) {
+    REQUIREMENT("REQ-CamMgr-099");
+    REQUIREMENT("REQ-CamMgr-049");
+    COMMENT("During a wait of 5 s with opens that take OPEN_WAIT_MAX_MS each, at a 100 ms tick and a queue of 32: at most one startStep is queued at any time, no tick or ping is dropped, every ping is answered and DUMP_CONTROL_TRACE accepted within 1500 ms.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitThread();
+}
+
+TEST(CameraManager, PowerWaitNoRetryAfterAnswer) {
+    REQUIREMENT("REQ-CamMgr-096");
+    REQUIREMENT("REQ-CamMgr-010");
+    REQUIREMENT("REQ-CamMgr-046");
+    COMMENT("With AUTO_POWER on, an identity mismatch, an acknowledgement with an error status, a refused parameter, and a timeout after the first answer each fault the slot at once; a start that waited 3 s for its camera and then meets exchanges answered after 900 ms ends with ControlFailed TIMEOUT once the waits after the first answer pass 10 s.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitNoRetryAfterAnswer();
+}
+
+TEST(CameraManager, PowerWaitOtherSlot) {
+    REQUIREMENT("REQ-CamMgr-103");
+    COMMENT("Two instances, one with a camera and one whose camera never answers, both with AUTO_POWER on, started together: the first captures at its usual time and the second alone faults after its wait.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerWaitOtherSlot();
+}
+
+TEST(CameraManager, PowerParameterChannels) {
+    REQUIREMENT("REQ-CamMgr-087");
+    REQUIREMENT("REQ-CamMgr-101");
+    REQUIREMENT("REQ-CamMgr-104");
+    COMMENT("AUTO_POWER and POWER_ON_WAIT set by command show in AutoPower and PowerOnWait; POWER_ON_WAIT 0 and 60 are taken, 61 raises SlotParameterIgnored and the channel stays; a saved 61 gives the default at startup; POWER_ON_WAIT and AUTO_POWER set during a wait do not change that wait.");
+    Blackfly::CameraManagerTester tester;
+    tester.PowerParameterChannels();
 }
 
 // Not a test of SDD section 8: prints memory and time figures (--gtest_also_run_disabled_tests)
