@@ -413,6 +413,7 @@ class CameraManager final : public CameraManagerComponentBase {
     U32 m_discarded;         //!< images discarded, since startup
     U32 m_droppedBase;       //!< m_dropped when the sequence began
     U32 m_discardedBase;     //!< m_discarded when the sequence began
+    U32 m_chunkDiscards;     //!< images of the sequence discarded for their chunk data
     bool m_closePending;     //!< the transport must be closed once the reader has parked
     U32 m_parametersLocked;  //!< parameters skipped at the last start
     U32 m_cameraSerial;      //!< serial number of the camera opened

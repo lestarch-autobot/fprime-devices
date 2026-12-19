@@ -169,6 +169,7 @@ class CameraManagerTester : public CameraManagerGTestBase {
     void ChunkValues();
     void ChunkStripped();
     void ChunkDiscard();
+    void ChunkDataMissing();
     void ImageTooLarge();
     void AeOff();
     void AeStartSetUp();

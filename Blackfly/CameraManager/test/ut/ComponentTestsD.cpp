@@ -385,10 +385,10 @@ void CameraManagerTester::ChunkStripped() {
     };
     // 1 MiB transfers: images that end inside a transfer, and at the edge of one
     const Case cases[] = {
-        {PixelFormat::BayerRG8, BAYER_RG8, 64, 48},       {PixelFormat::BayerRG8, BAYER_RG8, 1024, 1024},
-        {PixelFormat::BayerRG12p, BAYER_RG12P, 64, 48},   {PixelFormat::BayerRG12p, BAYER_RG12P, 2048, 1024},
+        {PixelFormat::BayerRG8, BAYER_RG8, 64, 48},        {PixelFormat::BayerRG8, BAYER_RG8, 1024, 1024},
+        {PixelFormat::BayerRG12p, BAYER_RG12P, 64, 48},    {PixelFormat::BayerRG12p, BAYER_RG12P, 2048, 1024},
         {PixelFormat::BayerRG12p, BAYER_RG12P, 1000, 800}, {PixelFormat::BayerRG16, BAYER_RG16, 64, 48},
-        {PixelFormat::BayerRG16, BAYER_RG16, 1024, 512},  {PixelFormat::BayerRG16, BAYER_RG16, 1030, 700},
+        {PixelFormat::BayerRG16, BAYER_RG16, 1024, 512},   {PixelFormat::BayerRG16, BAYER_RG16, 1030, 700},
     };
     U32 sequence = 1;
     for (const Case& c : cases) {
@@ -413,9 +413,9 @@ void CameraManagerTester::ChunkStripped() {
             }
             other.storeFrame(frame);
             const Fw::Buffer& product = other.productSendHistory->at(i).buffer;
-            ASSERT_EQ(product.getSize(), Fw::DpContainer::getPacketSizeForDataSize(
-                                             CameraManager::SIZE_OF_Info_RECORD +
-                                             CameraManager::SIZE_OF_Pixels_RECORD(bytes)));
+            ASSERT_EQ(product.getSize(),
+                      Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD +
+                                                                CameraManager::SIZE_OF_Pixels_RECORD(bytes)));
             ASSERT_EQ(std::memcmp(other.pixelsOf(product), frame.image.data(), bytes), 0)
                 << c.width << "x" << c.height << " code " << c.code;
             ASSERT_EQ(other.infoOf(product).get_pixelFormat(), c.format);
@@ -491,6 +491,61 @@ void CameraManagerTester::ChunkDiscard() {
         this->storeFrame(good);
         ASSERT_EQ(this->productSendHistory->size(), expected);
     }
+    this->checkBuffers();
+}
+
+void CameraManagerTester::ChunkDataMissing() {
+    // A camera that sends no exposure chunk: every image is discarded
+    const std::vector<U8> noExposure =
+        chunkBytes(IMAGE, {{0x05041234u, word(997)}, {0x05200009u, word(2721)}, {0x07040002u, word(0)}});
+    ASSERT_EQ(noExposure.size(), CHUNKS);
+    U64 block = 1;
+    const auto lose = [this, &noExposure, &block]() {
+        FrameSpec frame;
+        frame.blockId = block++;
+        frame.chunks = noExposure;
+        this->discardFrame(frame);
+    };
+    this->startCapture(1);
+    // A frame discarded for another reason is not reported as chunk data
+    FrameSpec wide;
+    wide.blockId = block++;
+    wide.width = WIDTH + 2;
+    this->discardFrame(wide);
+    ASSERT_EVENTS_ImageDiscarded_SIZE(1);
+    ASSERT_EVENTS_ChunkDataMissing_SIZE(0);
+    // The first, the 101st, ... the 901st: ten reports; the 1001st is past the throttle
+    const U32 period = Cfg::CHUNK_DISCARD_REPORT_IMAGES;
+    ASSERT_EQ(period, 100u);
+    for (U32 lost = 1; lost <= ((10 * period) + 1); lost++) {
+        lose();
+        if (::testing::Test::HasFatalFailure()) {
+            return;
+        }
+        const U32 reports = (lost > (9 * period)) ? 10 : (((lost - 1) / period) + 1);
+        SCOPED_TRACE(lost);
+        ASSERT_EVENTS_ChunkDataMissing_SIZE(reports);
+        ASSERT_EVENTS_ChunkDataMissing(reports - 1, SLOT, 1, ((reports - 1) * period) + 1);
+        ASSERT_EQ(this->state(), SlotState::CAPTURING);
+    }
+    ASSERT_EQ(this->component.m_discarded, (10 * period) + 2);
+    // ImageDiscarded stays at its own throttle
+    ASSERT_EVENTS_ImageDiscarded_SIZE(10);
+    ASSERT_EQ(this->productSendHistory->size(), 0u);
+    // A good frame is stored and does not restart the count: the second lost image after it is not reported
+    FrameSpec good;
+    good.blockId = block++;
+    this->storeFrame(good);
+    ASSERT_EQ(this->productSendHistory->size(), 1u);
+    this->requestStop();
+    // The next sequence reports its first lost image again, with its own count
+    this->startCapture(2);
+    lose();
+    ASSERT_EVENTS_ChunkDataMissing_SIZE(11);
+    ASSERT_EVENTS_ChunkDataMissing(10, SLOT, 2, 1);
+    lose();
+    ASSERT_EVENTS_ChunkDataMissing_SIZE(11);
+    ASSERT_EQ(this->state(), SlotState::CAPTURING);
     this->checkBuffers();
 }
 
@@ -648,8 +703,8 @@ void CameraManagerTester::RawUnchanged() {
         bool ae;
     };
     const Case cases[] = {
-        {PixelFormat::BayerRG8, BAYER_RG8, false},     {PixelFormat::BayerRG12p, BAYER_RG12P, false},
-        {PixelFormat::BayerRG16, BAYER_RG16, false},   {PixelFormat::BayerRG12p, BAYER_RG12P, true},
+        {PixelFormat::BayerRG8, BAYER_RG8, false},   {PixelFormat::BayerRG12p, BAYER_RG12P, false},
+        {PixelFormat::BayerRG16, BAYER_RG16, false}, {PixelFormat::BayerRG12p, BAYER_RG12P, true},
         {PixelFormat::BayerRG16, BAYER_RG16, true},
     };
     for (const Case& c : cases) {

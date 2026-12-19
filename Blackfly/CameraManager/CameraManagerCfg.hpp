@@ -38,6 +38,7 @@ static constexpr U32 AE_ACK_WAIT_MAX_MS = 100;     //!< longest wait for the ack
 static constexpr U32 AE_WRITE_RETRY_IMAGES = 10;   //!< images without an exposure write after a failed one
 static constexpr U32 POWER_RETRY_MS = 500;         //!< time between two tries to reach the camera with auto power
 static constexpr U32 CHUNK_BYTES_MAX = 64;         //!< most chunk bytes after the image in one payload
+static constexpr U32 CHUNK_DISCARD_REPORT_IMAGES = 100;  //!< chunk-data discards from one ChunkDataMissing to the next
 static constexpr U32 CHUNK_COUNT_MAX = 8;          //!< most chunks read back from the end of one payload
 static constexpr U32 POWER_ON_WAIT_MAX_S = 60;     //!< greatest POWER_ON_WAIT
 

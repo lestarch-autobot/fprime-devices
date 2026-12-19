@@ -603,7 +603,7 @@ TEST(CameraManager, RandomCapture) {
     REQUIREMENT("REQ-CamMgr-016");
     REQUIREMENT("REQ-CamMgr-021");
     REQUIREMENT("REQ-CamMgr-026");
-    COMMENT("Under random requests, frames, ticks and faults (500 steps from a fixed seed, 500 from a time seed, the time seed printed in every run; half of the steps are ticks), with software auto-exposure on, flat images at random levels and exposure times, refused exposure writes and frames with damaged chunk bytes: the action, the limited flag and the exposure writes of every product are those of a model of 3.14 written in the test (each action, a write, a refused write and an image passed over after one occur); the state follows the diagram of 3.4, including the image timeout, which the fixed seed reaches, as it reaches a tick at the limit that does not fault; the index equals the products sent in the sequence; at most one buffer is armed and one requested; every buffer received is sent or returned.");
+    COMMENT("Under random requests, frames, ticks and faults (500 steps from a fixed seed, 500 from a time seed, the time seed printed in every run; 10 of 26 draws are ticks and 8 a flat image), with software auto-exposure on and auto power off, flat images at random levels and exposure times, refused exposure writes and frames with damaged chunk bytes: the action, the limited flag and the exposure writes of every product are those of a model of 3.14 written in the test (each action, a write, a refused write and an image passed over after one occur in the steps of the fixed seed); the state follows the diagram of 3.4, including the image timeout, which the fixed seed reaches, as it reaches a tick at the limit that does not fault; the index equals the products sent in the sequence; at most one buffer is armed and one requested; every buffer received is sent or returned.");
     Blackfly::CameraManagerTester tester;
     tester.RandomCapture();
 }
@@ -771,6 +771,13 @@ TEST(CameraManager, ChunkDiscard) {
     tester.ChunkDiscard();
 }
 
+TEST(CameraManager, ChunkDataMissing) {
+    REQUIREMENT("REQ-CamMgr-105");
+    COMMENT("A frame discarded for its width raises no ChunkDataMissing. Of 1001 frames without the exposure chunk the 1st, 101st to 901st raise it with the slot, the sequence and the count 1, 101 to 901 (ten events), the 1001st does not; ImageDiscarded stays at ten, the slot stays CAPTURING, a good frame after them is stored. In the next sequence the first such frame raises it with count 1 and the second does not.");
+    Blackfly::CameraManagerTester tester;
+    tester.ChunkDataMissing();
+}
+
 TEST(CameraManager, ImageTooLarge) {
     REQUIREMENT("REQ-CamMgr-047");
     COMMENT("Image bytes one above the largest image fault the slot with PayloadTooLarge for each of the three formats; equal image bytes capture although the payload size, with its chunk bytes, is larger. Chunk bytes above CHUNK_BYTES_MAX fault with ControlFailed.");
@@ -873,7 +880,7 @@ TEST(CameraManager, AeWriteFails) {
     REQUIREMENT("REQ-CamMgr-081");
     REQUIREMENT("REQ-CamMgr-082");
     REQUIREMENT("REQ-CamMgr-093");
-    COMMENT("A refused exposure write and one with no acknowledgement within the wait each add one to AeWritesFailed; three failures in a sequence raise one AeExposureWriteFailed; frames are stored, the ten frames after a failure give no write and the eleventh gives one; a new sequence raises the event again, and the first frame of a sequence that follows one ended on a failed write gives a write.");
+    COMMENT("A refused exposure write and one with no acknowledgement within the wait each add one to AeWritesFailed; three failures in a sequence raise one AeExposureWriteFailed; frames are stored, the ten frames after a failure give no write and the eleventh gives one; a new sequence raises the event again, and the first frame of a sequence that follows one ended on a failed write gives a write, also of the value the sequence before wrote last.");
     Blackfly::CameraManagerTester tester;
     tester.AeWriteFails();
 }
@@ -1016,7 +1023,7 @@ TEST(CameraManager, PowerWaitExpires) {
 
 TEST(CameraManager, PowerWaitClockFails) {
     REQUIREMENT("REQ-CamMgr-103");
-    COMMENT("With the slot in the Power-on wait of 60 s and the request time moved beyond what the clock difference can state, the next tick faults the slot with CameraOpenFailed, and no further try begins.");
+    COMMENT("On Linux and Darwin the request time and the time of the last try are of the monotonic clock. With the slot in the Power-on wait of 60 s and the request time moved two hours on, beyond what the clock difference can state, the next tick faults the slot with CameraOpenFailed, and no further try begins.");
     Blackfly::CameraManagerTester tester;
     tester.PowerWaitClockFails();
 }

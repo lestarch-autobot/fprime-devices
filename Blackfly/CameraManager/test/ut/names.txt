@@ -102,6 +102,7 @@ SetUpFeatureMissing
 ChunkValues
 ChunkStripped
 ChunkDiscard
+ChunkDataMissing
 ImageTooLarge
 AeOff
 AeStartSetUp

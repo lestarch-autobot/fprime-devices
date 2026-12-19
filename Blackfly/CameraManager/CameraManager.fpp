@@ -295,6 +295,14 @@ module Blackfly {
     ) severity activity high id 28 \
       format "Capture start of sequence {}: no camera yet, looking for up to {} s"
 
+    @ Images of this capture were discarded because their chunk data lack a readable exposure time or gain
+    event ChunkDataMissing(
+      slot: U8      @< Camera slot
+      sequence: U32 @< Capture sequence number
+      count: U32    @< Images of the sequence discarded for their chunk data so far
+    ) severity warning high id 29 \
+      format "Slot {}, sequence {}: {} images discarded, no readable exposure time or gain chunk" throttle 10
+
     # ----------------------------------------------------------------------
     # Telemetry
     # ----------------------------------------------------------------------

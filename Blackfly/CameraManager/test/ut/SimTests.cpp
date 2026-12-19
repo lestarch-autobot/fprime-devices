@@ -27,10 +27,12 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <fstream>
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 
 #include "Blackfly/CameraManager/test/ut/CameraManagerTester.hpp"
 #include "Fw/Dp/DpContainer.hpp"
@@ -113,7 +115,18 @@ struct SimProcess {
         this->stop();
         removeDirectory(this->dir);
     }
+    //! LISTENING lines in the log: one for each start of the program
+    U32 listeningLines() const {
+        std::ifstream file(this->log);
+        std::string line;
+        U32 lines = 0;
+        while (std::getline(file, line)) {
+            lines += (line.find("LISTENING") != std::string::npos) ? 1 : 0;
+        }
+        return lines;
+    }
     void start() {
+        const U32 listeningBefore = this->listeningLines();
         FW_ASSERT(this->pid < 0);
         const std::string slotText = std::to_string(this->slot);
         const std::string countText = std::to_string(this->frameLog);
@@ -135,11 +148,11 @@ struct SimProcess {
             (void)::execv(CAMMGR_CAMSIM_BINARY, const_cast<char* const*>(arguments.data()));
             ::_exit(127);
         }
-        // Listening when the socket exists
+        // Listening when the program says so in its log: the socket file exists from bind() on, before listen(),
+        // and a component that connects between the two is refused
         bool listening = false;
-        for (U32 i = 0; (i < 5000) && (not listening); i++) {
-            struct stat status;
-            listening = ::stat(this->socket.c_str(), &status) == 0;
+        for (U32 i = 0; (i < 20000) && (not listening); i++) {
+            listening = this->listeningLines() > listeningBefore;
             if (not listening) {
                 ::usleep(1000);
             }
@@ -223,6 +236,12 @@ Fw::ParamValid prmGetCallback(Fw::PassiveComponentBase*, FwIndexType, FwPrmIdTyp
 }
 
 //! The inherited store: image buffers, product writer and data product compression
+// Image buffers of the test's store. A product keeps its buffer until its file is written, on the store's own
+// thread: on a loaded host the files fall behind the camera for a while, and the buffers cover that time as the
+// image store of the deployment does. No pass rule depends on the counts: a drop for no buffer fails every test
+constexpr U32 SMALL_IMAGE_BUFFERS = 32;  //!< images of at most 1920 x 1200
+constexpr U32 FULL_IMAGE_BUFFERS = 6;    //!< images of 5320 x 4600, at 1 image/s
+
 struct Store {
     Svc::DpWriter writer;
     Svc::DpCompressProc compressProc;
@@ -236,7 +255,21 @@ struct Store {
     std::string dir;
     U32 imageBufferCount;
     U32 buffersOut = 0;         //!< image buffers given and not yet returned
-    std::recursive_mutex lock;  //!< one user at a time: the slots of SimTwelveSlots run on their own threads
+    std::recursive_mutex lock;  //!< image buffers: the slots of SimTwelveSlots and the filer run on their own threads
+    std::mutex writeLock;       //!< one product at a time through the product writer
+    //! A product waiting for its file
+    struct Pending {
+        Fw::Buffer buffer;
+        std::string target;
+    };
+    std::deque<Pending> pending;  //!< products handed over by the slots, oldest first
+    std::mutex pendingLock;
+    std::condition_variable pendingWake;
+    bool filing = false;  //!< the filer has a product in work
+    bool quit = false;
+    std::atomic<U32> failedWrites{0};  //!< products whose file was not written
+    std::thread filer;  //!< writes the waiting products: a slot hands its product over and goes on, as productSendOut
+                        //!< of the deployment does, so the time a file takes is not time of the component's thread
 
     //! \param packetBytes size of an image buffer; \param count number of image buffers
     Store(FwSizeType packetBytes, U32 count)
@@ -292,9 +325,16 @@ struct Store {
         this->zlibCompressor.loadParameters();
         this->writer.configure(Fw::String((this->dir + "/").c_str()));
         this->writer.start();
+        this->filer = std::thread([this]() { this->fileAll(); });
     }
 
     ~Store() {
+        {
+            const std::lock_guard<std::mutex> guard(this->pendingLock);
+            this->quit = true;
+        }
+        this->pendingWake.notify_all();
+        this->filer.join();
         this->writer.exit();
         (void)this->writer.join();
         this->writer.deinit();
@@ -323,7 +363,7 @@ struct Store {
 
     //! Send a product to the product writer, wait for its file and name it `target`. \return whether written
     bool write(Fw::Buffer buffer, const std::string& target, bool fromImageStore) {
-        const std::lock_guard<std::recursive_mutex> guard(this->lock);
+        const std::lock_guard<std::mutex> guard(this->writeLock);
         {
             const std::lock_guard<std::mutex> guard(g_lock);
             g_returned = false;
@@ -339,6 +379,43 @@ struct Store {
             this->giveBack(buffer);
         }
         return g_written && (std::rename(g_fileName.c_str(), target.c_str()) == 0);
+    }
+
+    //! Hand a product of the image store over for its file `target`; the buffer goes back when the file is written
+    void file(const Fw::Buffer& buffer, const std::string& target) {
+        {
+            const std::lock_guard<std::mutex> guard(this->pendingLock);
+            this->pending.push_back({buffer, target});
+        }
+        this->pendingWake.notify_all();
+    }
+
+    //! The filer: every product handed over is written, also those waiting at the end
+    void fileAll() {
+        std::unique_lock<std::mutex> guard(this->pendingLock);
+        while (not(this->quit && this->pending.empty())) {
+            if (this->pending.empty()) {
+                this->pendingWake.wait(guard);
+            } else {
+                const Pending one = this->pending.front();
+                this->pending.pop_front();
+                this->filing = true;
+                guard.unlock();
+                if (not this->write(one.buffer, one.target, true)) {
+                    this->failedWrites++;
+                }
+                guard.lock();
+                this->filing = false;
+                this->pendingWake.notify_all();
+            }
+        }
+    }
+
+    //! Wait until every product handed over has its file. \return whether that was within limitMs
+    bool filed(U32 limitMs = 120000) {
+        std::unique_lock<std::mutex> guard(this->pendingLock);
+        return this->pendingWake.wait_for(guard, std::chrono::milliseconds(limitMs),
+                                          [this] { return this->pending.empty() && (not this->filing); });
     }
 
     //! The compressed RAW product of a RAW product file: its own container, marked for compression, the records
@@ -535,14 +612,13 @@ struct SimRig {
         one.scene = this->scene;
         one.rawFile = this->store.dir + "/raw_" + std::to_string(this->slot) + "_" +
                       std::to_string(info.get_sequence()) + "_" + std::to_string(info.get_imageIndex()) + ".fdp";
-        if (not this->store.write(buffer, one.rawFile, true)) {
-            this->wrongProducts++;
-        }
+        this->store.file(buffer, one.rawFile);
         this->products.push_back(one);
     }
 
     //! Make the compressed RAW product of every stored product
     void compressAll() {
+        ASSERT_TRUE(this->store.filed());
         for (StoredProduct& one : this->products) {
             one.compressedFile = this->store.dir + "/rawz_" + std::to_string(this->slot) + "_" +
                                  std::to_string(one.info.get_sequence()) + "_" +
@@ -554,6 +630,9 @@ struct SimRig {
     //! No fault, drop or discard, block IDs continuous
     static void expectNoFault(SimRig& rig) {
         CameraManagerTester& t = rig.tester;
+        // Every product has its file before any is read
+        EXPECT_TRUE(rig.store.filed());
+        EXPECT_EQ(rig.store.failedWrites.load(), 0u);
         EXPECT_EQ(rig.wrongProducts, 0u);
         EXPECT_EQ(t.droppedCount(), 0u);
         EXPECT_EQ(t.discardedCount(), 0u);
@@ -677,7 +756,7 @@ void CameraManagerTester::SimRawGround() {
         Store store(
             Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
                                                       sizeof(FwSizeStoreType) + imageSize),
-            4);
+            SMALL_IMAGE_BUFFERS);
         SimRig rig(static_cast<U8>(sequence % 12), store, 64);
         rig.sim.scene(c.scene);
         rig.scene = (c.format == PixelFormat::BayerRG8) ? "default" : c.scene;
@@ -726,7 +805,7 @@ void CameraManagerTester::SimRawGround() {
 void CameraManagerTester::SimFullSizeGround() {
     Store store(Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
                                                           sizeof(FwSizeStoreType) + FULL_IMAGE),
-                3);
+                FULL_IMAGE_BUFFERS);
     SimRig rig(0, store, 8);
     rig.parameters(PixelFormat::BayerRG12p, FULL_WIDTH, FULL_HEIGHT, 1.0, 5000.0);
     rig.configure(FULL_IMAGE);
@@ -778,7 +857,7 @@ void CameraManagerTester::SimAutoExposure() {
         Store store(
             Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
                                                       sizeof(FwSizeStoreType) + imageSize),
-            4);
+            SMALL_IMAGE_BUFFERS);
         SimRig rig(2, store, 64);
         rig.sim.scene("flat_4000");
         rig.scene = "flat_4000";
@@ -840,7 +919,7 @@ void CameraManagerTester::SimLateArrival() {
     const U32 imageSize = imageBytes(width, height);
     Store store(Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
                                                           sizeof(FwSizeStoreType) + imageSize),
-                4);
+                SMALL_IMAGE_BUFFERS);
     {
         // The simulator starts 2.5 s after the power request
         SimRig rig(4, store, 64, false);
@@ -932,7 +1011,7 @@ void CameraManagerTester::SimRefusal() {
     const U32 imageSize = imageBytes(width, height);
     Store store(Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
                                                           sizeof(FwSizeStoreType) + imageSize),
-                4);
+                SMALL_IMAGE_BUFFERS);
     SimRig rig(6, store, 64);
     rig.parameters(PixelFormat::BayerRG12p, width, height, 10.0);
     rig.configure(imageSize);
@@ -1002,7 +1081,7 @@ void CameraManagerTester::SimTwelveSlots() {
     const U32 lost = 7;
     Store store(Fw::DpContainer::getPacketSizeForDataSize(CameraManager::SIZE_OF_Info_RECORD + 2 * sizeof(FwDpIdType) +
                                                           sizeof(FwSizeStoreType) + imageSize),
-                4 * slots);
+                SMALL_IMAGE_BUFFERS * slots);
     std::vector<std::unique_ptr<SimRig>> rigs;
     std::vector<SimRig*> all;
     for (U32 slot = 0; slot < slots; slot++) {

@@ -186,6 +186,7 @@ CameraManager::CameraManager(const char* const compName)
       m_discarded(0),
       m_droppedBase(0),
       m_discardedBase(0),
+      m_chunkDiscards(0),
       m_closePending(false),
       m_parametersLocked(0),
       m_cameraSerial(0),
@@ -508,6 +509,7 @@ void CameraManager::captureIn_handler(FwIndexType portNum, bool start, U32 seque
             (void)this->m_tryTime.now();
             this->m_parametersLocked = 0;
             this->log_WARNING_LO_ImageDiscarded_ThrottleClear();
+            this->log_WARNING_HI_ChunkDataMissing_ThrottleClear();
             this->log_WARNING_LO_ImagesDroppedNoBuffer_ThrottleClear();
             this->tlmWrite_Sequence(sequence);
             this->startStep_internalInterfaceInvoke(sequence);
@@ -630,6 +632,14 @@ void CameraManager::frameReceived_internalInterfaceHandler(U32 sequence,
     if (discard) {
         count(this->m_discarded, 1);
         this->log_WARNING_LO_ImageDiscarded(blockId, reason, got, expected);
+        if (reason == DiscardReason::CHUNK_DATA) {
+            // The first of the sequence and every CHUNK_DISCARD_REPORT_IMAGES-th after it: a camera that sends no
+            // chunk data loses every image, which ImageDiscarded reports for the first ten only
+            if ((this->m_chunkDiscards % Cfg::CHUNK_DISCARD_REPORT_IMAGES) == 0) {
+                this->log_WARNING_HI_ChunkDataMissing(this->m_slot, this->m_sequence, this->m_chunkDiscards + 1);
+            }
+            count(this->m_chunkDiscards, 1);
+        }
         this->armBuffer();
         return;
     }
@@ -1481,6 +1491,7 @@ void CameraManager::stepStart() {
     this->m_ticksSinceImage = 0;
     this->m_droppedBase = this->m_dropped;
     this->m_discardedBase = this->m_discarded;
+    this->m_chunkDiscards = 0;
     this->m_transport->setStreamStopping(false);
     this->m_readerLock.lock();
     this->m_reader.stop = false;
